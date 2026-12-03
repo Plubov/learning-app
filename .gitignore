@@ -43,3 +43,6 @@ example
 /ios
 /android
 /import-samples/
+
+# Graphify output (knowledge graph of the code; rebuilt on demand)
+graphify-out/
