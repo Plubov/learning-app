@@ -1,6 +1,7 @@
 # Roadmap
 
-Current milestone: M2
+Current milestone: M3 and Courses. Next focus: design of lessons and the
+whole app, then a second AI provider (Gemini).
 
 ## M0 Setup (one or two evenings)
 
@@ -50,6 +51,8 @@ Project:
 
 - [x] Edge Function with the internal AI interface and one provider adapter
 - [x] ai_usage (server key as a secret for now)
+- [ ] Second provider adapter: Google Gemini (cheaper per call), chosen on
+      the server; app code and prompts stay provider-neutral
 - [ ] ai_connections; own API key and model entered in settings
 - [ ] Paste a word list or text, review proposed items, confirm to save
 - [x] Output validation against a schema
@@ -88,12 +91,13 @@ Project:
       that belong to it
 - [x] Active and paused decks, priority, exam dates, studying one deck
 - [x] App language: English, German, Spanish, Korean (main screens)
-- [ ] App language: remaining screens (review, statistics, decks, import,
+- [x] App language: remaining screens (review, statistics, decks, import,
       sign-in, tutor, material, homework) and error messages
 - [ ] Study courses: tasks suggested from the material; formulas rendered;
       homework results in the knowledge model
 - [ ] Video courses (transcript first)
 - [ ] Usage and cost overview from ai_usage
+- [ ] Design pass: lessons first, then the rest of the app
 
 ## M4 Knowledge model and exercises
 
