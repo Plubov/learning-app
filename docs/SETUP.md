@@ -110,6 +110,26 @@ npx expo lint
 
 Both should finish without errors.
 
+## 8. Browser for Claude (optional)
+
+Playwright (installed by `npm install`) lets Claude open the web version of
+the app in a real browser to check screens and take screenshots. The browser
+itself is not in git, so each machine downloads it once (about 125 MB):
+
+```
+npx playwright install chromium
+```
+
+On Linux the browser also needs system libraries. Install them once as an
+administrator (`root`); Windows and macOS skip this:
+
+```
+npx playwright install-deps chromium
+```
+
+The Claude Code skills in `.claude/skills/` come with the repository and need
+no setup; see `.claude/skills/README.md`.
+
 ## Daily routine with two machines
 
 - Before starting work: `git pull`, then `npm install` if `package.json`
