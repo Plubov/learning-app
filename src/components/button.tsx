@@ -16,6 +16,8 @@ type ButtonProps = {
   disabled?: boolean;
   /** Shows a spinner instead of the title and blocks presses. */
   busy?: boolean;
+  /** 'small': a compact button beside other content (e.g. in a list row). */
+  size?: 'normal' | 'small';
 };
 
 export function Button({
@@ -25,12 +27,15 @@ export function Button({
   tone = 'default',
   disabled,
   busy,
+  size = 'normal',
 }: ButtonProps) {
   const theme = useTheme();
   const { radius } = useTokens();
   const primary = variant === 'primary';
   const inactive = disabled || busy;
   const color = tone === 'default' ? theme.tint : theme[tone];
+  // A secondary button is the tone's soft colour with its text in the tone.
+  const soft = tone === 'default' ? theme.tintSoft : theme[`${tone}Soft`];
 
   return (
     <Pressable
@@ -42,13 +47,15 @@ export function Button({
         { borderRadius: radius.button },
         primary
           ? [{ backgroundColor: color }, !inactive && glow(color)]
-          : { backgroundColor: theme.tintSoft },
+          : { backgroundColor: soft },
+        size === 'small' && styles.small,
         (inactive || pressed) && styles.dimmed,
       ]}>
       {busy ? (
         <ActivityIndicator color={primary ? theme.onTint : theme.text} />
       ) : (
-        <ThemedText style={[styles.text, { color: primary ? theme.onTint : theme.tint }]}>
+        <ThemedText
+          style={[styles.text, size === 'small' && styles.smallText, { color: primary ? theme.onTint : color }]}>
           {title}
         </ThemedText>
       )}
@@ -66,5 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   text: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
+  small: { minHeight: 40, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
+  smallText: { fontSize: 14, lineHeight: 20 },
   dimmed: { opacity: 0.5 },
 });

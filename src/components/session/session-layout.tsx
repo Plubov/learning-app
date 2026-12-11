@@ -3,6 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBackground } from '@/components/app-background';
+import { useHideTabBar } from '@/components/floating-tab-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -25,12 +26,14 @@ type Props = {
 /**
  * The frame of every step-by-step session (guided lesson, practice): a bar
  * on top with close, progress and sound; the page in the middle; and the
- * action at the bottom edge, where the thumb is.
+ * action at the bottom edge, where the thumb is. The floating tab bar is
+ * hidden meanwhile.
  */
 export function SessionLayout({ progress, sound, onToggleSound, onClose, footer, children }: Props) {
   const theme = useTheme();
   const { cardShadow } = useTokens();
   const { t } = useT();
+  useHideTabBar();
   // The bar glides to its new length instead of jumping.
   const [shown] = useState(() => new Animated.Value(0));
   useEffect(() => {

@@ -4,6 +4,7 @@
  */
 import { currentStreak, longestStreak, toIsoDate } from '@/lib/streak';
 import { supabase } from '@/lib/supabase';
+import { lastDays, valuesByDay } from '@/lib/trend';
 import { deviceTimeZone } from '@/lib/time-zone';
 
 export type GoalStatus = {
@@ -19,6 +20,8 @@ export type GoalStatus = {
   metToday: boolean;
   streak: number;
   longest: number;
+  /** The last 7 days, oldest first, ending today (for the trend in the goal bar). */
+  week: { days: string[]; points: number[]; reviews: number[] };
 };
 
 export const MIN_DAILY_GOAL = 5;
@@ -45,6 +48,8 @@ export async function loadGoalStatus(): Promise<GoalStatus> {
   const rows = days.data ?? [];
   const today = toIsoDate(new Date());
   const todayRow = rows.find((r) => r.local_date === today);
+  const week = lastDays(today);
+  const byDate = rows.map((r) => ({ ...r, date: r.local_date }));
   const metDates = rows.filter((r) => r.goal_met_at !== null).map((r) => r.local_date);
   return {
     goal: profile.data.daily_goal,
@@ -55,6 +60,11 @@ export async function loadGoalStatus(): Promise<GoalStatus> {
     metToday: todayRow?.goal_met_at != null,
     streak: currentStreak(metDates, today),
     longest: longestStreak(metDates),
+    week: {
+      days: week,
+      points: valuesByDay(byDate, week, (r) => r.points),
+      reviews: valuesByDay(byDate, week, (r) => r.reviews),
+    },
   };
 }
 

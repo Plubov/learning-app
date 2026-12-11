@@ -12,13 +12,21 @@ import { OptionCard } from '@/components/session/option-card';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
+import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
+import { CourseCarousel } from '@/components/course-carousel';
+import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { TrendChart } from '@/components/trend-chart';
+import { UnfoldCard } from '@/components/unfold-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
+import type { HomeCourse } from '@/lib/courses';
 import { SAMPLE_LESSON } from '@/lib/sample-lesson';
+import { toIsoDate } from '@/lib/streak';
+import { lastDays } from '@/lib/trend';
 
 /**
  * Design preview, only in development (`npx expo start`, then open
@@ -128,6 +136,56 @@ function Preview() {
       <Button title="Primary" onPress={noop} />
       <Button title="Secondary" variant="secondary" onPress={noop} />
       <Button title="Flashcards" tone="flashcards" onPress={noop} />
+      <ThemedText type="smallBold">Courses (swipe or tap the dots)</ThemedText>
+      <CourseCarousel courses={SAMPLE_COURSES} />
+      <ThemedText type="smallBold">Daily session (Home)</ThemedText>
+      <DailyTile
+        plan={{
+          cards: 15,
+          limit: 15,
+          minutes: 13,
+          part: {
+            kind: 'lesson',
+            courseId: 'a1',
+            courseTitle: 'Korean for everyday life',
+            lessonId: 'l4',
+            position: 4,
+            title: 'Ordering food',
+          },
+        }}
+      />
+      <DailyTile plan={null} />
+      <ThemedText type="smallBold">Course and project cards (Courses and Focus tabs)</ThemedText>
+      {SAMPLE_CARDS.map((card) => (
+        <ColorCard
+          key={card.id}
+          id={card.id}
+          onPress={noop}
+          onLongPress={noop}
+          action={<PlayButton label="Start" onPress={noop} />}>
+          <CardText numberOfLines={2}>{card.title}</CardText>
+          <View style={styles.tiles}>
+            <CardChip label={card.chip} />
+          </View>
+          <CardProgress value={card.progress} />
+          <CardText kind="soft">{card.status}</CardText>
+        </ColorCard>
+      ))}
+      <ThemedText type="smallBold">7-day trend (tap to unfold)</ThemedText>
+      <ThemedView type="backgroundElement" style={styles.hero}>
+        <UnfoldCard
+          hint="Shows the last 7 days"
+          header={
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                ⏱️ Focus time, last 7 days
+              </ThemedText>
+              <ThemedText style={styles.heroTitle}>4 h 05 min</ThemedText>
+            </>
+          }>
+          <TrendChart values={[30, 55, 0, 80, 45, 20, 15]} days={WEEK} goal={50} format={(n) => `${n} min`} />
+        </UnfoldCard>
+      </ThemedView>
       <ResultSummary
         perfect
         title="Lesson done!"
@@ -143,6 +201,86 @@ function Preview() {
     </SessionLayout>
   );
 }
+
+const WEEK = lastDays(toIsoDate(new Date()));
+
+const sampleLesson = (id: string, position: number, title: string) => ({
+  id,
+  position,
+  title,
+  prepared_at: null,
+  learned_at: null,
+  completed_at: null,
+  step: 'start' as const,
+});
+
+/** Made-up courses for the carousel (ids picked for different colours). */
+const SAMPLE_COURSES: HomeCourse[] = [
+  {
+    id: 'a1',
+    title: 'Korean for everyday life',
+    planned: true,
+    priority: true,
+    done: 3,
+    total: 12,
+    lastActivity: 0,
+    review: null,
+    next: sampleLesson('l4', 4, 'Ordering food'),
+  },
+  {
+    id: 'b2',
+    title: 'Physics: motion and forces',
+    planned: true,
+    priority: false,
+    done: 1,
+    total: 8,
+    lastActivity: 0,
+    review: null,
+    next: sampleLesson('p2', 2, 'Newton’s laws'),
+  },
+  {
+    id: 'c3',
+    title: 'Japanese basics',
+    planned: true,
+    priority: false,
+    done: 3,
+    total: 10,
+    lastActivity: 0,
+    review: { afterId: 'j3', afterPosition: 3, lessonIds: [], done: false, ready: true },
+    next: sampleLesson('j4', 4, 'Numbers'),
+  },
+  {
+    id: 'd5',
+    title: 'Art history',
+    planned: false,
+    priority: false,
+    done: 0,
+    total: 0,
+    lastActivity: 0,
+    review: null,
+    next: null,
+  },
+];
+
+/** Ids picked so the four cards get different colours and doodles. */
+const SAMPLE_CARDS = [
+  {
+    id: 'a1',
+    title: 'Korean for everyday life',
+    chip: '3 / 12 lessons',
+    progress: 0.25,
+    status: 'Next: Lesson 4 · Ordering food',
+  },
+  {
+    id: 'b2',
+    title: 'Physics: motion and forces',
+    chip: '1 / 8 lessons',
+    progress: 0.12,
+    status: 'Next: Lesson 2 · Newton',
+  },
+  { id: 'c3', title: 'Thesis', chip: '💼 Project', progress: 0.6, status: 'Today 30 min of 50 min' },
+  { id: 'd5', title: 'Reading', chip: '💼 Project', progress: 1, status: 'This week 3 h' },
+];
 
 const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

@@ -1,6 +1,13 @@
 import { isLessonRun, type LessonDrill, type LessonRun, type StoredConversation } from '@/lib/course-content';
 import type { FlowPage } from '@/lib/lesson-flow';
-import { buildLessonRun, extraPracticeRun, teachUnits, type RunSource } from '@/lib/lesson-run';
+import {
+  buildLessonRun,
+  extraPracticeRun,
+  reviewStopRun,
+  startMode,
+  teachUnits,
+  type RunSource,
+} from '@/lib/lesson-run';
 
 import { lessonRunOf, validateLessonContent } from '../../../supabase/functions/_shared/course-schemas';
 
@@ -263,5 +270,40 @@ describe('from AI output to a lesson run', () => {
     );
     expect(kinds(pages).slice(0, 4)).toEqual(['teach', 'gap', 'teach', 'translate']);
     expect(pages.filter((page) => page.kind === 'exercise' && page.test)).toHaveLength(3);
+  });
+});
+
+describe('startMode', () => {
+  it('runs the whole lesson until its guided part was finished', () => {
+    expect(startMode({ started: false, learned: false, completed: false })).toBe('full');
+    expect(startMode({ started: true, learned: false, completed: false })).toBe('full');
+  });
+
+  it('practises again afterwards', () => {
+    expect(startMode({ started: true, learned: true, completed: false })).toBe('practice');
+    expect(startMode({ started: true, learned: false, completed: true })).toBe('practice');
+  });
+});
+
+describe('reviewStopRun', () => {
+  const items = ['a', 'b', 'c', 'd', 'e'].map((term, i) => ({
+    id: `i${i}`,
+    kind: 'word',
+    term,
+    meaning: `m${i}`,
+    notes: null,
+    proficiency: i / 10,
+    lessonId: i < 3 ? 'L1' : 'L2',
+  }));
+
+  it('looks back at the words first, then has exercises, and knows each item’s lesson', () => {
+    const run = reviewStopRun({ items, questions: [], targetLang: null }, () => 0.3);
+    expect(run.pages[0].kind).toBe('words');
+    expect(run.pages.slice(1).every((p) => p.kind === 'exercise')).toBe(true);
+    expect(run.lessonOf.get('i4')).toBe('L2');
+  });
+
+  it('is empty when there is nothing to review', () => {
+    expect(reviewStopRun({ items: [], questions: [], targetLang: null }).pages).toEqual([]);
   });
 });

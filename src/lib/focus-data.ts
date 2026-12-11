@@ -6,6 +6,7 @@ import { getDeviceId } from '@/lib/device-id';
 import { toIsoDate } from '@/lib/streak';
 import { supabase } from '@/lib/supabase';
 import { deviceTimeZone } from '@/lib/time-zone';
+import { focusByDay, lastDays } from '@/lib/trend';
 
 export type FocusLink = { label: string; url: string };
 
@@ -66,6 +67,27 @@ export async function loadFocusProjects(): Promise<FocusProject[]> {
       (a, b) =>
         Number(b.weeklyMinutes !== null) - Number(a.weeklyMinutes !== null) || b.weekMs - a.weekMs,
     );
+}
+
+/** Focus time per day over the last 7 days (oldest first, ending today). */
+export type FocusWeek = { days: string[]; ms: number[] };
+
+/**
+ * Focus time of the last 7 days, per day, counting only the given courses
+ * and projects (those shown on the Focus tab; removed courses are left out).
+ */
+export async function loadFocusWeek(courseIds: readonly string[]): Promise<FocusWeek> {
+  const days = lastDays(toIsoDate(new Date()));
+  const [year, month, day] = days[0].split('-').map(Number);
+  // Midnight of the first day on the device's clock.
+  const from = new Date(year, month - 1, day).toISOString();
+  const { data, error } = await supabase
+    .from('focus_time')
+    .select('course_id, started_at, ended_at')
+    .gte('started_at', from);
+  if (error) throw new Error(error.message);
+  const shown = new Set(courseIds);
+  return { days, ms: focusByDay((data ?? []).filter((row) => shown.has(row.course_id)), days) };
 }
 
 export async function loadFocusProject(courseId: string): Promise<FocusProject> {

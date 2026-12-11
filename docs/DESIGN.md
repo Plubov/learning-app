@@ -69,15 +69,58 @@ A tone sets the page, card, selected, border and patch colours; text and
 the green buttons stay the same. Both rows are shown in Settings; the row
 for the mode not in use is dimmed but can still be chosen.
 
+## Course and project cards
+
+Courses (Courses tab, as slides) and courses and projects (Focus tab)
+are bright cards (`src/components/color-card.tsx`): one of six pastels
+(`CARD_COLORS` in `theme.ts`, chosen from the id with `cardColorOf`, so a
+card keeps its colour), a line doodle in the colour's deeper shade at the
+top right, dark ink text (`CardInk`, at least 4.5:1 on every pastel,
+checked by a test), white chips, an ink progress line and a round dark ▶
+at the bottom right. The pastels are the same in dark mode, where they
+stand out against the dark page.
+
+## Home's daily session and the course slides
+
+Home's main tile (`src/components/daily-tile.tsx`) is a `hero` card with
+glow: "Daily session", the estimated minutes in big letters, see-through
+white chips (`HeroChip`) for the flashcards and the lesson, and a wide
+Start button. The flashcards are a smaller row below with a compact violet
+button (`Button` with `size="small"`; a secondary button takes its tone's
+soft colour).
+
+The Courses tab shows the courses as a horizontal carousel
+(`src/components/course-carousel.tsx`): big coloured slides (`ColorCard`
+with `CardText` label and headline and a wide dark `CardButton`), 86 % of
+the width so the neighbours peek in. Slides away from the middle are
+smaller, paler and tilted, and turn upright as they come in (driven by the
+scroll position). Dots below show where you are and can be tapped (a mouse
+cannot drag a horizontal list); on the web the list settles on the nearest
+slide after scrolling, since the web ignores `snapToInterval`.
+
+## 7-day trends
+
+`TrendChart` (`src/components/trend-chart.tsx`) draws the last 7 days as a
+soft curved line in `tint` with a fading fill, a dot per day (today's
+larger, with its value), weekday names and an optional dashed goal line.
+`UnfoldCard` shows it below a banner when tapped. Used by the goal bar
+(points) and the Focus tab (focus time).
+
 ## Tab bar
 
-A floating pill above the bottom edge (`(tabs)/_layout.tsx`): card colour,
-thin border, the card shadow, fully rounded ends. Thin outline icons
-without labels (`src/components/tab-icon.tsx`, drawn with
-react-native-svg); the open tab gets a soft round highlight in `tintSoft`.
-Screen readers still read the tab names. The page runs on underneath the
-bar; `Screen` adds room at the end of every tab page (`TabBarSpace`), so
-the last card can be scrolled above it.
+A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`):
+card colour, thin border, the card shadow, fully rounded ends, at most
+440 wide. Thin outline icons without labels (`src/components/tab-icon.tsx`,
+drawn with react-native-svg); the tab a screen belongs to gets a soft round
+highlight in `tintSoft` (a course or deck: Courses; a project: Focus).
+Screen readers still read the tab names.
+
+The bar is drawn by the signed-in layout (`(app)/_layout.tsx`), so it stays
+on every screen opened from a tab; tapping a tab there closes those screens
+and opens the tab. It is hidden during sessions (`SessionLayout` and the
+flashcard review call `useHideTabBar()`) and while the phone's keyboard is
+open. Pages run on underneath it; `Screen` adds room at the end of every
+page (`TabBarSpace`), so the last card can be scrolled above it.
 
 ## Design panel (development only)
 

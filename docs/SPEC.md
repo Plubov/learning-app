@@ -227,20 +227,26 @@ The app has four tabs at the bottom, from left to right; it opens on Home:
 
 - Stats has the statistics and the daily goals.
 - Home is for getting started quickly. It greets the learner with their
-  total points and streak, then shows today's flashcard reviews (violet) and
-  below them the next step: a large card for the course worked on most
-  recently, naming the next lesson, with a button that opens that lesson
-  directly.
-- Courses & decks (labelled "Courses" in the tab bar) lists every course
-  with its progress and next-lesson button, and the word decks with their
-  switches.
+  total points and streak. The main button is the daily session (see
+  "Daily session"), with its length and what is in it; below it, smaller,
+  the flashcards on their own (violet).
+- Courses & decks (labelled "Courses" in the tab bar) shows every course as
+  a big coloured slide with its next lesson (or due review stop), its
+  progress and a button that starts it; swiping (or the dots below)
+  changes between courses, and tapping a slide opens the course. Below are
+  the word decks with their switches.
 - Focus is the study timer (see "Focus timer").
 
 Every tab has the same header: a settings button (gear) at the top left
 that opens the settings, the
 tab's title, and below them today's goal as a slim bar (points and reviews;
-the bar fills with whichever is further along; tapping it opens Stats). The
-header stays in place while the tab scrolls.
+the bar fills with whichever is further along). Tapping the bar unfolds the
+points of the last 7 days as a line, with the daily goal as a dashed line,
+the streak and a link to Stats. The header stays in place while the tab
+scrolls.
+
+The floating tab bar stays on every screen opened from a tab; it is hidden
+only during lessons, reviews and the focus timer.
 
 Flashcards are colour coded violet wherever they are offered.
 
@@ -428,6 +434,28 @@ One deck can be studied on its own, whether active or paused: from its
 course screen ("Flashcards"), from the deck screen, and from the home
 screen once the daily goal is reached.
 
+## Daily session
+
+One study block of about 10 to 15 minutes, started from Home
+(`src/lib/daily-session.ts`, screen `src/app/(app)/daily.tsx`):
+
+1. Flashcards: today's due cards, at most 15 when a lesson follows (the
+   rest stay due for the flashcard review). Recorded like every review
+   (`record_review`, scheduled with FSRS).
+2. A short page naming the lesson, then the lesson: the next lesson of the
+   course worked on last (the first time the whole lesson, later practising
+   it), or that course's review stop when one is due. Recorded like the
+   lesson on its own screen (`record_quiz_answer`; finishing it completes
+   the lesson or review stop).
+3. One result page for both.
+
+The lesson is prepared (written by AI the first time) while the flashcards
+run. If that fails, the learner can try again or end with the flashcards
+done. Without an open lesson, the daily session is today's flashcards;
+without due cards, it is the lesson. With neither, Home says so and has no
+button. The two parts stay separate sessions because flashcards and lesson
+exercises are recorded and scheduled differently.
+
 ## Focus timer
 
 The "Focus" tab tracks
@@ -436,7 +464,13 @@ the time the learner works on their courses and on plain projects.
 - Projects. Every course is also a project for the timer. A plain project is
   only a name ("Work", "Thesis"), created in the Focus tab; it has no plan,
   lessons or cards and does not appear in the Courses tab.
-  A plain project can be renamed and deleted (with its time).
+  A plain project can be renamed and deleted (with its time). Every course
+  and project is a coloured card with ▶ to start the timer; holding the
+  card (right click on a computer) opens its settings, where a plain
+  project can be deleted. Learning courses are removed in the Courses tab.
+- Last 7 days. A banner at the top shows the focus time of the last 7 days
+  (a rolling week, unlike the Monday-to-Sunday goals) and today's; tapping
+  it unfolds the trend as a line chart.
 - Goals. Each course or project can have a weekly goal (30-minute steps).
   Today's goal follows from it: what was still open of the week at the start
   of today, divided by the days left (today included). Weeks start on
