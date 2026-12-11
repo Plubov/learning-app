@@ -133,6 +133,9 @@ export const CardInk = {
   onButton: '#FFFFFF',
 } as const;
 
+/** A see-through white for chips on the coloured hero areas (on `hero`, both modes). */
+export const HeroChip = 'rgba(255, 255, 255, 0.18)';
+
 /** A card colour for an id: always the same one for the same id. */
 export function cardColorOf(id: string): CardColor {
   let hash = 0;

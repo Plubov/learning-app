@@ -18,6 +18,8 @@ export default function AppLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
         <Stack.Screen name="review" options={{ title: t('course.flashcards') }} />
+      {/* The daily session (flashcards, then a lesson) is full screen, like a lesson. */}
+      <Stack.Screen name="daily" options={{ headerShown: false }} />
         <Stack.Screen name="voices" options={{ title: '' }} />
         <Stack.Screen name="decks/new" options={{ title: t('title.newDeck') }} />
         <Stack.Screen name="decks/[deckId]/index" options={{ title: '' }} />
