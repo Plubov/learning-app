@@ -142,7 +142,12 @@ begin
   end if;
   select count(*) into n from public.cards c2 join public.items i2 on i2.id = c2.item_id
   where i2.lesson_id = l1;
-  if n <> 4 then raise exception 'FAIL: expected 4 cards for the lesson items, found %', n; end if;
+  -- A science course: one card per item, question to answer only (20261211160534_one_way_cards_outside_languages).
+  if n <> 2 then raise exception 'FAIL: expected 2 cards for the lesson items, found %', n; end if;
+  if exists (select 1 from public.cards c2 join public.items i2 on i2.id = c2.item_id
+             where i2.lesson_id = l1 and c2.card_type <> 'recognition') then
+    raise exception 'FAIL: a science item got a card other than recognition';
+  end if;
   if not exists (select 1 from public.lessons where id = l1 and prepared_at is not null
                  and explanation ->> 'intro' = 'Bodies keep moving.') then
     raise exception 'FAIL: save_lesson_content did not store the explanation';
