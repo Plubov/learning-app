@@ -81,7 +81,8 @@ Project:
       recognition on the web) or typing
 - [ ] Speech recognition in the phone app (needs a development build)
 - [x] First real course tried end to end with an API key; prompts adjusted
-- [ ] Edit or delete a course; edit the goal
+- [x] Remove a course or deck (hidden; the learning record stays)
+- [ ] Edit a course; edit the goal
 - [x] PDF upload as course material (Storage)
 - [x] Study courses: material from PDFs and scans of handwritten notes,
       lessons and practice made from it

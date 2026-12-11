@@ -29,6 +29,15 @@ A collection the user studies, e.g. "Korean".
 | subject | text | 'language', 'science' or 'general' (set by a course's plan) |
 | target_lang | text | e.g. 'ko'; null for non-language decks |
 | new_per_day | int | cap on new items per day |
+| removed_at | timestamptz null | set when the learner removes the deck (or its course); see below |
+
+Removing a deck or course hides it instead of deleting it: deleting a deck
+would delete its items and cards and, through their foreign keys, their rows
+in `review_events`, which never happens (the learning record is
+append-only). `remove_deck(p_deck_id)` and `remove_course(p_course_id)` set
+`removed_at` on the course and its deck together and pause the deck; every
+list and the daily session leave out rows with `removed_at` set. Points,
+streak and statistics keep what was learned.
 
 Daily limit: an item counts as introduced on the first review of any of its
 cards (`items.introduced_at`). A session shows the due cards of introduced
@@ -89,8 +98,11 @@ lives in `src/lib/scheduling.ts`. Recheck when upgrading `ts-fsrs`.
 Unique on (item_id, card_type). Index on (user_id, due_at) for the "what is
 due" query.
 
-Cards are created by a trigger on items: recognition and production for every
-item, plus listening for vocab items. A new listening card is shown only once
+Cards are created by a trigger on items. In a language deck: recognition and
+production for every item, plus listening for vocab items. In any other deck
+(science, general): only recognition, a one-way card with the question
+(`term`) on the front and the answer (`meaning`) on the back, self-graded.
+Production cards that such items had before 2026-12-11 are suspended. A new listening card is shown only once
 the item's recognition card has graduated (state review or relearning);
 after that it follows its own schedule.
 
@@ -147,6 +159,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | plan_model | text null | model that wrote the current plan |
 | weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
 | focus_links | jsonb | focus timer: allowed links, `[{"label", "url"}]`, at most 20; opening one from the timer keeps it running |
+| removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
 
 ### focus_time (append-only)
 One stretch of uninterrupted work on a course or project, measured by the

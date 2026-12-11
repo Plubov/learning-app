@@ -378,7 +378,7 @@ export type HomeCourse = CourseProgress & {
 
 /** All courses: priority ones first, then the one worked on most recently. */
 export async function loadHomeCourses(): Promise<HomeCourse[]> {
-  const starred = await supabase.from('decks').select('id').eq('priority', true);
+  const starred = await supabase.from('decks').select('id').eq('priority', true).is('removed_at', null);
   if (starred.error) throw new Error(starred.error.message);
   const priorityDecks = new Set((starred.data ?? []).map((deck) => deck.id));
   const { data, error } = await supabase
@@ -388,6 +388,7 @@ export async function loadHomeCourses(): Promise<HomeCourse[]> {
     )
     // Plain projects (only a name, for the focus timer) live in the Focus tab.
     .neq('kind', 'project')
+    .is('removed_at', null)
     .order('created_at', { ascending: false })
     .overrideTypes<
       {
@@ -440,5 +441,20 @@ export async function updateDeck(
   change: { active?: boolean; priority?: boolean; exam_date?: string | null },
 ): Promise<void> {
   const { error } = await supabase.from('decks').update(change).eq('id', deckId);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Removes a course and its deck from the app. They are hidden, not deleted,
+ * so the learning record stays (see the remove_courses_and_decks migration).
+ */
+export async function removeCourse(courseId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_course', { p_course_id: courseId });
+  if (error) throw new Error(error.message);
+}
+
+/** Removes a deck (and the course it belongs to) from the app, like removeCourse. */
+export async function removeDeck(deckId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_deck', { p_deck_id: deckId });
   if (error) throw new Error(error.message);
 }

@@ -43,6 +43,7 @@ export default function HomeScreen() {
       supabase
         .from('decks')
         .select('id, name, priority')
+        .is('removed_at', null)
         .order('priority', { ascending: false })
         .order('created_at'),
     [],

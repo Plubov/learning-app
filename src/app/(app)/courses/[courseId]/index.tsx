@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { IconTile } from '@/components/icon-tile';
 import { CoursePath } from '@/components/course-path';
+import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -15,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { planCourse } from '@/lib/ai';
 import { stepLabel } from '@/lib/course-progress';
 import { dueReview, reviewStops } from '@/lib/review-stops';
-import { loadCourseOverview, removeSchedule, updateDeck } from '@/lib/courses';
+import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/lib/courses';
 import { daysUntil, isValidDate } from '@/lib/exam';
 import { useT } from '@/lib/i18n';
 import { courseWeek } from '@/lib/proficiency';
@@ -127,6 +128,14 @@ export default function CourseScreen() {
             <Button title={t('course.createPlan')} onPress={plan} busy={planning} />
           </>
         )}
+        <RemoveButton
+          title={t('remove.course')}
+          explanation={t('remove.courseHint')}
+          onRemove={async () => {
+            await removeCourse(courseId);
+            router.dismissTo('/courses');
+          }}
+        />
       </Screen>
     );
   }
@@ -315,6 +324,15 @@ export default function CourseScreen() {
         // No AI needed for this: the lessons and their order stay as they are.
         <Button title={t('course.hideWeeks')} variant="secondary" onPress={dropSchedule} />
       )}
+
+      <RemoveButton
+        title={t('remove.course')}
+        explanation={t('remove.courseHint')}
+        onRemove={async () => {
+          await removeCourse(courseId);
+          router.dismissTo('/courses');
+        }}
+      />
     </Screen>
   );
 }

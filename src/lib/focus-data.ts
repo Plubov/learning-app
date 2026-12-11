@@ -45,6 +45,7 @@ export async function loadFocusProjects(): Promise<FocusProject[]> {
     supabase
       .from('courses')
       .select('id, title, goal, kind, weekly_minutes, focus_links, created_at')
+      .is('removed_at', null)
       .order('created_at', { ascending: false }),
     supabase.rpc('focus_totals', { p_time_zone: deviceTimeZone(), p_today: toIsoDate(new Date()) }),
   ]);

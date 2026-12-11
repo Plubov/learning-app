@@ -66,6 +66,14 @@ Card types:
   of the current session without recording anything, so they stay due and
   come back in the next session ("I can listen now" at the end of the
   session brings them back).
+- Question and answer (decks that are not a language: science, general,
+  made by a course or by hand as "Another subject"): one card per item, one
+  way only. The question is on the front; "Show answer" turns it, and the
+  learner rates it like recognition.
+
+A course or deck can be removed at the bottom of its screen (a second tap
+confirms). It disappears from the app, but what was learned stays in the
+learning record, statistics and points.
 
 Exercise types:
 - Cloze: sentence with one word or ending blanked out.
