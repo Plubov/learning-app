@@ -144,6 +144,8 @@ export function PracticeSession({
   const exerciseCount = pages.filter((p) => p.kind === 'exercise').length;
   const testCount = pages.filter((p) => p.kind === 'exercise' && p.test).length;
   const korean = targetLang === 'ko';
+  /** The Korean keyboard only when the answer is written in Hangul. */
+  const typesKorean = (answer: string) => korean && /[ㄱ-ㆎ가-힣]/.test(answer);
 
   /** Reads only what is in the language being learned (never a translation). */
   function speakTarget(text: string) {
@@ -682,7 +684,7 @@ export function PracticeSession({
               prompt={exercise.prompt}
               given={given}
               right={right}
-              korean={korean}
+              korean={typesKorean(exercise.answer)}
               onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
             />
           )}
@@ -693,7 +695,7 @@ export function PracticeSession({
               translation={exercise.translation}
               given={given}
               right={right}
-              korean={korean}
+              korean={typesKorean(exercise.answer)}
               onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
             />
           )}
@@ -703,8 +705,7 @@ export function PracticeSession({
               prompt={exercise.prompt}
               given={given}
               right={right}
-              // Typing Korean when the answer is Korean (into the language being learned).
-              korean={korean && /[ㄱ-ㆎ가-힣]/.test(exercise.answer)}
+              korean={typesKorean(exercise.answer)}
               onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
             />
           )}

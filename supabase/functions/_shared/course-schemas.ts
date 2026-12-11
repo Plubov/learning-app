@@ -661,6 +661,25 @@ export function validateLessonContent(
   });
 }
 
+/**
+ * The part of a validated lesson kept in lessons.explanation. Items get
+ * their ids only when they are saved, so exercises name their item by the term.
+ */
+export function lessonRunOf(content: LessonContent): LessonRun {
+  const byTerm = ({ item, ...question }: Question): LessonDrill => ({ ...question, term: content.items[item].term });
+  return {
+    version: 3,
+    lang: content.lang,
+    units: content.units.map(({ item, exercises, ...unit }) => ({
+      ...unit,
+      term: content.items[item].term,
+      exercises: exercises.map(byTerm),
+    })),
+    review: content.review.map(byTerm),
+    test: content.test.map(byTerm),
+  };
+}
+
 /** A word as compared when a sentence is built from tiles: no punctuation, lower case. */
 export function wordKey(word: string): string {
   return word.normalize('NFC').replace(/[.,!?;:"'。、！？]/g, '').toLowerCase();

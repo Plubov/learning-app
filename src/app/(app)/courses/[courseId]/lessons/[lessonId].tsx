@@ -86,7 +86,8 @@ export default function LessonScreen() {
   async function start(from: LessonDetail) {
     setAiError(null);
     if (from.started) {
-      const run: RunMode = from.completed ? 'practice' : 'full';
+      // An older lesson whose guided run was finished continues with practice.
+      const run: RunMode = from.completed || from.learned ? 'practice' : 'full';
       // An older lesson without practice written yet gets it from AI first.
       if (!open(from, run)) await extra(from);
       return;
@@ -215,7 +216,15 @@ export default function LessonScreen() {
       {aiError && <ThemedText style={{ color: theme.danger }}>{aiError}</ThemedText>}
 
       <Button
-        title={lesson.completed ? t('lesson.practiseAgain') : t('step.start')}
+        title={
+          lesson.completed
+            ? t('lesson.practiseAgain')
+            : lesson.learned
+              ? t('step.practise')
+              : lesson.started
+                ? t('step.learn')
+                : t('step.start')
+        }
         onPress={() => start(lesson)}
         busy={working === 'prepare' || (working === 'extra' && lesson.completed)}
         disabled={busy}

@@ -121,8 +121,8 @@ AI is used in three places, and only there:
 The exercises are active: the learner produces the answer instead of
 recognising it. Language courses use sentence building (word tiles, in
 both directions), gaps typed into a sentence (with its translation) and
-whole sentences translated by typing, mostly into the language being
-learned. Other courses use typed gaps in a statement, rule or formula,
+whole sentences translated by typing into the language being learned
+(sentence building goes both ways). Other courses use typed gaps in a statement, rule or formula,
 short typed answers and, at most once or twice, multiple choice for a
 situation to apply a rule to. A typed answer is right when it equals the
 answer or one of the alternatives the AI gave, ignoring case, spaces,

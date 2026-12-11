@@ -1,6 +1,8 @@
-import type { LessonDrill, LessonRun, StoredConversation } from '@/lib/course-content';
+import { isLessonRun, type LessonDrill, type LessonRun, type StoredConversation } from '@/lib/course-content';
 import type { FlowPage } from '@/lib/lesson-flow';
 import { buildLessonRun, extraPracticeRun, teachUnits, type RunSource } from '@/lib/lesson-run';
+
+import { lessonRunOf, validateLessonContent } from '../../../supabase/functions/_shared/course-schemas';
 
 const drill = (term: string, prompt: string, overrides: Partial<LessonDrill> = {}): LessonDrill => ({
   term,
@@ -171,5 +173,86 @@ describe('extraPracticeRun', () => {
     };
     const pages = extraPracticeRun({ ...source, practice }, fixed);
     expect(kinds(pages)).toEqual(['gap', 'talk', 'gap']);
+  });
+});
+
+describe('from AI output to a lesson run', () => {
+  const question = (item: number, kind: string, prompt: string, answer: string) => ({
+    item,
+    kind,
+    prompt,
+    options: [],
+    answer,
+    alternatives: [],
+    translation: '',
+    explanation: '',
+  });
+  const written = {
+    lang: 'en',
+    items: [
+      { kind: 'vocab', term: '물', meaning: 'water', notes: '' },
+      { kind: 'grammar', term: '-요', meaning: 'polite ending', notes: '' },
+    ],
+    units: [
+      {
+        item: 1,
+        style: 'idea',
+        title: 'Polite endings',
+        parts: [{ text: 'Add 요 to be polite.', target: false }],
+        example: { text: '좋아요.', note: 'Good.' },
+        exercises: [question(1, 'gap', '좋아___.', '요')],
+      },
+      {
+        item: 0,
+        style: 'word',
+        title: '',
+        parts: [],
+        example: { text: '물 주세요.', note: 'Water, please.' },
+        exercises: [question(0, 'translate', 'Water, please.', '물 주세요.')],
+      },
+    ],
+    review: [
+      question(0, 'gap', '___ 주세요.', '물'),
+      question(1, 'gap', '좋아___.', '요'),
+      question(0, 'gap', '___ 마셔요.', '물'),
+    ],
+    test: [
+      question(0, 'translate', 'Water, please.', '물 주세요.'),
+      question(1, 'gap', '좋아___.', '요'),
+      question(0, 'gap', '___ 주세요.', '물'),
+    ],
+    conversation: {
+      scenario: 'At a café',
+      partner: 'Barista',
+      turns: [0, 1, 0].map((item) => ({
+        item,
+        partner: '네?',
+        partner_translation: 'Yes?',
+        answers: ['물 주세요'],
+        hint: 'Ask for water.',
+      })),
+    },
+  };
+
+  test('a validated lesson becomes a run the app plays from the introduction', () => {
+    const validated = validateLessonContent(written, 'language');
+    if (!validated.ok) throw new Error(validated.error);
+    const stored = lessonRunOf(validated.value);
+    expect(isLessonRun(stored)).toBe(true);
+    // The units name their items by term, in the order AI chose.
+    expect(stored.units.map((unit) => unit.term)).toEqual(['-요', '물']);
+    expect(stored.test[0].term).toBe('물');
+
+    const items = [
+      { id: 'water', term: '물', meaning: 'water', notes: null, proficiency: 0 },
+      { id: 'polite', term: '-요', meaning: 'polite ending', notes: null, proficiency: 0 },
+    ];
+    const pages = buildLessonRun(
+      { ...source, explanation: stored, items, conversation: null },
+      'full',
+      fixed,
+    );
+    expect(kinds(pages).slice(0, 4)).toEqual(['teach', 'gap', 'teach', 'translate']);
+    expect(pages.filter((page) => page.kind === 'exercise' && page.test)).toHaveLength(3);
   });
 });

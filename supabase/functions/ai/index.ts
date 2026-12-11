@@ -30,6 +30,7 @@ import {
   COURSE_PLAN_SCHEMA,
   HOMEWORK_CHECK_SCHEMA,
   lessonContentSchema,
+  lessonRunOf,
   LIMITS,
   MATERIAL_READING_SCHEMA,
   practiceSchema,
@@ -46,9 +47,6 @@ import {
   type AppLanguage,
   type HomeworkMode,
   type HomeworkResult,
-  type LessonDrill,
-  type LessonRun,
-  type Question,
   type StoredConversation,
   type StoredPractice,
   type Subject,
@@ -501,19 +499,7 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
     (value) => validateLessonContent(value, subject, existingTerms),
   );
 
-  // Items get their ids only when they are saved, so exercises name their item by the term.
-  const byTerm = ({ item, ...question }: Question): LessonDrill => ({ ...question, term: content.items[item].term });
-  const run: LessonRun = {
-    version: 3,
-    lang: content.lang,
-    units: content.units.map(({ item, exercises, ...unit }) => ({
-      ...unit,
-      term: content.items[item].term,
-      exercises: exercises.map(byTerm),
-    })),
-    review: content.review.map(byTerm),
-    test: content.test.map(byTerm),
-  };
+  const run = lessonRunOf(content);
   const saved = await ctx.supabase.rpc('save_lesson_content', {
     p_lesson_id: lesson.id,
     p_explanation: run,
