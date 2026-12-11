@@ -126,6 +126,34 @@ export type Database = {
           },
         ]
       }
+      challenge_claims: {
+        Row: {
+          challenge: string
+          claimed_at: string
+          id: string
+          period_start: string
+          rubies: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge: string
+          claimed_at?: string
+          id?: string
+          period_start: string
+          rubies: number
+          user_id?: string
+        }
+        Update: {
+          challenge?: string
+          claimed_at?: string
+          id?: string
+          period_start?: string
+          rubies?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       course_messages: {
         Row: {
           content: string
@@ -766,6 +794,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      challenge_claimable: {
+        Args: { p_challenge: string; p_period_start: string; p_rubies: number }
+        Returns: boolean
+      }
+      challenge_defs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          key: string
+          period: string
+          rubies: number
+          target: number
+        }[]
+      }
+      challenge_period_start: { Args: { p_challenge: string }; Returns: string }
+      challenge_progress: {
+        Args: { p_challenge: string; p_from: string }
+        Returns: number
+      }
+      challenges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          claimed: boolean
+          key: string
+          period: string
+          period_start: string
+          progress: number
+          rubies: number
+          target: number
+        }[]
+      }
+      claim_challenge: { Args: { p_challenge: string }; Returns: number }
       count_activity: {
         Args: {
           p_at: string
