@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoalBar } from '@/components/goal-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { FontFamily, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { TabBarSpace } from '@/components/tab-bar-space';
+import { TabIcon, type TabIconName } from '@/components/tab-icon';
+import { Spacing } from '@/constants/theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -17,9 +19,14 @@ import { useT } from '@/lib/i18n';
  */
 export const unstable_settings = { initialRouteName: 'index' };
 
-/** An emoji as tab icon: full strength when the tab is open, faded otherwise. */
-function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return <Text style={[styles.icon, !focused && styles.faded]}>{emoji}</Text>;
+/** A tab's icon; the open tab gets a soft round highlight behind it. */
+function TabButtonIcon({ name, focused }: { name: TabIconName; focused: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.iconWrap, focused && { backgroundColor: theme.tintSoft }]}>
+      <TabIcon name={name} color={focused ? theme.tint : theme.textSecondary} />
+    </View>
+  );
 }
 
 /** The gear at the top left of every tab: opens the settings (language, sound, voices, keyboard, account). */
@@ -65,61 +72,89 @@ function TabHeader({ title }: { title: string }) {
  */
 export default function TabsLayout() {
   const theme = useTheme();
+  const { cardShadow } = useTokens();
   const { t } = useT();
   const insets = useSafeAreaInsets();
+  const gap = Spacing.three;
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: theme.tint,
-        tabBarInactiveTintColor: theme.textSecondary,
-        // A soft green bar with rounded top corners, as in the design template.
-        tabBarStyle: {
-          backgroundColor: theme.tintSoft,
-          borderTopWidth: 0,
-          borderTopLeftRadius: Radius.sheet,
-          borderTopRightRadius: Radius.sheet,
-          height: 64 + insets.bottom,
-          paddingTop: Spacing.two,
-        },
-        tabBarLabelStyle: { fontFamily: FontFamily.medium, fontSize: 11 },
-        header: ({ options }) => <TabHeader title={options.title ?? ''} />,
-      }}>
-      <Tabs.Screen
-        name="stats"
-        options={{
-          title: t('tabs.stats'),
-          tabBarIcon: ({ focused }) => <TabIcon emoji="📊" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t('tabs.home'),
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="courses"
-        options={{
-          // The full name in the header; a short one fits under the icon.
-          title: t('tabs.library'),
-          tabBarLabel: t('tabs.courses'),
-          tabBarIcon: ({ focused }) => <TabIcon emoji="📚" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="focus"
-        options={{
-          title: t('tabs.focus'),
-          tabBarIcon: ({ focused }) => <TabIcon emoji="⏱️" focused={focused} />,
-        }}
-      />
-    </Tabs>
+    // The bar floats over the page; pages leave room for it at their end
+    // (the phone's own bottom edge is already kept clear by each page).
+    <TabBarSpace.Provider value={BAR_HEIGHT + gap}>
+      <Tabs
+        screenOptions={{
+          tabBarActiveTintColor: theme.tint,
+          tabBarInactiveTintColor: theme.textSecondary,
+          // A floating pill with thin icons and no labels: the page shows
+          // around it. The tab names are still read by screen readers.
+          tabBarShowLabel: false,
+          tabBarStyle: {
+            backgroundColor: theme.backgroundElement,
+            borderTopWidth: 1,
+            borderWidth: 1,
+            borderTopColor: theme.border,
+            borderColor: theme.border,
+            borderRadius: BAR_HEIGHT / 2,
+            height: BAR_HEIGHT,
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            marginHorizontal: Spacing.five,
+            marginBottom: insets.bottom + gap,
+            paddingTop: 0,
+            paddingBottom: 0,
+            // The same soft shadow as the cards.
+            ...cardShadow,
+          },
+          tabBarItemStyle: { justifyContent: 'center', alignItems: 'center', paddingVertical: 0 },
+          tabBarIconStyle: { width: ICON_WRAP, height: ICON_WRAP },
+          header: ({ options }) => <TabHeader title={options.title ?? ''} />,
+        }}>
+        <Tabs.Screen
+          name="stats"
+          options={{
+            title: t('tabs.stats'),
+            tabBarIcon: ({ focused }) => <TabButtonIcon name="stats" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: t('tabs.home'),
+            tabBarIcon: ({ focused }) => <TabButtonIcon name="home" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="courses"
+          options={{
+            // The full name in the header; the short one for screen readers.
+            title: t('tabs.library'),
+            tabBarAccessibilityLabel: t('tabs.courses'),
+            tabBarIcon: ({ focused }) => <TabButtonIcon name="courses" focused={focused} />,
+          }}
+        />
+        <Tabs.Screen
+          name="focus"
+          options={{
+            title: t('tabs.focus'),
+            tabBarIcon: ({ focused }) => <TabButtonIcon name="focus" focused={focused} />,
+          }}
+        />
+      </Tabs>
+    </TabBarSpace.Provider>
   );
 }
 
+const BAR_HEIGHT = 60;
+const ICON_WRAP = 42;
+
 const styles = StyleSheet.create({
-  icon: { fontSize: 22, lineHeight: 28 },
+  iconWrap: {
+    width: ICON_WRAP,
+    height: ICON_WRAP,
+    borderRadius: ICON_WRAP / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   faded: { opacity: 0.45 },
   headerRow: {
     flexDirection: 'row',
