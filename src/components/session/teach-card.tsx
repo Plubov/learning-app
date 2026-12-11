@@ -11,9 +11,18 @@ import type { TeachUnit } from '@/lib/lesson-flow';
  * A new item, introduced on its own page. A word looks like a flashcard:
  * the word large, its meaning under it. An idea (grammar, a concept) has a
  * headline and one sentence. Both end with an example sentence, which the
- * exercises right after it ask the learner to use.
+ * exercises right after it ask the learner to use. The example is read
+ * aloud only when tapped (`onExample`), not with the rest of the page.
  */
-export function TeachCard({ unit, onListen }: { unit: TeachUnit; onListen?: () => void }) {
+export function TeachCard({
+  unit,
+  onListen,
+  onExample,
+}: {
+  unit: TeachUnit;
+  onListen?: () => void;
+  onExample?: () => void;
+}) {
   const theme = useTheme();
   const { t } = useT();
   const word = unit.style === 'word';
@@ -53,22 +62,28 @@ export function TeachCard({ unit, onListen }: { unit: TeachUnit; onListen?: () =
           </>
         )}
         {unit.example && (
-          <View
-            style={[
+          <Pressable
+            onPress={onExample}
+            disabled={!onExample}
+            accessibilityRole={onExample ? 'button' : undefined}
+            accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
+            style={({ pressed }) => [
               styles.example,
               {
                 backgroundColor: theme.background,
                 borderLeftColor: theme.tint,
               },
+              pressed && styles.pressed,
             ]}>
             <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
               {t('flow.example')}
+              {onExample ? '  🔊' : ''}
             </ThemedText>
             <ThemedText style={styles.exampleText}>{unit.example.text}</ThemedText>
             {unit.example.note !== '' && (
               <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
             )}
-          </View>
+          </Pressable>
         )}
         {onListen && (
           <Pressable
@@ -127,6 +142,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 700 },
+  pressed: { opacity: 0.7 },
   listen: { alignSelf: 'flex-start' },
   listenIcon: { fontSize: 24, lineHeight: 32 },
   phase: {

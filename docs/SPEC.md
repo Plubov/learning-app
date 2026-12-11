@@ -476,7 +476,7 @@ Voice: study courses are read a little slower than guided courses.
 Only the speed changes, never the pitch, which makes natural voices
 sound strained.
 
-What is read aloud: explanations (introduction pages, examples) are read; translations
+What is read aloud: explanations (introduction pages) are read; the example of an introduction page only when the learner taps it; translations
 of words and of example sentences are not. In a Korean course the text is
 cut by its letters, so every stretch of Hangul gets the Korean voice and
 everything else the voice of the learner's language, whatever the AI
