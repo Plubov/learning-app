@@ -72,3 +72,46 @@ text; paste it into the Claude app to have them written into `theme.ts`.
 Live are the shared parts (buttons, answer cards, word tiles, white cards,
 feedback panel, result boxes) and every colour; screens with their own
 corner radius follow once the value is in the theme.
+
+## Figma file
+
+"Learning App – Design":
+https://www.figma.com/design/HuVQXwMt8pMvkzxnF9kztL (Carlos's Figma
+account, Starter plan). It holds a copy of the theme, so changes can be
+tried out visually. **`theme.ts` is still the source of truth:** Figma
+does not change the app on its own. When something in Figma looks right,
+tell Claude (with the node link: right click → Copy link to selection); it
+reads the file and writes the change into the code.
+
+Pages (the Starter plan allows only three):
+
+- **Foundations**: the components, each bound to the variables below.
+  `Button` (Primary, Secondary, Flashcards, Success, Danger), `OptionCard`
+  (Idle, Selected, Correct, Wrong, Done; text properties Label and
+  Marker), `WordTile`, `IconTile`, `ListRow`, `FeedbackPanel`
+  (Correct, Wrong).
+- **Screens**: Home, Question, Feedback (wrong), Result, 390×844, built from
+  instances of those components. Change a component on Foundations and
+  every screen follows.
+- **References**: both templates and screenshots of the app; drop new ideas
+  here.
+
+Names match the code, so a Figma value maps to one line in `theme.ts`:
+
+| Figma | Code |
+| --- | --- |
+| Variable `color/<key>` (collection "Color") | `Colors.light.<key>` |
+| Variable `dark/<key>` (collection "Color (dark)") | `Colors.dark.<key>` |
+| Variable `pastel/<name>/background`, `…/accent` | `PASTELS.<name>` (`butter` is shown as "Vanilla") |
+| Variable `radius/<key>` | `Radius.<key>` |
+| Variable `spacing/<key>` | `Spacing.<key>` |
+| Text style `text/<type>` | `ThemedText type="<type>"` (`text/prompt`: the question text in `exercises.tsx`) |
+| Effect style `shadow/card` | `cardShadow()` (strength = `DEFAULT_SHADOW`) |
+| Effect style `shadow/glow` | `glow()` |
+| Component `Button`, `OptionCard`, … | `components/button.tsx`, `components/session/option-card.tsx`, … |
+
+Limits of the free plan: a variable collection has only one mode, so dark
+mode is a second collection instead of a "Dark" mode you can switch the
+screens to; Code Connect (linking components to code inside Figma) needs a
+paid plan. With the student plan (Education, free) both work; the file can
+then be moved there or rebuilt from `theme.ts`.
