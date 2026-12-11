@@ -1,8 +1,8 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { glow, Radius, Spacing } from '@/constants/theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 
 type ButtonProps = {
   title: string;
@@ -27,8 +27,10 @@ export function Button({
   busy,
 }: ButtonProps) {
   const theme = useTheme();
+  const { radius } = useTokens();
   const primary = variant === 'primary';
   const inactive = disabled || busy;
+  const color = tone === 'default' ? theme.tint : theme[tone];
 
   return (
     <Pressable
@@ -37,15 +39,18 @@ export function Button({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
+        { borderRadius: radius.button },
         primary
-          ? { backgroundColor: tone === 'default' ? theme.tint : theme[tone] }
-          : { borderWidth: 1, borderColor: theme.border },
+          ? [{ backgroundColor: color }, !inactive && glow(color)]
+          : { backgroundColor: theme.tintSoft },
         (inactive || pressed) && styles.dimmed,
       ]}>
       {busy ? (
-        <ActivityIndicator color={primary ? '#ffffff' : theme.text} />
+        <ActivityIndicator color={primary ? theme.onTint : theme.text} />
       ) : (
-        <ThemedText style={primary ? styles.primaryText : undefined}>{title}</ThemedText>
+        <ThemedText style={[styles.text, { color: primary ? theme.onTint : theme.tint }]}>
+          {title}
+        </ThemedText>
       )}
     </Pressable>
   );
@@ -53,11 +58,13 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: Spacing.two,
+    borderRadius: Radius.button,
+    minHeight: 52,
     paddingVertical: Spacing.two + Spacing.one,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  primaryText: { color: '#ffffff', fontWeight: 600 },
+  text: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
   dimmed: { opacity: 0.5 },
 });

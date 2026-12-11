@@ -3,10 +3,11 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { IconTile } from '@/components/icon-tile';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { glow, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { greeting, stepLabel } from '@/lib/course-progress';
@@ -42,6 +43,7 @@ export default function HomeScreen() {
       supabase
         .from('decks')
         .select('id, name, priority')
+        .is('removed_at', null)
         .order('priority', { ascending: false })
         .order('created_at'),
     [],
@@ -102,13 +104,16 @@ export default function HomeScreen() {
         <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
       )}
 
-      <ThemedView type="flashcardsSoft" style={styles.card}>
-        <ThemedText style={[styles.cardTitle, { color: theme.flashcards }]}>
-          {t('home.review.title')}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary">
-          {dueCount > 0 ? t('home.review.due') : t('home.review.none')}
-        </ThemedText>
+      <ThemedView type="backgroundElement" style={styles.card}>
+        <View style={styles.cardHead}>
+          <IconTile label="🃏" background="flashcardsSoft" size={44} />
+          <View style={styles.grow}>
+            <ThemedText style={styles.cardTitle}>{t('home.review.title')}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {dueCount > 0 ? t('home.review.due') : t('home.review.none')}
+            </ThemedText>
+          </View>
+        </View>
         <Button
           title={reviewTitle}
           tone="flashcards"
@@ -130,7 +135,7 @@ export default function HomeScreen() {
                   onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
                   style={({ pressed }) => [
                     styles.chip,
-                    { borderColor: theme.flashcards, backgroundColor: theme.background },
+                    { backgroundColor: theme.flashcardsSoft },
                     pressed && styles.pressed,
                   ]}>
                   <ThemedText type="small" numberOfLines={1}>
@@ -145,11 +150,11 @@ export default function HomeScreen() {
       </ThemedView>
 
       {current && (current.review || current.next) && (
-        <View style={[styles.hero, { backgroundColor: theme.hero }]}>
-          <ThemedText style={[styles.heroLabel, styles.onTint]} numberOfLines={1}>
+        <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
+          <ThemedText style={[styles.heroLabel, { color: theme.onHero }]} numberOfLines={1}>
             {current.title}
           </ThemedText>
-          <ThemedText style={[styles.heroTitle, styles.onTint]}>
+          <ThemedText style={[styles.heroTitle, { color: theme.onHero }]}>
             {current.review
               ? `🔁 ${t('stop.title')}: ${t('stop.lessons', { n: current.review.afterPosition })}`
               : current.next && t('common.lessonTitle', { n: current.next.position, title: current.next.title })}
@@ -162,7 +167,7 @@ export default function HomeScreen() {
               ]}
             />
           </View>
-          <ThemedText type="small" style={styles.onTint}>
+          <ThemedText type="small" style={{ color: theme.onHero }}>
             {t('common.lessonsDone', { done: current.done, total: current.total })}
           </ThemedText>
           <Pressable
@@ -174,14 +179,18 @@ export default function HomeScreen() {
                   : `/courses/${current.id}/lessons/${current.next?.id}`,
               )
             }
-            style={({ pressed }) => [styles.heroButton, pressed && styles.pressed]}>
-            <ThemedText style={[styles.heroButtonText, { color: theme.hero }]}>
+            style={({ pressed }) => [
+              styles.heroButton,
+              { backgroundColor: theme.tintSoft },
+              pressed && styles.pressed,
+            ]}>
+            <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
               {current.review ? t('stop.start') : current.next && t(stepLabel(current.next.step))} ›
             </ThemedText>
           </Pressable>
           <Link href={`/courses/${current.id}`} asChild>
             <Pressable accessibilityRole="link" hitSlop={Spacing.two} style={styles.heroLink}>
-              <ThemedText type="small" style={styles.onTint}>
+              <ThemedText type="small" style={{ color: theme.onHero }}>
                 {t('home.courseOverview')}
               </ThemedText>
             </Pressable>
@@ -190,8 +199,11 @@ export default function HomeScreen() {
       )}
 
       {courses?.length === 0 && (
-        <ThemedView type="tintSoft" style={styles.card}>
-          <ThemedText style={styles.cardTitle}>{t('home.firstCourse.title')}</ThemedText>
+        <ThemedView type="backgroundElement" style={styles.card}>
+          <View style={styles.cardHead}>
+            <IconTile label="📖" size={44} />
+            <ThemedText style={[styles.cardTitle, styles.grow]}>{t('home.firstCourse.title')}</ThemedText>
+          </View>
           <ThemedText themeColor="textSecondary">{t('home.firstCourse.text')}</ThemedText>
           <Button title={t('home.firstCourse.button')} onPress={() => router.push('/courses/new')} />
         </ThemedView>
@@ -212,31 +224,29 @@ const styles = StyleSheet.create({
   badge: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: 999 },
   badgeText: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
 
-  hero: { padding: Spacing.four, borderRadius: Spacing.four, gap: Spacing.two },
-  onTint: { color: '#ffffff' },
+  hero: { padding: Spacing.four, borderRadius: Radius.sheet, gap: Spacing.two },
   heroLabel: { fontSize: 13, lineHeight: 18, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.9 },
   heroTitle: { fontSize: 24, lineHeight: 32, fontWeight: 700 },
   heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.3)', overflow: 'hidden', marginTop: Spacing.two },
-  heroBar: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
+  heroBar: { height: '100%', borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.95)' },
   heroButton: {
     marginTop: Spacing.two,
-    backgroundColor: '#ffffff',
-    borderRadius: Spacing.three,
+    borderRadius: Radius.button,
     paddingVertical: Spacing.three,
     alignItems: 'center',
   },
-  heroButtonText: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  heroButtonText: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
   heroLink: { alignSelf: 'center', paddingTop: Spacing.one },
 
-  card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
-  cardTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  card: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.three },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  cardTitle: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
     maxWidth: '100%',
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderRadius: 999,
-    borderWidth: 2,
+    borderRadius: Radius.control,
   },
 });

@@ -1,29 +1,30 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
-import { Confetti } from '@/components/session/confetti';
 import {
-  BuildExercise,
-  ChoiceExercise,
-  ClozeExercise,
-  MatchExercise,
-  TypedExercise,
-} from '@/components/session/exercises';
+  GapExercise,
+  ShortAnswerExercise,
+  TalkExercise,
+  TranslateExercise,
+} from '@/components/session/active-exercises';
+import { Confetti } from '@/components/session/confetti';
+import { BuildExercise, ChoiceExercise, ClozeExercise, MatchExercise } from '@/components/session/exercises';
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
+import { PhaseCard, TeachCard } from '@/components/session/teach-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
-import { filledGap, praise, type Exercise, type MatchPair } from '@/lib/exercises';
+import { filledGap, praise, typedRight, type Exercise, type MatchPair } from '@/lib/exercises';
 import { useT } from '@/lib/i18n';
-import { speechForPage, type FlowPage } from '@/lib/lesson-flow';
+import { speechForPage, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
 import { playSound } from '@/lib/sounds';
 import { speakSegments, stopSpeaking } from '@/lib/speech';
 import { targetSpeech } from '@/lib/speech-text';
@@ -44,6 +45,11 @@ type Props = {
   targetLang: string | null;
   /** Read in the calm voice (study courses) instead of the lively one. */
   calm?: boolean;
+  /**
+   * How an item was taught, for "Teach me again" on its exercises. Without
+   * it (or when it returns nothing) the link is not offered.
+   */
+  teachFor?: (itemId: string) => TeachUnit | undefined;
   /** The headline of the result page ("Lesson complete!"). */
   resultTitle: string;
   /** The line under it when not everything was right at the first try. */
@@ -58,19 +64,41 @@ type Props = {
 /** What record_quiz_answer returns (see the points migration). */
 type AnswerResult = { points: number; goal_reached: boolean };
 
-type Verdict = { correct: boolean; title: string; answer?: string; explanation?: string };
+type Verdict = {
+  correct: boolean;
+  title: string;
+  answer?: string;
+  explanation?: string;
+};
+
+/** An answer not yet stored: it is stored when the learner moves on, so "I was right" can still change it. */
+type Pending = {
+  itemId: string;
+  correct: boolean;
+  kind: Exercise['kind'];
+  value: string;
+  spoken: boolean;
+  durationMs: number;
+};
+
+/** Typed answers the learner may overrule: another wording can be right too. */
+const OVERRULABLE: Exercise['kind'][] = ['gap', 'translate', 'typed'];
+/** Answers made by the learner (stored as type 'text'), not picked from options. */
+const TYPED_KINDS: Exercise['kind'][] = [...OVERRULABLE, 'build', 'talk'];
 
 /**
  * A session, one page at a time, used for lessons, practice and reviews:
- * introduction cards, new items and the recap are read and passed with
+ * new items, introduction cards and the recap are read and passed with
  * "Continue"; exercises get feedback with sound, a combo counter for answers
  * right in a row, and points. An exercise answered wrongly comes back once
- * at the end. The session ends with a result page and confetti.
+ * at the end (not in the final test). The session ends with a result page
+ * and confetti.
  *
  * Every answer is appended to the learning record (review_events, through
  * record_quiz_answer) as structured data, so it counts towards proficiency
  * and the daily goal, and earns points by the kind of exercise (decided in
- * the database).
+ * the database). It is stored when the learner moves on: until then, a
+ * typed answer the app did not accept can be marked "I was right".
  */
 export function PracticeSession({
   pages,
@@ -78,6 +106,7 @@ export function PracticeSession({
   lang,
   targetLang,
   calm,
+  teachFor,
   resultTitle,
   resultText,
   onFinished,
@@ -92,6 +121,7 @@ export function PracticeSession({
   const [given, setGiven] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [firstTry, setFirstTry] = useState(0); // exercises right at the first attempt
+  const [testRight, setTestRight] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -102,12 +132,20 @@ export function PracticeSession({
   const endCelebration = useCallback(() => setGoalReached(false), []);
   // When the current page appeared, for the answer time.
   const [shownAt, setShownAt] = useState(() => new Date().getTime());
+  const pending = useRef<Pending | null>(null);
+  // Changes whenever another page shows (also when "Teach me again" puts one in front).
+  const [pageKey, setPageKey] = useState(0);
   const { scale, pop } = usePop();
 
   const page = queue[index];
   const last = index === queue.length - 1;
   const exercise = page.kind === 'exercise' ? page.exercise : null;
+  const inTest = page.kind === 'exercise' && page.test === true;
   const exerciseCount = pages.filter((p) => p.kind === 'exercise').length;
+  const testCount = pages.filter((p) => p.kind === 'exercise' && p.test).length;
+  const korean = targetLang === 'ko';
+  /** The Korean keyboard only when the answer is written in Hangul. */
+  const typesKorean = (answer: string) => korean && /[ㄱ-ㆎ가-힣]/.test(answer);
 
   /** Reads only what is in the language being learned (never a translation). */
   function speakTarget(text: string) {
@@ -133,44 +171,24 @@ export function PracticeSession({
     );
   }
 
-  useEffect(
-    () => () => {
-      stopSpeaking();
-    },
-    [],
-  );
-
-  // What is heard when a page appears.
-  useEffect(() => {
-    if (!sound || finished) return;
-    if (page.kind === 'exercise') {
-      const shown = page.exercise;
-      if (shown.kind === 'listen') speakTarget(shown.term);
-      // A prompt in the language being learned is read; one in the learner's language is not.
-      else if (shown.kind === 'choice' || shown.kind === 'build' || shown.kind === 'cloze') speakTarget(shown.prompt);
-    } else if (page.kind !== 'words') {
-      // The word list is not read out: it is a look back, heard by tapping a word.
-      speakPage();
-    }
-    // Speaks when a new page appears or sound is switched on.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, sound, finished]);
-
-  async function record(itemId: string, correct: boolean, kind: Exercise['kind'], value: string) {
-    const lessonId = lessonOf(itemId);
+  /** Stores the answer waiting to be stored, if any. */
+  async function flush() {
+    const answer = pending.current;
+    pending.current = null;
+    if (!answer) return;
+    const lessonId = lessonOf(answer.itemId);
     if (!lessonId) return;
-    const now = new Date();
     const { data, error } = await supabase.rpc('record_quiz_answer', {
       p_lesson_id: lessonId,
-      p_item_id: itemId,
-      p_correct: correct,
+      p_item_id: answer.itemId,
+      p_correct: answer.correct,
       p_response: {
-        type: kind === 'typed' || kind === 'build' ? 'text' : 'choice',
-        value: cleanText(value),
-        exercise: kind,
+        type: answer.spoken ? 'speech' : TYPED_KINDS.includes(answer.kind) ? 'text' : 'choice',
+        value: cleanText(answer.value),
+        exercise: answer.kind,
       },
-      p_reviewed_at: now.toISOString(),
-      p_duration_ms: now.getTime() - shownAt,
+      p_reviewed_at: new Date().toISOString(),
+      p_duration_ms: answer.durationMs,
       p_device_id: await getDeviceId(),
       p_time_zone: deviceTimeZone(),
     });
@@ -184,6 +202,37 @@ export function PracticeSession({
     setSaveError(error ? t('session.saveError', { message: error.message }) : null);
   }
 
+  useEffect(
+    () => () => {
+      stopSpeaking();
+    },
+    [],
+  );
+
+  // What is heard when a page appears.
+  useEffect(() => {
+    if (!sound || finished) return;
+    if (page.kind === 'exercise') {
+      const shown = page.exercise;
+      if (shown.kind === 'listen') speakTarget(shown.term);
+      else if (shown.kind === 'talk') speakTarget(shown.line);
+      // A prompt in the language being learned is read; one in the learner's language is not.
+      else if (
+        shown.kind === 'choice' ||
+        shown.kind === 'build' ||
+        shown.kind === 'cloze' ||
+        shown.kind === 'translate'
+      ) {
+        speakTarget(shown.prompt);
+      }
+    } else if (page.kind !== 'words' && page.kind !== 'phase') {
+      // The word list is not read out: it is a look back, heard by tapping a word.
+      speakPage();
+    }
+    // Speaks when a new page appears or sound is switched on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageKey, sound, finished]);
+
   /** Sound, vibration and score for a finished exercise. */
   function settle(correct: boolean, result: Verdict) {
     if (sound) playSound(correct ? 'correct' : 'wrong');
@@ -192,6 +241,7 @@ export function PracticeSession({
     setStreak(nextStreak);
     setBestStreak(Math.max(bestStreak, nextStreak));
     if (correct && page.kind === 'exercise' && !page.retry) setFirstTry(firstTry + 1);
+    if (correct && inTest) setTestRight(testRight + 1);
     setVerdict({
       ...result,
       title:
@@ -201,28 +251,104 @@ export function PracticeSession({
     });
   }
 
-  function answer(value: string, correct: boolean) {
+  /** The right answer, as shown after a wrong one. */
+  function rightAnswer(shown: Exercise): string | undefined {
+    if (shown.kind === 'match') return undefined;
+    if (shown.kind === 'talk') return shown.answers[0];
+    if (shown.kind === 'gap') return filledGap(shown.prompt, shown.answer);
+    return shown.answer;
+  }
+
+  function answer(value: string, correct: boolean, spoken = false) {
     if (!exercise || exercise.kind === 'match' || verdict) return;
     setGiven(value);
-    record(exercise.itemId, correct, exercise.kind, value);
-    const comesBack = !correct && page.kind === 'exercise' && !page.retry;
-    if (comesBack) setQueue([...queue, { kind: 'exercise', exercise, retry: true }]);
+    pending.current = {
+      itemId: exercise.itemId,
+      correct,
+      kind: exercise.kind,
+      value,
+      spoken,
+      durationMs: new Date().getTime() - shownAt,
+    };
+    // In the test, and in a conversation, a wrong answer does not come back.
+    const comesBack =
+      !correct && page.kind === 'exercise' && !page.retry && !inTest && exercise.kind !== 'talk';
+    if (comesBack) {
+      // At the end of the current part: before the final test, if one follows.
+      const test = queue.findIndex((p, i) => i > index && p.kind === 'phase' && p.phase === 'test');
+      const at = test === -1 ? queue.length : test;
+      setQueue([...queue.slice(0, at), { kind: 'exercise', exercise, retry: true }, ...queue.slice(at)]);
+    }
     settle(correct, {
       correct,
       title: t(correct ? praise() : comesBack ? 'feedback.comesBack' : 'feedback.notQuite'),
-      answer: correct ? undefined : exercise.answer,
-      explanation: exercise.kind === 'listen' || exercise.explanation === '' ? undefined : exercise.explanation,
+      answer: correct ? undefined : rightAnswer(exercise),
+      explanation:
+        exercise.kind === 'listen' || exercise.kind === 'talk' || exercise.explanation === ''
+          ? undefined
+          : exercise.explanation,
     });
     // Hearing the right answer once more helps it stick.
     if (sound) {
       if (exercise.kind === 'listen') speakTarget(exercise.term);
-      else if (exercise.kind === 'cloze') speakTarget(filledGap(exercise.prompt, exercise.answer));
-      else if (exercise.kind !== 'choice') speakTarget(exercise.answer);
+      else if (exercise.kind === 'cloze' || exercise.kind === 'gap')
+        speakTarget(filledGap(exercise.prompt, exercise.answer));
+      else if (exercise.kind === 'talk') {
+        if (!correct) speakTarget(exercise.answers[0]);
+      } else if (exercise.kind !== 'choice') speakTarget(exercise.answer);
+    }
+  }
+
+  /** A typed answer the app did not accept, marked right by the learner. */
+  function overrule() {
+    if (!exercise || !pending.current || pending.current.correct) return;
+    pending.current = { ...pending.current, correct: true };
+    // It no longer comes back at the end.
+    setQueue((current) =>
+      current.filter((p, i) => !(i > index && p.kind === 'exercise' && p.retry && p.exercise === exercise)),
+    );
+    const nextStreak = streak + 1;
+    setStreak(nextStreak);
+    setBestStreak(Math.max(bestStreak, nextStreak));
+    if (page.kind === 'exercise' && !page.retry) setFirstTry(firstTry + 1);
+    if (inTest) setTestRight(testRight + 1);
+    setVerdict({ correct: true, title: t('feedback.overruled') });
+  }
+
+  /**
+   * Shows how the exercise's item was taught, right now; the exercise
+   * follows again after it (or, once answered wrongly, at the end as usual).
+   */
+  function teachAgain() {
+    if (!exercise || exercise.kind === 'match') return;
+    const unit = teachFor?.(exercise.itemId);
+    if (!unit) return;
+    stopSpeaking();
+    const teach: FlowPage = { kind: 'teach', unit };
+    if (verdict) {
+      flush();
+      setQueue([...queue.slice(0, index + 1), teach, ...queue.slice(index + 1)]);
+      go(index + 1);
+    } else {
+      // Not answered yet: the lesson card first, then this exercise.
+      setQueue([...queue.slice(0, index), teach, ...queue.slice(index)]);
+      setGiven(null);
+      setShownAt(new Date().getTime());
+      setPageKey((key) => key + 1);
     }
   }
 
   function pairTried(pair: MatchPair, meaning: string, correct: boolean) {
-    record(pair.itemId, correct, 'match', meaning);
+    // Pairs are stored at once: there is nothing to overrule.
+    pending.current = {
+      itemId: pair.itemId,
+      correct,
+      kind: 'match',
+      value: meaning,
+      spoken: false,
+      durationMs: new Date().getTime() - shownAt,
+    };
+    flush();
     if (sound) playSound(correct ? 'correct' : 'wrong');
     if (!correct) Vibration.vibrate(60);
   }
@@ -243,12 +369,14 @@ export function PracticeSession({
   function go(to: number) {
     stopSpeaking();
     setIndex(to);
+    setPageKey((key) => key + 1);
     setGiven(null);
     setVerdict(null);
     setShownAt(new Date().getTime());
   }
 
   function next() {
+    flush();
     if (last) {
       stopSpeaking();
       setFinished(true);
@@ -261,10 +389,24 @@ export function PracticeSession({
     go(index + 1);
   }
 
+  function close() {
+    flush();
+    onClose();
+  }
+
   if (finished) {
     const perfect = exerciseCount > 0 && firstTry === exerciseCount;
     const stats = [
-      ...(exerciseCount > 0 ? [{ value: `${firstTry}/${exerciseCount}`, label: t('session.firstTry') }] : []),
+      ...(testCount > 0
+        ? [{ value: `${testRight}/${testCount}`, label: t('session.test') }]
+        : exerciseCount > 0
+          ? [
+              {
+                value: `${firstTry}/${exerciseCount}`,
+                label: t('session.firstTry'),
+              },
+            ]
+          : []),
       { value: `🔥 ${bestStreak}`, label: t('session.bestStreak') },
       { value: `⭐ ${points}`, label: t('session.points') },
     ];
@@ -274,7 +416,7 @@ export function PracticeSession({
           progress={1}
           sound={sound}
           onToggleSound={toggleSound}
-          onClose={onClose}
+          onClose={close}
           footer={resultFooter}>
           <ResultSummary
             perfect={perfect}
@@ -290,6 +432,21 @@ export function PracticeSession({
     );
   }
 
+  // "Teach me again": not in the test (it is a test) and not for pairs or a conversation.
+  const canTeach =
+    exercise !== null &&
+    exercise.kind !== 'match' &&
+    exercise.kind !== 'talk' &&
+    !inTest &&
+    teachFor?.(exercise.itemId) !== undefined;
+  const teachLink = canTeach && (
+    <Pressable onPress={teachAgain} accessibilityRole="button" hitSlop={Spacing.two} style={styles.smallLink}>
+      <ThemedText type="small" style={{ color: theme.tint }}>
+        💡 {t('session.teachAgain')}
+      </ThemedText>
+    </Pressable>
+  );
+
   // Lesson pages go back one page, as long as the page before is not an exercise.
   const previous = queue[index - 1];
   const canGoBack = page.kind !== 'exercise' && previous !== undefined && previous.kind !== 'exercise';
@@ -298,13 +455,27 @@ export function PracticeSession({
     footer = (
       <>
         <Button
-          title={page.kind === 'words' ? t('flow.startPractising') : last ? t('common.finish') : t('common.continue')}
+          title={
+            page.kind === 'words'
+              ? t('flow.startPractising')
+              : page.kind === 'phase'
+                ? t(page.phase === 'test' ? 'flow.startTest' : 'common.continue')
+                : last
+                  ? t('common.finish')
+                  : t('common.continue')
+          }
           onPress={next}
         />
         {canGoBack && <Button title={t('common.back')} variant="secondary" onPress={() => go(index - 1)} />}
       </>
     );
   } else if (verdict) {
+    const overrulable =
+      exercise !== null &&
+      !verdict.correct &&
+      OVERRULABLE.includes(exercise.kind) &&
+      given !== null &&
+      given !== '';
     footer = (
       <>
         {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
@@ -312,11 +483,37 @@ export function PracticeSession({
           {...verdict}
           buttonTitle={last ? t('common.finish') : t('common.continue')}
           onContinue={next}
+          extra={
+            (overrulable || (!verdict.correct && teachLink)) && (
+              <View style={styles.links}>
+                {overrulable && (
+                  <Pressable
+                    onPress={overrule}
+                    accessibilityRole="button"
+                    hitSlop={Spacing.two}
+                    style={styles.smallLink}>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {t('feedback.iWasRight')}
+                    </ThemedText>
+                  </Pressable>
+                )}
+                {!verdict.correct && teachLink}
+              </View>
+            )
+          }
         />
       </>
     );
+  } else if (teachLink) {
+    // Below the exercise, small: the answer is the main thing on the page.
+    footer = <View style={styles.links}>{teachLink}</View>;
   }
-  const hasSound = page.kind !== 'exercise' && page.kind !== 'words' && speechForPage(page, lang, targetLang).length > 0;
+  const hasSound =
+    page.kind !== 'exercise' &&
+    page.kind !== 'words' &&
+    page.kind !== 'phase' &&
+    speechForPage(page, lang, targetLang).length > 0;
+  const right = verdict ? verdict.correct : null;
 
   return (
     <View style={styles.fill}>
@@ -324,7 +521,7 @@ export function PracticeSession({
         progress={index / queue.length}
         sound={sound}
         onToggleSound={toggleSound}
-        onClose={onClose}
+        onClose={close}
         footer={footer}>
         <View style={styles.scoreRow}>
           {/* The combo: answers right in a row. */}
@@ -333,11 +530,21 @@ export function PracticeSession({
               {t('session.combo', { n: streak })}
             </ThemedText>
           )}
+          {inTest && (
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              🏁 {t('session.test')}
+            </ThemedText>
+          )}
           <ThemedText type="smallBold" themeColor="textSecondary" style={styles.points}>
             ⭐ {points}
           </ThemedText>
         </View>
-        <Appear key={index} style={styles.page}>
+        <Appear key={pageKey} style={styles.page}>
+          {page.kind === 'phase' && <PhaseCard phase={page.phase} />}
+          {page.kind === 'teach' && (
+            <TeachCard unit={page.unit} onListen={hasSound ? speakPage : undefined} />
+          )}
+
           {page.kind === 'words' && (
             <>
               <ThemedText style={styles.wordsTitle}>{t('session.wordsTitle')}</ThemedText>
@@ -397,7 +604,13 @@ export function PracticeSession({
                   </ThemedText>
                   {page.step.example && (
                     <View
-                      style={[styles.example, { backgroundColor: theme.background, borderLeftColor: theme.tint }]}>
+                      style={[
+                        styles.example,
+                        {
+                          backgroundColor: theme.background,
+                          borderLeftColor: theme.tint,
+                        },
+                      ]}>
                       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
                         {t('flow.example')}
                       </ThemedText>
@@ -466,16 +679,56 @@ export function PracticeSession({
             />
           )}
           {exercise?.kind === 'typed' && (
-            <TypedExercise
+            <ShortAnswerExercise
+              key={pageKey}
               prompt={exercise.prompt}
-              answer={exercise.answer}
-              korean={targetLang === 'ko'}
               given={given}
-              onAnswer={answer}
+              right={right}
+              korean={typesKorean(exercise.answer)}
+              onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
+            />
+          )}
+          {exercise?.kind === 'gap' && (
+            <GapExercise
+              key={pageKey}
+              prompt={exercise.prompt}
+              translation={exercise.translation}
+              given={given}
+              right={right}
+              korean={typesKorean(exercise.answer)}
+              onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
+            />
+          )}
+          {exercise?.kind === 'translate' && (
+            <TranslateExercise
+              key={pageKey}
+              prompt={exercise.prompt}
+              given={given}
+              right={right}
+              korean={typesKorean(exercise.answer)}
+              onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
+            />
+          )}
+          {exercise?.kind === 'talk' && targetLang && (
+            <TalkExercise
+              key={pageKey}
+              scenario={exercise.scenario}
+              partner={exercise.partner}
+              line={exercise.line}
+              lineTranslation={exercise.lineTranslation}
+              answers={exercise.answers}
+              hint={exercise.hint}
+              lang={targetLang}
+              given={given}
+              right={right}
+              korean={korean}
+              onReplay={() => speakTarget(exercise.line)}
+              onAnswer={(heard, correct, spoken) => answer(heard, correct, spoken)}
             />
           )}
           {exercise?.kind === 'build' && (
             <BuildExercise
+              key={pageKey}
               prompt={exercise.prompt}
               tiles={exercise.tiles}
               answer={exercise.answer}
@@ -495,6 +748,7 @@ export function PracticeSession({
           )}
           {exercise?.kind === 'match' && (
             <MatchExercise
+              key={pageKey}
               pairs={exercise.pairs}
               meanings={exercise.meanings}
               onPair={pairTried}
@@ -514,6 +768,13 @@ const styles = StyleSheet.create({
   points: { marginLeft: 'auto' },
   page: { gap: Spacing.three },
   label: { textTransform: 'uppercase', letterSpacing: 0.5 },
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: Spacing.four,
+  },
+  smallLink: { paddingVertical: Spacing.one },
   wordsTitle: { fontSize: 26, lineHeight: 34, fontWeight: 700 },
   words: { gap: Spacing.two },
   word: {
@@ -537,7 +798,12 @@ const styles = StyleSheet.create({
   stepText: { fontSize: 22, lineHeight: 32 },
   stepTitle: { fontSize: 26, lineHeight: 34, fontWeight: 700 },
   stepLine: { fontSize: 18, lineHeight: 27 },
-  example: { padding: Spacing.three, borderRadius: Spacing.two, borderLeftWidth: 4, gap: Spacing.one },
+  example: {
+    padding: Spacing.three,
+    borderRadius: Spacing.two,
+    borderLeftWidth: 4,
+    gap: Spacing.one,
+  },
   exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 700 },
   target: { fontWeight: 700 },
   term: { fontSize: 36, lineHeight: 48, fontWeight: 700 },

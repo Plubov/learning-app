@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBackground } from '@/components/app-background';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 type Props = {
@@ -28,6 +29,7 @@ type Props = {
  */
 export function SessionLayout({ progress, sound, onToggleSound, onClose, footer, children }: Props) {
   const theme = useTheme();
+  const { cardShadow } = useTokens();
   const { t } = useT();
   // The bar glides to its new length instead of jumping.
   const [shown] = useState(() => new Animated.Value(0));
@@ -42,6 +44,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
 
   return (
     <ThemedView style={styles.fill}>
+      <AppBackground />
       <SafeAreaView style={styles.fill}>
         <View style={styles.row}>
           <View style={styles.topBar}>
@@ -49,13 +52,14 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
-              hitSlop={Spacing.three}>
+              hitSlop={Spacing.two}
+              style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText style={styles.icon} themeColor="textSecondary">
                 ✕
               </ThemedText>
             </Pressable>
-            <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
-              <Animated.View style={[styles.bar, { backgroundColor: theme.success, width }]} />
+            <View style={[styles.track, { backgroundColor: theme.tintSoft }]}>
+              <Animated.View style={[styles.bar, { backgroundColor: theme.tint, width }]} />
             </View>
             {sound !== null && (
               <Pressable
@@ -63,8 +67,9 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
                 accessibilityRole="switch"
                 accessibilityState={{ checked: sound }}
                 accessibilityLabel={t('common.sound')}
-                hitSlop={Spacing.three}>
-                <ThemedText style={styles.icon}>{sound ? '🔊' : '🔇'}</ThemedText>
+                hitSlop={Spacing.two}
+                style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText style={styles.soundIcon}>{sound ? '🔊' : '🔇'}</ThemedText>
               </Pressable>
             )}
           </View>
@@ -99,9 +104,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },
-  icon: { fontSize: 20, lineHeight: 28 },
-  track: { flex: 1, height: 12, borderRadius: 6, overflow: 'hidden' },
-  bar: { height: '100%', borderRadius: 6 },
+  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  icon: { fontSize: 18, lineHeight: 24 },
+  soundIcon: { fontSize: 18, lineHeight: 24 },
+  track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: 5 },
   // The page is centred in the space between the bars when it is short.
   scroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three },
   content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },

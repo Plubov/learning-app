@@ -3,12 +3,14 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
+import { removeDeck } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
@@ -22,7 +24,7 @@ export default function DeckScreen() {
     () =>
       supabase
         .from('decks')
-        .select('id, name, new_per_day, items(id, kind, term, meaning)')
+        .select('id, name, subject, new_per_day, items(id, kind, term, meaning)')
         .eq('id', deckId)
         .order('created_at', { referencedTable: 'items', ascending: false })
         .single(),
@@ -34,6 +36,8 @@ export default function DeckScreen() {
   const [newPerDay, setNewPerDay] = useState<number | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const shownNewPerDay = newPerDay ?? deck?.new_per_day;
+  // Outside languages a card has one side to recall: question → answer.
+  const oneWay = deck !== null && deck !== undefined && deck.subject !== 'language';
 
   async function changeNewPerDay(step: number) {
     if (shownNewPerDay === undefined) return;
@@ -57,15 +61,18 @@ export default function DeckScreen() {
         onPress={() => router.push({ pathname: '/review', params: { deckId } })}
       />
       <Button
-        title={t('title.addWord')}
+        title={t(oneWay ? 'title.addCard' : 'title.addWord')}
         variant="secondary"
         onPress={() => router.push(`/decks/${deckId}/items/new`)}
       />
-      <Button
-        title={t('title.import')}
-        variant="secondary"
-        onPress={() => router.push(`/decks/${deckId}/import`)}
-      />
+      {/* The RemNote import reads Korean words; other decks get their cards by hand or from a course. */}
+      {deck && !oneWay && (
+        <Button
+          title={t('title.import')}
+          variant="secondary"
+          onPress={() => router.push(`/decks/${deckId}/import`)}
+        />
+      )}
 
       {shownNewPerDay !== undefined && (
         <View style={styles.setting}>
@@ -114,6 +121,17 @@ export default function DeckScreen() {
           </Pressable>
         </Link>
       ))}
+
+      {deck && (
+        <RemoveButton
+          title={t('remove.deck')}
+          explanation={t('remove.deckHint')}
+          onRemove={async () => {
+            await removeDeck(deckId);
+            router.dismissTo('/courses');
+          }}
+        />
+      )}
     </Screen>
   );
 }

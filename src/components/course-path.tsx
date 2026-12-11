@@ -259,7 +259,7 @@ function Stop({
         )}
         <View style={[styles.stop, colors, { width: size, height: size, borderRadius: size / 2 }]}>
           <ThemedText
-            style={[current ? styles.stopIconLarge : styles.stopIcon, onColor && styles.onColor]}
+            style={[current ? styles.stopIconLarge : styles.stopIcon, onColor && { color: theme.onTint }]}
             themeColor={state === 'ahead' ? 'textSecondary' : 'text'}>
             {icon}
           </ThemedText>
@@ -319,7 +319,6 @@ const styles = StyleSheet.create({
   },
   stopIcon: { fontSize: 22, lineHeight: 28, fontWeight: 700 },
   stopIconLarge: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
-  onColor: { color: '#ffffff' },
   pressed: { opacity: 0.75 },
   label: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   right: { textAlign: 'right' },

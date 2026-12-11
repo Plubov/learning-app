@@ -2,16 +2,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { KoreanTextField } from '@/components/korean-text-field';
 import { OptionCard, type OptionState } from '@/components/session/option-card';
-import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 import { sentenceMatches, type Exercise, type MatchPair } from '@/lib/exercises';
-import { answersMatch } from '@/lib/text';
 
 /**
  * One component per kind of exercise. Each shows the task, takes the
@@ -82,55 +78,17 @@ export function ChoiceExercise({
         </Pressable>
       )}
       <View style={styles.options}>
-        {options.map((option) => (
+        {options.map((option, index) => (
           <OptionCard
             key={option}
             label={option}
+            marker={String.fromCharCode(65 + index)}
             state={stateOf(option)}
             disabled={given !== null}
             onPress={() => onAnswer(option, option === answer)}
           />
         ))}
       </View>
-    </View>
-  );
-}
-
-/** A typed answer, compared the way reviews compare typed answers. */
-export function TypedExercise({
-  prompt,
-  answer,
-  korean,
-  given,
-  onAnswer,
-}: AnswerProps & { prompt: string; answer: string; korean: boolean }) {
-  const { t } = useT();
-  const [typed, setTyped] = useState('');
-  const AnswerField = korean ? KoreanTextField : TextField;
-  const submit = () => onAnswer(typed, answersMatch(typed, answer));
-  return (
-    <View style={styles.exercise}>
-      <Instruction>{t('ex.type')}</Instruction>
-      <ThemedText style={styles.prompt}>{prompt}</ThemedText>
-      {given === null ? (
-        <>
-          <AnswerField
-            value={typed}
-            onChangeText={setTyped}
-            onSubmitEditing={submit}
-            placeholder={t('ex.yourAnswer')}
-            autoFocus
-            autoCapitalize="none"
-            autoCorrect={false}
-            submitBehavior="submit"
-          />
-          <Button title={t('common.check')} onPress={submit} disabled={typed.trim() === ''} />
-        </>
-      ) : (
-        <ThemedView type="backgroundElement" style={styles.typedAnswer}>
-          <ThemedText style={styles.prompt}>{given === '' ? t('ex.nothing') : given}</ThemedText>
-        </ThemedView>
-      )}
     </View>
   );
 }
@@ -350,7 +308,6 @@ const styles = StyleSheet.create({
   },
   listenIcon: { fontSize: 40, lineHeight: 52 },
   pressed: { opacity: 0.7 },
-  typedAnswer: { padding: Spacing.three, borderRadius: Spacing.three },
   sentence: {
     flexDirection: 'row',
     flexWrap: 'wrap',

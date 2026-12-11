@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { IconTile } from '@/components/icon-tile';
 import { Appear } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 type Props = {
@@ -16,6 +18,8 @@ type Props = {
   explanation?: string;
   buttonTitle: string;
   onContinue: () => void;
+  /** Small links under the explanation ("My answer was right", "Teach me again"). */
+  extra?: ReactNode;
 };
 
 /**
@@ -23,19 +27,26 @@ type Props = {
  * rises from the bottom with the verdict, the right answer if needed, a
  * short explanation and the button to go on.
  */
-export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue }: Props) {
+export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue, extra }: Props) {
   const theme = useTheme();
+  const { radius, cardShadow } = useTokens();
   const { t } = useT();
   const color = correct ? theme.success : theme.danger;
   return (
     <Appear>
       <View
-        style={[styles.panel, { backgroundColor: correct ? theme.successSoft : theme.dangerSoft }]}
+        style={[styles.panel, cardShadow, { backgroundColor: theme.backgroundElement, borderRadius: radius.sheet }]}
         accessibilityLiveRegion="polite">
-        <ThemedText style={[styles.title, { color }]}>
-          {correct ? '✓ ' : '✕ '}
-          {title}
-        </ThemedText>
+        <View style={styles.head}>
+          <IconTile
+            label={correct ? '✓' : '✕'}
+            background={correct ? 'successSoft' : 'dangerSoft'}
+            color={correct ? 'success' : 'danger'}
+            size={40}
+            round
+          />
+          <ThemedText style={[styles.title, { color }]}>{title}</ThemedText>
+        </View>
         {answer !== undefined && (
           <ThemedText>
             <ThemedText type="smallBold" style={{ color }}>
@@ -49,6 +60,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
             {explanation}
           </ThemedText>
         )}
+        {extra}
         <Button title={buttonTitle} tone={correct ? 'success' : 'danger'} onPress={onContinue} />
       </View>
     </Appear>
@@ -56,6 +68,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
 }
 
 const styles = StyleSheet.create({
-  panel: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
-  title: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  panel: { padding: Spacing.three + Spacing.one, borderRadius: Radius.sheet, gap: Spacing.two },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  title: { flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: 600 },
 });

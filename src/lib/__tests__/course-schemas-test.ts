@@ -98,68 +98,129 @@ describe('validateCoursePlan', () => {
 });
 
 describe('validateLessonContent', () => {
+  const gap = (item: number) => ({
+    item,
+    kind: 'gap',
+    prompt: '선생님, ____!',
+    options: [],
+    answer: '안녕하세요',
+    alternatives: [],
+    translation: 'Hello, teacher!',
+    explanation: '',
+  });
+  const translate = (item: number) => ({
+    item,
+    kind: 'translate',
+    prompt: 'Hello, teacher!',
+    options: [],
+    answer: '선생님, 안녕하세요!',
+    alternatives: ['안녕하세요, 선생님!'],
+    translation: '',
+    explanation: '',
+  });
+  const turn = {
+    item: 0,
+    partner: '안녕하세요!',
+    partner_translation: 'Hello!',
+    answers: ['안녕하세요'],
+    hint: 'Greet back politely.',
+  };
   const content = {
     lang: 'EN',
-    steps: [
-      {
-        title: 'Two levels of politeness',
-        parts: [{ text: 'Korean greetings change with who you talk to.', target: false }],
-        example: { text: '', note: 'a note without an example' },
-      },
-      {
-        title: ' The polite hello ',
-        parts: [
-          { text: 'You say ', target: false },
-          { text: '안녕하세요'.normalize('NFD'), target: true },
-          { text: '.', target: false },
-        ],
-        example: { text: '안녕하세요!'.normalize('NFD'), note: ' Hello! ' },
-      },
-    ],
-    key_points: ['안녕하세요 is polite.'],
     items: [
       { kind: 'vocab', term: '안녕하세요', meaning: 'hello', notes: '' },
       { kind: 'grammar', term: '-요', meaning: 'polite ending', notes: 'Added to verbs.' },
     ],
+    units: [
+      {
+        item: 0,
+        style: 'word',
+        title: 'ignored for words',
+        parts: [],
+        example: { text: '안녕하세요!'.normalize('NFD'), note: ' Hello! ' },
+        exercises: [gap(0)],
+      },
+      {
+        item: 1,
+        style: 'idea',
+        title: ' Polite endings ',
+        parts: [
+          { text: 'Add ', target: false },
+          { text: '요', target: true },
+          { text: ' to be polite.', target: false },
+        ],
+        example: { text: '좋아요.', note: 'Good.' },
+        exercises: [translate(1), gap(1)],
+      },
+    ],
+    review: [gap(0), translate(1), gap(1)],
+    test: [translate(0), gap(1), translate(1)],
+    conversation: { scenario: 'You meet your teacher.', partner: 'Teacher', turns: [turn, turn, turn] },
   };
 
   it('accepts a good lesson', () => {
     const result = validateLessonContent(content, 'language');
     expect(result.ok && result.value.items).toHaveLength(2);
+    expect(result.ok && result.value.units.map((unit) => unit.style)).toEqual(['word', 'idea']);
+    expect(result.ok && result.value.conversation?.turns).toHaveLength(3);
   });
 
-  it('keeps the spaces inside step parts and cleans the rest', () => {
+  it('keeps the spaces inside parts and cleans the rest', () => {
     const result = validateLessonContent(content, 'language');
     expect(result.ok && result.value.lang).toBe('en');
-    expect(result.ok && result.value.steps[1].parts).toEqual([
-      { text: 'You say ', target: false },
-      { text: '안녕하세요', target: true },
-      { text: '.', target: false },
-    ]);
+    expect(result.ok && result.value.units[1].title).toBe('Polite endings');
+    expect(result.ok && result.value.units[1].parts[2]).toEqual({ text: ' to be polite.', target: false });
+    expect(result.ok && result.value.units[0].example).toEqual({ text: '안녕하세요!', note: 'Hello!' });
   });
 
-  it('cleans a card\'s headline and example, and drops an empty example', () => {
+  it('gives a word no headline: the word is its own', () => {
     const result = validateLessonContent(content, 'language');
-    expect(result.ok && result.value.steps[0].example).toBeNull();
-    expect(result.ok && result.value.steps[1].title).toBe('The polite hello');
-    expect(result.ok && result.value.steps[1].example).toEqual({ text: '안녕하세요!', note: 'Hello!' });
+    expect(result.ok && result.value.units[0].title).toBe('');
   });
 
-  it('marks no text as the language being learned outside language courses', () => {
-    const science = { ...content, items: [{ kind: 'fact', term: 'Inertia', meaning: 'x', notes: '' }] };
+  it('writes the gap the same way every time and keeps other right answers', () => {
+    const result = validateLessonContent(content, 'language');
+    expect(result.ok && result.value.units[0].exercises[0].prompt).toBe('선생님, ___!');
+    expect(result.ok && result.value.units[1].exercises[0].alternatives).toEqual(['안녕하세요, 선생님!']);
+  });
+
+  it('has no conversation and no target text outside language courses', () => {
+    const typed = (item: number) => ({ item, kind: 'typed', prompt: 'Which law?', options: [], answer: 'Inertia', explanation: '' });
+    const science = {
+      ...content,
+      items: [
+        { kind: 'fact', term: 'Inertia', meaning: 'x', notes: '' },
+        { kind: 'concept', term: 'Force', meaning: 'y', notes: '' },
+      ],
+      units: [
+        { ...content.units[0], exercises: [typed(0)] },
+        { ...content.units[1], exercises: [typed(1)] },
+      ],
+      review: [typed(0), typed(1), typed(0)],
+      test: [typed(1), typed(0), typed(1)],
+      conversation: { scenario: '', partner: '', turns: [] },
+    };
     const result = validateLessonContent(science, 'science');
-    expect(result.ok && result.value.steps[1].parts.some((part) => part.target)).toBe(false);
+    expect(result.ok && result.value.conversation).toBeNull();
+    expect(result.ok && result.value.units[1].parts.some((part) => part.target)).toBe(false);
   });
 
+  const [word, idea] = content.units;
   it.each([
-    ['a step that is too long', { steps: [content.steps[0], { ...content.steps[1], parts: [{ text: 'x'.repeat(201), target: false }] }] }],
-    ['an empty step', { steps: [content.steps[0], { ...content.steps[1], parts: [{ text: '  ', target: false }] }] }],
-    ['a single step', { steps: [content.steps[0]] }],
-    ['too many steps', { steps: Array.from({ length: 7 }, () => content.steps[0]) }],
-    ['a part without target', { steps: [content.steps[0], { ...content.steps[1], parts: [{ text: 'x' }] }] }],
-    ['a step without a headline', { steps: [content.steps[0], { ...content.steps[1], title: ' ' }] }],
-    ['a step without the example field', { steps: [content.steps[0], { title: 'x', parts: content.steps[1].parts }] }],
-    ['an example that is too long', { steps: [content.steps[0], { ...content.steps[1], example: { text: 'x'.repeat(201), note: '' } }] }],
+    ['a missing unit', { units: [word] }],
+    ['two units for one item', { units: [word, { ...idea, item: 0, exercises: [gap(0)] }] }],
+    ['a unit whose exercise is about another item', { units: [word, { ...idea, exercises: [gap(0)] }] }],
+    ['a unit without exercises', { units: [word, { ...idea, exercises: [] }] }],
+    ['an idea without a sentence', { units: [word, { ...idea, parts: [] }] }],
+    ['an idea without a headline', { units: [word, { ...idea, title: ' ' }] }],
+    ['a sentence that is too long', { units: [word, { ...idea, parts: [{ text: 'x'.repeat(201), target: false }] }] }],
+    ['a unit without an example', { units: [word, { ...idea, example: { text: '', note: '' } }] }],
+    ['an unknown style', { units: [word, { ...idea, style: 'story' }] }],
+    ['a passive choice question', { review: [...content.review, { ...gap(0), kind: 'choice', options: ['a', 'b', 'c'], answer: 'a' }] }],
+    ['a gap without its gap', { review: [...content.review, { ...gap(0), prompt: '선생님, 안녕하세요!' }] }],
+    ['too short a review', { review: [gap(0)] }],
+    ['too short a test', { test: [gap(0), gap(1)] }],
+    ['a language course without a conversation', { conversation: { scenario: '', partner: '', turns: [] } }],
     ['a language name instead of a code', { lang: 'English' }],
   ])('rejects %s', (_name, overrides) => {
     expect(validateLessonContent({ ...content, ...overrides }, 'language').ok).toBe(false);
@@ -171,8 +232,6 @@ describe('validateLessonContent', () => {
 
   it('rejects a term the deck already has, whatever its encoding or case', () => {
     expect(validateLessonContent(content, 'language', ['안녕하세요'.normalize('NFD')]).ok).toBe(false);
-    const english = { ...content, items: [{ kind: 'fact', term: 'Inertia', meaning: 'x', notes: '' }] };
-    expect(validateLessonContent(english, 'science', ['inertia']).ok).toBe(false);
   });
 
   it('rejects the same term twice in one lesson', () => {
@@ -181,36 +240,7 @@ describe('validateLessonContent', () => {
   });
 
   it('rejects a lesson without items', () => {
-    expect(validateLessonContent({ ...content, items: [] }, 'language').ok).toBe(false);
-  });
-
-  describe('drills', () => {
-    const cloze = {
-      item: 0,
-      kind: 'cloze',
-      prompt: '선생님, ___!',
-      options: ['안녕하세요', '안녕'],
-      answer: '안녕하세요',
-      translation: 'Hello, teacher!',
-      explanation: '',
-    };
-
-    it('are optional, as for lessons written before them', () => {
-      const result = validateLessonContent(content, 'language');
-      expect(result.ok && result.value.drills).toEqual([]);
-    });
-
-    it('are accepted when they point at the lesson\'s items', () => {
-      const result = validateLessonContent({ ...content, drills: [cloze] }, 'language');
-      expect(result.ok && result.value.drills.map((d) => d.kind)).toEqual(['cloze']);
-    });
-
-    it.each([
-      ['a typed drill', { ...cloze, kind: 'typed', options: [] }],
-      ['a drill about an item that does not exist', { ...cloze, item: 2 }],
-    ])('rejects %s', (_name, drill) => {
-      expect(validateLessonContent({ ...content, drills: [drill] }, 'language').ok).toBe(false);
-    });
+    expect(validateLessonContent({ ...content, items: [], units: [] }, 'language').ok).toBe(false);
   });
 });
 
@@ -218,33 +248,43 @@ describe('validatePractice', () => {
   const choice = {
     item: 0,
     kind: 'choice',
-    prompt: 'What does 물 mean?',
-    options: ['water', 'fire', 'tea'],
-    answer: 'water',
-    explanation: '물 is water.',
+    prompt: 'A ball keeps rolling on ice. Why?',
+    options: ['inertia', 'friction', 'gravity'],
+    answer: 'inertia',
+    explanation: 'Nothing slows it down.',
   };
-  const typed = { item: 1, kind: 'typed', prompt: 'Type "tea".', options: [], answer: '차', explanation: '' };
+  const typed = { item: 1, kind: 'typed', prompt: 'Unit of force?', options: [], answer: 'newton', explanation: '' };
 
-  it('accepts choice and typed questions', () => {
-    const result = validatePractice({ questions: [choice, typed] }, 2);
+  it('accepts choice and typed questions outside language courses', () => {
+    const result = validatePractice({ questions: [choice, typed] }, 2, 'science');
     expect(result.ok && result.value.questions.map((q) => q.kind)).toEqual(['choice', 'typed']);
   });
 
-  it('ignores options on a typed question', () => {
-    const result = validatePractice({ questions: [{ ...typed, options: ['x'] }] }, 2);
+  it('ignores options on a typed question and keeps its other answers', () => {
+    const result = validatePractice(
+      { questions: [{ ...typed, options: ['x'], alternatives: ['N', 'newton'] }] },
+      2,
+      'science',
+    );
     expect(result.ok && result.value.questions[0].options).toEqual([]);
+    expect(result.ok && result.value.questions[0].alternatives).toEqual(['N']);
+  });
+
+  it('allows only active kinds in language courses', () => {
+    expect(validatePractice({ questions: [choice] }, 2).ok).toBe(false);
+    expect(validatePractice({ questions: [typed] }, 2).ok).toBe(false);
   });
 
   it.each([
     ['an answer that is not an option', { ...choice, answer: 'wine' }],
-    ['repeated options', { ...choice, options: ['water', 'water', 'tea'] }],
-    ['too few options', { ...choice, options: ['water', 'fire'] }],
+    ['repeated options', { ...choice, options: ['inertia', 'inertia', 'gravity'] }],
+    ['too few options', { ...choice, options: ['inertia', 'friction'] }],
     ['an item that does not exist', { ...choice, item: 2 }],
     ['a negative item', { ...choice, item: -1 }],
     ['an unknown kind', { ...choice, kind: 'essay' }],
     ['an empty prompt', { ...choice, prompt: '' }],
   ])('rejects %s', (_name, question) => {
-    expect(validatePractice({ questions: [question] }, 2).ok).toBe(false);
+    expect(validatePractice({ questions: [question] }, 2, 'science').ok).toBe(false);
   });
 
   describe('build questions', () => {
@@ -274,40 +314,73 @@ describe('validatePractice', () => {
     });
   });
 
-  describe('cloze questions', () => {
-    const cloze = {
+  describe('gap questions', () => {
+    const gap = {
       item: 1,
-      kind: 'cloze',
+      kind: 'gap',
       prompt: '저는 ____ 마셔요.',
-      options: ['물을', '물이', '물은'],
+      options: ['ignored'],
       answer: '물을',
+      alternatives: ['물을', '물'],
       translation: 'I drink water.',
       explanation: '을 marks the object.',
     };
 
     it('accept one gap and write it the same way every time', () => {
-      const result = validatePractice({ questions: [cloze] }, 2);
+      const result = validatePractice({ questions: [gap] }, 2);
       expect(result.ok && result.value.questions[0].prompt).toBe('저는 ___ 마셔요.');
-      expect(result.ok && result.value.questions[0].translation).toBe('I drink water.');
+      expect(result.ok && result.value.questions[0].options).toEqual([]);
+      expect(result.ok && result.value.questions[0].alternatives).toEqual(['물']);
     });
 
     it('are allowed outside language courses', () => {
-      const science = { ...cloze, prompt: 'F = m · ___', options: ['a', 'v'], answer: 'a', translation: '' };
+      const science = { ...gap, prompt: 'F = m · ___', answer: 'a', alternatives: [], translation: '' };
       expect(validatePractice({ questions: [science] }, 2, 'science').ok).toBe(true);
     });
 
     it.each([
-      ['no gap', { ...cloze, prompt: '저는 물을 마셔요.' }],
-      ['two gaps', { ...cloze, prompt: '___는 ___ 마셔요.' }],
-      ['an answer that is not an option', { ...cloze, answer: '차를' }],
-      ['a single option', { ...cloze, options: ['물을'] }],
+      ['no gap', { ...gap, prompt: '저는 물을 마셔요.' }],
+      ['two gaps', { ...gap, prompt: '___는 ___ 마셔요.' }],
+      ['an answer that is too long', { ...gap, answer: 'x'.repeat(61) }],
     ])('reject %s', (_name, question) => {
       expect(validatePractice({ questions: [question] }, 2).ok).toBe(false);
     });
   });
 
+  describe('translate questions', () => {
+    const translate = {
+      item: 0,
+      kind: 'translate',
+      prompt: 'I drink water.',
+      options: [],
+      answer: '저는 물을 마셔요.',
+      alternatives: ['물을 마셔요.'],
+      explanation: '',
+    };
+
+    it('accept a sentence with other right translations', () => {
+      const result = validatePractice({ questions: [translate] }, 2);
+      expect(result.ok && result.value.questions[0].alternatives).toEqual(['물을 마셔요.']);
+    });
+
+    it('accept questions without alternatives', () => {
+      const { alternatives: _unused, ...bare } = translate;
+      const result = validatePractice({ questions: [bare] }, 2);
+      expect(result.ok && result.value.questions[0].alternatives).toEqual([]);
+    });
+
+    it('reject a whole paragraph', () => {
+      const long = { ...translate, answer: Array.from({ length: 16 }, () => '물').join(' ') };
+      expect(validatePractice({ questions: [long] }, 2).ok).toBe(false);
+    });
+
+    it('reject them outside language courses', () => {
+      expect(validatePractice({ questions: [translate] }, 2, 'science').ok).toBe(false);
+    });
+  });
+
   it('accepts questions written before the translation field', () => {
-    const result = validatePractice({ questions: [choice] }, 2);
+    const result = validatePractice({ questions: [choice] }, 2, 'science');
     expect(result.ok && result.value.questions[0].translation).toBe('');
   });
 

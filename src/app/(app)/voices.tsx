@@ -64,7 +64,7 @@ export default function VoicesScreen() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const decks = await supabase.from('decks').select('target_lang');
+      const decks = await supabase.from('decks').select('target_lang').is('removed_at', null);
       const learned = (decks.data ?? [])
         .map((deck) => deck.target_lang)
         .filter((lang): lang is string => !!lang);

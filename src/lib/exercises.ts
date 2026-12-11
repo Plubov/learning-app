@@ -12,6 +12,7 @@
  */
 import { wordKey, type Question } from '@/lib/course-content';
 import type { TextKey } from '@/lib/i18n/en';
+import { typedMatches } from '@/lib/text';
 
 export type PracticeItem = { id: string; term: string; meaning: string; proficiency: number };
 
@@ -28,7 +29,48 @@ export type Exercise =
       translation: string;
       explanation: string;
     }
-  | { kind: 'typed'; itemId: string; prompt: string; answer: string; explanation: string }
+  /** `alternatives`: other right answers besides `answer`. */
+  | {
+      kind: 'typed';
+      itemId: string;
+      prompt: string;
+      answer: string;
+      alternatives: string[];
+      explanation: string;
+    }
+  /** `prompt` has one gap "___", filled by typing; `translation` is the whole sentence. */
+  | {
+      kind: 'gap';
+      itemId: string;
+      prompt: string;
+      answer: string;
+      alternatives: string[];
+      translation: string;
+      explanation: string;
+    }
+  /** Type the translation of `prompt` (either direction). */
+  | {
+      kind: 'translate';
+      itemId: string;
+      prompt: string;
+      answer: string;
+      alternatives: string[];
+      explanation: string;
+    }
+  /**
+   * One turn of a conversation: the partner says `line`, the learner answers
+   * by speaking or typing; any of `answers` fits (the first is the model answer).
+   */
+  | {
+      kind: 'talk';
+      itemId: string;
+      scenario: string;
+      partner: string;
+      line: string;
+      lineTranslation: string;
+      answers: string[];
+      hint: string;
+    }
   /** Put `tiles` in order to translate `prompt`; `answer` is the sentence. */
   | { kind: 'build'; itemId: string; prompt: string; tiles: string[]; answer: string; explanation: string }
   /** `prompt` has one gap "___"; `answer` fills it; `translation` is the whole sentence. */
@@ -102,17 +144,31 @@ export function exerciseFor(
 ): Exercise[] {
   const base = { itemId, prompt: question.prompt, answer: question.answer, explanation: question.explanation };
   const translation = question.translation ?? '';
+  const alternatives = question.alternatives ?? [];
   switch (question.kind) {
     case 'choice':
       return [{ kind: 'choice', ...base, options: question.options, translation }];
     case 'build':
       return targetLang ? [{ kind: 'build', ...base, tiles: tilesFor(question.answer, question.options, random) }] : [];
     case 'typed':
-      return [{ kind: 'typed', ...base }];
+      return [{ kind: 'typed', ...base, alternatives }];
+    case 'gap':
+      return [{ kind: 'gap', ...base, alternatives, translation }];
+    case 'translate':
+      return targetLang ? [{ kind: 'translate', ...base, alternatives }] : [];
     case 'cloze':
       // Shuffled, so the answer is not always where the AI put it.
       return [{ kind: 'cloze', ...base, options: shuffled(question.options, random), translation }];
   }
+}
+
+/**
+ * Whether a typed answer is right: it matches the answer or one of the
+ * alternatives once case, punctuation and spaces are set aside (see
+ * typedMatches in text.ts).
+ */
+export function typedRight(given: string, exercise: { answer: string; alternatives: string[] }): boolean {
+  return typedMatches(given, [exercise.answer, ...exercise.alternatives]);
 }
 
 /** The cloze sentence with its gap filled (for reading it aloud after the answer). */
@@ -175,7 +231,7 @@ export function buildExercises(
 /** Items a review session works on: the weakest ones learned so far. */
 export const REVIEW_ITEMS = 8;
 /** Sentence exercises first: they are what a review is for. */
-const REVIEW_ORDER: Exercise['kind'][] = ['build', 'cloze', 'choice', 'typed'];
+const REVIEW_ORDER: Exercise['kind'][] = ['translate', 'build', 'gap', 'cloze', 'typed', 'choice'];
 
 /**
  * The exercises of a review stop, made without AI: for each of the weakest

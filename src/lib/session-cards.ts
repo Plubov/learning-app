@@ -84,7 +84,8 @@ export async function loadSessionCards(extraNew: number, deckId?: string): Promi
 
   const allDecks = await supabase
     .from('decks')
-    .select('id, new_per_day, target_lang, active, priority, exam_date');
+    .select('id, new_per_day, target_lang, active, priority, exam_date')
+    .is('removed_at', null);
   if (allDecks.error) throw new Error(allDecks.error.message);
   const decks = (allDecks.data ?? []).filter((deck) => (deckId ? deck.id === deckId : deck.active));
   if (decks.length === 0) return { cards: [], moreNewAvailable: false };

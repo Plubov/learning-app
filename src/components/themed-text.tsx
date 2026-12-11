@@ -1,6 +1,6 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { Fonts, fontForWeight, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
@@ -11,7 +11,23 @@ export type ThemedTextProps = TextProps & {
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  // Links are green unless a colour is given.
+  const color = theme[themeColor ?? (type === 'linkPrimary' ? 'tint' : 'text')];
+  const flat = StyleSheet.flatten([{ color }, styles[type], style]);
+  return <Text style={withAppFont(flat ?? {})} {...rest} />;
+}
+
+/**
+ * Sets the Poppins font that matches the style's weight. Phones ignore
+ * `fontWeight` for custom fonts, so the weight is dropped there; the web
+ * keeps it. Styles that already name a font (code) are left alone.
+ */
+export function withAppFont<T extends TextStyle>(style: T): T {
+  if (style.fontFamily) return style;
+  const fontFamily = fontForWeight(style.fontWeight);
+  return Platform.OS === 'web'
+    ? { ...style, fontFamily }
+    : { ...style, fontFamily, fontWeight: undefined };
 }
 
 const styles = StyleSheet.create({
@@ -28,16 +44,17 @@ const styles = StyleSheet.create({
   default: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: 500,
+    fontWeight: 400,
   },
+  // Poppins is wider than the system font, so headings are a little smaller.
   title: {
-    fontSize: 48,
+    fontSize: 34,
     fontWeight: 600,
-    lineHeight: 52,
+    lineHeight: 44,
   },
   subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
+    fontSize: 24,
+    lineHeight: 34,
     fontWeight: 600,
   },
   link: {
@@ -47,7 +64,7 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: '#3c87f7',
+    fontWeight: 600,
   },
   code: {
     fontFamily: Fonts.mono,

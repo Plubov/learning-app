@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
-import { ItemForm, type ItemValues } from '@/components/item-form';
+import { isItemKind, ItemForm, type ItemValues } from '@/components/item-form';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { useFocusQuery } from '@/hooks/use-focus-query';
@@ -16,7 +16,7 @@ export default function EditItemScreen() {
   const { t } = useT();
 
   const load = useCallback(
-    () => supabase.from('items').select('kind, term, meaning, notes').eq('id', itemId).single(),
+    () => supabase.from('items').select('kind, term, meaning, notes, deck:decks(subject)').eq('id', itemId).single(),
     [itemId],
   );
   const { data: item, error } = useFocusQuery(load);
@@ -33,17 +33,18 @@ export default function EditItemScreen() {
   return (
     <Screen>
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
+      {item && item.deck?.subject !== 'language' && <Stack.Screen options={{ title: t('title.editCard') }} />}
       {item && (
         <ItemForm
           initial={{
-            // M1 forms offer only vocab and grammar.
-            kind: item.kind === 'grammar' ? 'grammar' : 'vocab',
+            kind: isItemKind(item.kind) ? item.kind : 'vocab',
             term: item.term,
             meaning: item.meaning,
             notes: item.notes,
           }}
           submitTitle={t('item.saveChanges')}
           onSubmit={save}
+          oneWay={item.deck?.subject !== 'language'}
         />
       )}
     </Screen>

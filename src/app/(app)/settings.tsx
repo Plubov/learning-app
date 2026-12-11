@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { AppearancePicker } from '@/components/appearance-picker';
 import { Button } from '@/components/button';
+import { DesignPanel } from '@/components/design-panel';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -18,7 +20,7 @@ const LAYOUTS = Object.keys(LAYOUT_NAMES) as KeyboardLayout[];
 
 /**
  * Opened with the gear at the top left of every tab. Every setting of the
- * app is here: language, reading aloud, voices, the computer's keyboard
+ * app is here: language, appearance (light/dark, background colour), reading aloud, voices, the computer's keyboard
  * (web only) and the account. (Sessions keep their own quick sound switch.)
  */
 export default function SettingsScreen() {
@@ -65,6 +67,14 @@ export default function SettingsScreen() {
         <ThemedText style={styles.title}>{t('home.language')}</ThemedText>
         {choices(APP_LANGUAGES, language, (code) => LANGUAGE_NAMES[code], setLanguage)}
       </View>
+
+      <View style={styles.section}>
+        <ThemedText style={styles.title}>{t('settings.appearance')}</ThemedText>
+        <AppearancePicker />
+      </View>
+
+      {/* Only while developing (npx expo start); not in the published app. */}
+      {__DEV__ && <DesignPanel />}
 
       <View style={styles.section}>
         <View style={styles.row}>

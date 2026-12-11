@@ -29,10 +29,11 @@ import {
   CONVERSATION_SCHEMA,
   COURSE_PLAN_SCHEMA,
   HOMEWORK_CHECK_SCHEMA,
-  LESSON_CONTENT_SCHEMA,
+  lessonContentSchema,
+  lessonRunOf,
   LIMITS,
   MATERIAL_READING_SCHEMA,
-  PRACTICE_SCHEMA,
+  practiceSchema,
   SECTION_CHOICE_SCHEMA,
   SUBJECTS,
   TUTOR_REPLY_SCHEMA,
@@ -46,7 +47,6 @@ import {
   type AppLanguage,
   type HomeworkMode,
   type HomeworkResult,
-  type LessonDrill,
   type StoredConversation,
   type StoredPractice,
   type Subject,
@@ -492,23 +492,41 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
           }),
         },
       ],
-      schema: LESSON_CONTENT_SCHEMA,
-      maxTokens: 8000,
+      schema: lessonContentSchema(subject),
+      // Units, exercises, test and conversation: a long answer.
+      maxTokens: 16_000,
     },
     (value) => validateLessonContent(value, subject, existingTerms),
   );
 
-  // Items get their ids only when they are saved, so a drill names its item by the term.
-  const drills: LessonDrill[] = content.drills.map(({ item, ...drill }) => ({
-    ...drill,
-    term: content.items[item].term,
-  }));
+  const run = lessonRunOf(content);
   const saved = await ctx.supabase.rpc('save_lesson_content', {
     p_lesson_id: lesson.id,
-    p_explanation: { lang: content.lang, steps: content.steps, key_points: content.key_points, drills },
+    p_explanation: run,
     p_items: content.items,
   });
   if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
+
+  // The conversation's turns point at items, which have ids now.
+  if (content.conversation) {
+    const ids = must(
+      await ctx.supabase.from('items').select('id, term').eq('lesson_id', lesson.id),
+      'items',
+    ) as { id: string; term: string }[];
+    const idOf = new Map(ids.map((row) => [row.term, row.id]));
+    const conversation: StoredConversation = {
+      ...content.conversation,
+      turns: content.conversation.turns.flatMap(({ item, ...turn }) => {
+        const id = idOf.get(content.items[item].term);
+        return id ? [{ ...turn, item_id: id }] : [];
+      }),
+    };
+    const stored = await ctx.supabase
+      .from('lessons')
+      .update({ conversation, conversation_at: new Date().toISOString() })
+      .eq('id', lesson.id);
+    if (stored.error) throw new AiError(`Database error (conversation): ${stored.error.message}`, 500);
+  }
 }
 
 async function generatePractice(ctx: Context, body: Body): Promise<void> {
@@ -557,7 +575,7 @@ async function generatePractice(ctx: Context, body: Body): Promise<void> {
           }),
         },
       ],
-      schema: PRACTICE_SCHEMA,
+      schema: practiceSchema(subject),
       maxTokens: 8000,
     },
     (value) => validatePractice(value, items.length, subject),

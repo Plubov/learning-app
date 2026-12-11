@@ -275,7 +275,8 @@ export default function ReviewScreen() {
 
   const isKorean = card.item.target_lang === 'ko';
   const AnswerField = isKorean ? KoreanTextField : TextField;
-  let instruction = t('review.whatMeans');
+  // Outside languages the card is a question with its answer on the back.
+  let instruction = card.item.target_lang ? t('review.whatMeans') : t('review.whatAnswer');
   if (isProduction) instruction = t(isKorean ? 'review.typeKorean' : 'review.typeTerm');
   if (isListening) instruction = t('review.listen');
 

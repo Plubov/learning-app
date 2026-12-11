@@ -1,0 +1,117 @@
+# Design
+
+## Sources
+
+Two Figma community templates, copies in Carlos's Figma drafts:
+
+- **Colours and font:** "Todo List App" (file key `7dgZSdSfRBxH2gR8npyDx6`):
+  sage green, Poppins.
+- **Layout:** "Task management & to-do list app" (file key
+  `dZA5R6V34LElj9isDf9wLO`): soft colour patches behind the page,
+  borderless white cards on a wide soft shadow, small coloured icon tiles
+  in front of rows, a filled header card, big buttons with a coloured
+  glow, a soft tab bar with rounded corners. Its purple, pink, orange and
+  blue are replaced by the sage colours; its font (Lexend Deca) is not used.
+
+Only design values are taken over; the templates' illustrations, photos and
+icons are not part of the app.
+
+## Where the values live
+
+All of them are in `src/constants/theme.ts`. Screens never name a colour
+or font themselves; they read `useTheme()` and the constants there, so a
+change in that file changes every screen.
+
+| Value | Template | App | Note |
+|---|---|---|---|
+| Background | `#EDEDED` / white with colour patches | `background` `#F6F8F7` + `AppBackground` | sage patches drawn with react-native-svg |
+| Cards, fields | white | `backgroundElement` `#FFFFFF` | |
+| Main green | `#55847A` | `tint` `#467268` | darker, so white button text and green links reach 4.5:1 contrast |
+| Large green areas | `#55847A` | `hero` `#4D7A70` | darker for small white text; circles use it see-through |
+| Text | black, 74 % / 62 % black | `text` `#000000`, `textSecondary` `#5A5A5A` | |
+| Font | Poppins Medium / SemiBold | Poppins 400 / 500 / 600 / 700 | `@expo-google-fonts/poppins`; Korean letters fall back to the system font |
+| Field, chip radius | 11 / 10 | `Radius.control` 12 | |
+| Card radius | 15 | `Radius.card` 16 | answer cards, rows, stat boxes |
+| Large card radius | 24 | `Radius.sheet` 24 | header card, feedback panel, tab bar corners |
+| Buttons | radius 14, 52 high, glow | `Radius.button` 14, `glow()` | 0 gives square buttons |
+| Card shadow | `0 4 32 #0000000a` | `CardShadow` `0 4 24` at 7 % | a bit stronger, so white cards stay visible on the light page; every `backgroundElement` view gets it |
+| Icon tiles | 34 px, radius 9, soft colour | `IconTile` | |
+
+## Rules kept from the learning screens
+
+- "Selected" and "correct" must never look alike: a selected answer or
+  word tile is filled with `tint` (white text); a right one is light with a
+  green (`success`) edge and a tick, a wrong one light with a red edge and
+  a cross.
+- Flashcards stay violet (`flashcards`), muted to fit the palette.
+- Dark mode has its own values for every key.
+
+## Checking a change
+
+`npx expo start`, press `w`, open `/dev-preview` in the browser: the
+session parts with sample data, no sign-in needed. The page only exists in
+development; the published website sends it to the start page.
+
+## Light, dark and background colour
+
+Settings → Appearance: "like the device", light or dark, and for light mode
+one of seven pastel backgrounds (`PASTELS` in `theme.ts`: sage, mint, sky,
+lavender, rose, peach, vanilla). Each pastel is a pale page colour plus a
+stronger colour for the soft patches; buttons and links stay sage green in
+all of them, and green text stays above 4.5:1 contrast on each. The choice
+is stored on the device only (`src/lib/appearance.tsx`), so phone and
+computer can differ. `useTheme()` returns the colours for the current choice.
+
+## Design panel (development only)
+
+In Settings and on `/dev-preview`, only while running `npx expo start`:
+corner radii, card shadow strength and the main colours can be changed
+while the app runs. The values stay on the device (`design_overrides`) and
+never reach the published app. "Send values" shares the changed ones as
+text; paste it into the Claude app to have them written into `theme.ts`.
+Live are the shared parts (buttons, answer cards, word tiles, white cards,
+feedback panel, result boxes) and every colour; screens with their own
+corner radius follow once the value is in the theme.
+
+## Figma file
+
+"Learning App – Design":
+https://www.figma.com/design/HuVQXwMt8pMvkzxnF9kztL (Carlos's Figma
+account, Starter plan). It holds a copy of the theme, so changes can be
+tried out visually. **`theme.ts` is still the source of truth:** Figma
+does not change the app on its own. When something in Figma looks right,
+tell Claude (with the node link: right click → Copy link to selection); it
+reads the file and writes the change into the code.
+
+Pages (the Starter plan allows only three):
+
+- **Foundations**: the components, each bound to the variables below.
+  `Button` (Primary, Secondary, Flashcards, Success, Danger), `OptionCard`
+  (Idle, Selected, Correct, Wrong, Done; text properties Label and
+  Marker), `WordTile`, `IconTile`, `ListRow`, `FeedbackPanel`
+  (Correct, Wrong).
+- **Screens**: Home, Question, Feedback (wrong), Result, 390×844, built from
+  instances of those components. Change a component on Foundations and
+  every screen follows.
+- **References**: both templates and screenshots of the app; drop new ideas
+  here.
+
+Names match the code, so a Figma value maps to one line in `theme.ts`:
+
+| Figma | Code |
+| --- | --- |
+| Variable `color/<key>` (collection "Color") | `Colors.light.<key>` |
+| Variable `dark/<key>` (collection "Color (dark)") | `Colors.dark.<key>` |
+| Variable `pastel/<name>/background`, `…/accent` | `PASTELS.<name>` (`butter` is shown as "Vanilla") |
+| Variable `radius/<key>` | `Radius.<key>` |
+| Variable `spacing/<key>` | `Spacing.<key>` |
+| Text style `text/<type>` | `ThemedText type="<type>"` (`text/prompt`: the question text in `exercises.tsx`) |
+| Effect style `shadow/card` | `cardShadow()` (strength = `DEFAULT_SHADOW`) |
+| Effect style `shadow/glow` | `glow()` |
+| Component `Button`, `OptionCard`, … | `components/button.tsx`, `components/session/option-card.tsx`, … |
+
+Limits of the free plan: a variable collection has only one mode, so dark
+mode is a second collection instead of a "Dark" mode you can switch the
+screens to; Code Connect (linking components to code inside Figma) needs a
+paid plan. With the student plan (Education, free) both work; the file can
+then be moved there or rebuilt from `theme.ts`.

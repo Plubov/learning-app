@@ -57,15 +57,28 @@ export type LessonStep = {
 };
 
 /**
- * choice: pick one option. typed: type a word or phrase. build: put word
- * tiles in order to translate a sentence, in either direction (language
- * courses). cloze: a sentence with one gap ("___"), filled by picking one of
- * the options.
+ * The kinds of exercise. Active ones, where the learner produces the answer:
+ *   build      put word tiles in order to translate a sentence, in either
+ *              direction (language courses)
+ *   gap        a sentence with one gap ("___"); the learner types what fills it
+ *   translate  type the whole translation of a sentence (language courses)
+ *   typed      type a word, phrase or short answer
+ * Passive ones, used sparingly since lessons were rewritten (2026-12-11):
+ *   choice     pick one of the options
+ *   cloze      a gap filled by picking one of the options (older lessons)
  */
-export type QuestionKind = 'choice' | 'typed' | 'build' | 'cloze';
-export const QUESTION_KINDS: readonly QuestionKind[] = ['choice', 'typed', 'build', 'cloze'];
-/** The kinds a lesson's own exercises (drills) may have: no typing right after meeting a word. */
-export const DRILL_KINDS: readonly QuestionKind[] = ['choice', 'build', 'cloze'];
+export type QuestionKind = 'choice' | 'typed' | 'build' | 'cloze' | 'gap' | 'translate';
+export const QUESTION_KINDS: readonly QuestionKind[] = ['choice', 'typed', 'build', 'cloze', 'gap', 'translate'];
+/**
+ * The kinds a lesson and its practice are written with: active ones, so the
+ * learner makes sentences instead of recognising them. Outside languages a
+ * few "choice" questions remain for situations and rules.
+ */
+export const ACTIVE_KINDS: Record<Subject, readonly QuestionKind[]> = {
+  language: ['build', 'gap', 'translate'],
+  science: ['gap', 'typed', 'choice'],
+  general: ['gap', 'typed', 'choice'],
+};
 
 /** A question as the model writes it: it points at an item by list position. */
 export type Question = {
@@ -80,11 +93,17 @@ export type Question = {
   options: string[];
   answer: string;
   /**
-   * The sentence in the learner's language: for 'cloze' the whole sentence,
-   * for 'choice' a prompt in the language being learned; '' otherwise.
-   * Missing in questions written before 2026-11-27.
+   * The sentence in the learner's language: for 'cloze' and 'gap' the whole
+   * sentence, for 'choice' a prompt in the language being learned; ''
+   * otherwise. Missing in questions written before 2026-11-27.
    */
   translation?: string;
+  /**
+   * 'gap', 'translate' and 'typed': other answers that are also right
+   * (another word order, a synonym), besides `answer`. Missing in questions
+   * written before 2026-12-11.
+   */
+  alternatives?: string[];
   explanation: string;
 };
 
@@ -99,25 +118,81 @@ export type StoredPractice = {
 /** A lesson's own exercise as stored: it names its item by the term (items get ids only when saved). */
 export type LessonDrill = Omit<Question, 'item'> & { term: string };
 
-export type LessonContent = {
-  /** ISO 639-1 code of the language the explanation is written in (the learner's). */
-  lang: string;
-  steps: LessonStep[];
-  key_points: string[];
-  items: { kind: ItemKind; term: string; meaning: string; notes: string }[];
-  /** Sentence exercises done in the lesson right after its items. */
-  drills: Question[];
+/**
+ * How a new item is introduced. 'word': like a flashcard, the word large with
+ * its meaning, then an example sentence. 'idea': a grammar point, concept or
+ * method, explained in one sentence with a headline, then an example.
+ */
+export type UnitStyle = 'word' | 'idea';
+export const UNIT_STYLES: readonly UnitStyle[] = ['word', 'idea'];
+
+/**
+ * One new thing of a lesson, taught and then used at once: the card that
+ * introduces it, with an example, followed by 1 or 2 active exercises that
+ * make the learner use it in a sentence.
+ */
+export type LessonUnit = {
+  /** The item it introduces (list position). */
+  item: number;
+  style: UnitStyle;
+  /** 'idea': the idea in a few words; 'word': '' (the word itself is the headline). */
+  title: string;
+  /** The explanation in one sentence; for a word a short usage note, or none. */
+  parts: StepPart[];
+  /** An example sentence using the item; `note` is its translation or what it shows. */
+  example: { text: string; note: string };
+  exercises: Question[];
 };
 
 /**
- * The part of LessonContent kept on the lesson row (items become rows of
- * their own). Lessons prepared before the introduction was split into steps
- * have one text, `intro`, instead; src/lib/lesson-flow.ts reads both.
- * Lessons prepared before 2026-11-27 have no drills.
+ * A lesson as the model writes it (since 2026-12-11). The app runs it as one
+ * session: each unit (introduction, example, exercises), then repetition of
+ * everything (the review exercises and the conversation, mixed), then a
+ * short final test.
+ */
+export type LessonContent = {
+  /** ISO 639-1 code of the language the explanation is written in (the learner's). */
+  lang: string;
+  items: { kind: ItemKind; term: string; meaning: string; notes: string }[];
+  /** In teaching order; every item has exactly one unit. */
+  units: LessonUnit[];
+  /** Repetition after all units: exercises across the lesson's items. */
+  review: Question[];
+  /** The final test. */
+  test: Question[];
+  /** Language courses: a conversation used in the repetition; null otherwise. */
+  conversation: Conversation | null;
+};
+
+/** A unit as stored on the lesson: it names its item by the term (items get ids only when saved). */
+export type StoredUnit = Omit<LessonUnit, 'item' | 'exercises'> & { term: string; exercises: LessonDrill[] };
+
+/** The part of LessonContent kept in lessons.explanation (items and conversation have their own place). */
+export type LessonRun = {
+  version: 3;
+  lang: string;
+  units: StoredUnit[];
+  review: LessonDrill[];
+  test: LessonDrill[];
+};
+
+/**
+ * What lessons.explanation holds, by when the lesson was prepared:
+ *   - since 2026-12-11: a LessonRun;
+ *   - before: introduction cards (`steps`), key points and, since
+ *     2026-11-27, drills;
+ *   - before the cards: one text, `intro`.
+ * src/lib/lesson-flow.ts reads all three.
  */
 export type LessonExplanation =
-  | (Pick<LessonContent, 'lang' | 'steps' | 'key_points'> & { drills?: LessonDrill[] })
+  | LessonRun
+  | { lang: string; steps: LessonStep[]; key_points: string[]; drills?: LessonDrill[] }
   | { intro: string; key_points: string[] };
+
+/** Whether a stored explanation is a lesson written since 2026-12-11. */
+export function isLessonRun(explanation: LessonExplanation): explanation is LessonRun {
+  return 'units' in explanation;
+}
 
 /**
  * A simulated conversation for one lesson of a language course: in every
@@ -251,6 +326,11 @@ export const LIMITS = {
   drills: 8,
   /** Turns of a conversation. */
   turns: 8,
+  /** Exercises right after a new item is introduced. */
+  unitExercises: 2,
+  /** Exercises of a lesson's repetition, and of its final test. */
+  reviewExercises: 10,
+  testExercises: 6,
   term: 120,
 } as const;
 
@@ -287,44 +367,20 @@ export const COURSE_PLAN_SCHEMA = object({
   },
 });
 
-const QUESTION_SCHEMA = object({
-  item: { type: 'integer' },
-  kind: { type: 'string', enum: QUESTION_KINDS },
-  prompt: text,
-  options: textList,
-  answer: text,
-  translation: text,
-  explanation: text,
-});
+function questionSchema(kinds: readonly QuestionKind[]) {
+  return object({
+    item: { type: 'integer' },
+    kind: { type: 'string', enum: kinds },
+    prompt: text,
+    options: textList,
+    answer: text,
+    alternatives: textList,
+    translation: text,
+    explanation: text,
+  });
+}
 
-export const LESSON_CONTENT_SCHEMA = object({
-  lang: text,
-  steps: {
-    type: 'array',
-    items: object({
-      title: text,
-      parts: { type: 'array', items: object({ text, target: { type: 'boolean' } }) },
-      example: object({ text, note: text }),
-    }),
-  },
-  key_points: textList,
-  items: {
-    type: 'array',
-    items: object({
-      kind: { type: 'string', enum: ['vocab', 'grammar', 'fact', 'concept', 'method'] },
-      term: text,
-      meaning: text,
-      notes: text,
-    }),
-  },
-  drills: { type: 'array', items: QUESTION_SCHEMA },
-});
-
-export const PRACTICE_SCHEMA = object({
-  questions: { type: 'array', items: QUESTION_SCHEMA },
-});
-
-export const CONVERSATION_SCHEMA = object({
+const CONVERSATION_OBJECT = object({
   scenario: text,
   partner: text,
   turns: {
@@ -338,6 +394,44 @@ export const CONVERSATION_SCHEMA = object({
     }),
   },
 });
+
+/** The lesson as the model writes it; the kinds of exercise depend on the subject. */
+export function lessonContentSchema(subject: Subject) {
+  const question = questionSchema(ACTIVE_KINDS[subject]);
+  return object({
+    lang: text,
+    items: {
+      type: 'array',
+      items: object({
+        kind: { type: 'string', enum: ITEM_KINDS[subject] },
+        term: text,
+        meaning: text,
+        notes: text,
+      }),
+    },
+    units: {
+      type: 'array',
+      items: object({
+        item: { type: 'integer' },
+        style: { type: 'string', enum: UNIT_STYLES },
+        title: text,
+        parts: { type: 'array', items: object({ text, target: { type: 'boolean' } }) },
+        example: object({ text, note: text }),
+        exercises: { type: 'array', items: question },
+      }),
+    },
+    review: { type: 'array', items: question },
+    test: { type: 'array', items: question },
+    // Outside languages the model leaves it empty (scenario '', no turns).
+    conversation: CONVERSATION_OBJECT,
+  });
+}
+
+export function practiceSchema(subject: Subject) {
+  return object({ questions: { type: 'array', items: questionSchema(ACTIVE_KINDS[subject]) } });
+}
+
+export const CONVERSATION_SCHEMA = CONVERSATION_OBJECT;
 
 export const TUTOR_REPLY_SCHEMA = object({ reply: text, plan_change: text });
 
@@ -472,7 +566,30 @@ export function validateCoursePlan(value: unknown, minWeek = 1): Validated<Cours
   });
 }
 
-/** @param taken terms the course's deck already has; repeating one is an error. */
+/** The parts of a sentence that the app reads with the right voice each. */
+function validateParts(value: unknown, where: string, subject: Subject, optional: boolean): StepPart[] {
+  const parts = list(value, `${where}.parts`, optional ? 0 : 1, 12).map((piece, j) => {
+    const part = record(piece, `${where}.parts[${j}]`);
+    if (typeof part.text !== 'string') throw new Invalid(`${where}.parts[${j}].text is not text`);
+    if (typeof part.target !== 'boolean') {
+      throw new Invalid(`${where}.parts[${j}].target is not true or false`);
+    }
+    // Not trimmed: the spaces between pieces belong to the sentence.
+    // Only a language course has text in a language being learned.
+    return { text: part.text.normalize('NFC'), target: part.target && subject === 'language' };
+  });
+  const whole = parts.map((part) => part.text).join('').trim();
+  if (whole === '' && !optional) throw new Invalid(`${where} is empty`);
+  if (whole.length > LIMITS.stepText) {
+    throw new Invalid(`${where} is longer than ${LIMITS.stepText} characters; say it in one short sentence`);
+  }
+  return whole === '' ? [] : parts.filter((part) => part.text !== '');
+}
+
+/**
+ * A lesson as written since 2026-12-11 (see LessonContent).
+ * @param taken terms the course's deck already has; repeating one is an error.
+ */
 export function validateLessonContent(
   value: unknown,
   subject: Subject,
@@ -496,48 +613,71 @@ export function validateLessonContent(
     });
     const lang = str(content.lang, 'lang', 8).toLowerCase();
     if (!/^[a-z]{2,3}$/.test(lang)) throw new Invalid('lang is not a language code');
-    const steps = list(content.steps, 'steps', 2, LIMITS.steps).map((entry, i) => {
-      const where = `steps[${i}]`;
-      const step = record(entry, where);
-      const title = str(step.title, `${where}.title`, LIMITS.stepTitle);
-      const given = record(step.example, `${where}.example`);
-      const exampleText = str(given.text, `${where}.example.text`, LIMITS.stepExample, true);
-      // A card without an example is allowed; a note without one says nothing.
-      const example =
-        exampleText === ''
-          ? null
-          : {
-              text: exampleText,
-              note: str(given.note, `${where}.example.note`, LIMITS.stepExample, true),
-            };
-      const parts = list(step.parts, `${where}.parts`, 1, 12).map((piece, j) => {
-        const part = record(piece, `${where}.parts[${j}]`);
-        if (typeof part.text !== 'string') throw new Invalid(`${where}.parts[${j}].text is not text`);
-        if (typeof part.target !== 'boolean') {
-          throw new Invalid(`${where}.parts[${j}].target is not true or false`);
-        }
-        // Not trimmed: the spaces between pieces belong to the sentence.
-        // Only a language course has text in a language being learned.
-        return { text: part.text.normalize('NFC'), target: part.target && subject === 'language' };
-      });
-      const whole = parts.map((part) => part.text).join('').trim();
-      if (whole === '') throw new Invalid(`${where} is empty`);
-      if (whole.length > LIMITS.stepText) {
-        throw new Invalid(`${where} is longer than ${LIMITS.stepText} characters; say it in one short sentence`);
+    const kinds = ACTIVE_KINDS[subject];
+    const questions = (entries: unknown, where: string, min: number, max: number) =>
+      list(entries, where, min, max).map((entry, i) =>
+        validateQuestion(entry, `${where}[${i}]`, items.length, subject, kinds),
+      );
+
+    const taught = new Set<number>();
+    const units = list(content.units, 'units', items.length, items.length).map((entry, i) => {
+      const where = `units[${i}]`;
+      const unit = record(entry, where);
+      const item = int(unit.item, `${where}.item`, 0, items.length - 1);
+      if (taught.has(item)) throw new Invalid(`${where}.item ${item} has a unit already; give every item exactly one`);
+      taught.add(item);
+      const style = oneOf(unit.style, `${where}.style`, UNIT_STYLES);
+      const example = record(unit.example, `${where}.example`);
+      const exercises = questions(unit.exercises, `${where}.exercises`, 1, LIMITS.unitExercises);
+      if (exercises.some((exercise) => exercise.item !== item)) {
+        throw new Invalid(`${where}.exercises must practise the unit's own item (${item})`);
       }
-      return { title, parts: parts.filter((part) => part.text !== ''), example };
+      return {
+        item,
+        style,
+        // A word is its own headline.
+        title: style === 'word' ? '' : str(unit.title, `${where}.title`, LIMITS.stepTitle),
+        parts: validateParts(unit.parts, where, subject, style === 'word'),
+        example: {
+          text: str(example.text, `${where}.example.text`, LIMITS.stepExample),
+          note: str(example.note, `${where}.example.note`, LIMITS.stepExample, true),
+        },
+        exercises,
+      };
     });
+
+    let conversation: Conversation | null = null;
+    if (subject === 'language') {
+      conversation = conversationValue(content.conversation, items.length);
+    }
     return {
       lang,
-      steps,
-      key_points: strings(content.key_points, 'key_points', 1, 8, 500),
       items,
-      // Optional for the model: a lesson without drills gets them from its examples.
-      drills: list(content.drills ?? [], 'drills', 0, LIMITS.drills).map((entry, i) =>
-        validateQuestion(entry, `drills[${i}]`, items.length, subject, DRILL_KINDS),
-      ),
+      units,
+      review: questions(content.review, 'review', 3, LIMITS.reviewExercises),
+      test: questions(content.test, 'test', 3, LIMITS.testExercises),
+      conversation,
     };
   });
+}
+
+/**
+ * The part of a validated lesson kept in lessons.explanation. Items get
+ * their ids only when they are saved, so exercises name their item by the term.
+ */
+export function lessonRunOf(content: LessonContent): LessonRun {
+  const byTerm = ({ item, ...question }: Question): LessonDrill => ({ ...question, term: content.items[item].term });
+  return {
+    version: 3,
+    lang: content.lang,
+    units: content.units.map(({ item, exercises, ...unit }) => ({
+      ...unit,
+      term: content.items[item].term,
+      exercises: exercises.map(byTerm),
+    })),
+    review: content.review.map(byTerm),
+    test: content.test.map(byTerm),
+  };
 }
 
 /** A word as compared when a sentence is built from tiles: no punctuation, lower case. */
@@ -603,15 +743,46 @@ function validateQuestion(
     prompt = prompt.replace(GAP, '___');
     options = pickOptions(question.options, `${where}.options`, 2, 4, answer);
   }
+  let alternatives: string[] = [];
+  if (kind === 'gap') {
+    const gaps = prompt.match(GAP) ?? [];
+    if (gaps.length !== 1) {
+      throw new Invalid(`${where}.prompt must have exactly one gap written ___ (it has ${gaps.length})`);
+    }
+    if (answer.length > 60 || /_{3,}/.test(answer)) {
+      throw new Invalid(`${where}.answer must be the short text of the gap`);
+    }
+    prompt = prompt.replace(GAP, '___');
+    alternatives = otherAnswers(question.alternatives, `${where}.alternatives`, 3, 60, answer);
+  }
+  if (kind === 'translate') {
+    if (subject !== 'language') {
+      throw new Invalid(`${where}.kind "translate" is only for language courses`);
+    }
+    const words = answer.split(/\s+/).length;
+    if (words > 15) throw new Invalid(`${where}.answer must be one short sentence (at most 15 words)`);
+    alternatives = otherAnswers(question.alternatives, `${where}.alternatives`, 4, 300, answer);
+  }
+  if (kind === 'typed') {
+    alternatives = otherAnswers(question.alternatives, `${where}.alternatives`, 3, LIMITS.term, answer);
+  }
   return {
     item: int(question.item, `${where}.item`, 0, itemCount - 1),
     kind,
     prompt,
     options,
     answer,
+    alternatives,
     translation: str(question.translation ?? '', `${where}.translation`, 600, true),
     explanation: str(question.explanation, `${where}.explanation`, 600, true),
   };
+}
+
+/** Other right answers of a typed question: none twice, not the answer itself. Missing means none. */
+function otherAnswers(value: unknown, where: string, max: number, maxLength: number, answer: string): string[] {
+  if (value === undefined) return [];
+  const answers = strings(value, where, 0, max, maxLength);
+  return [...new Set(answers)].filter((other) => other !== answer);
 }
 
 /** @param itemCount number of items the questions may point at (0 … itemCount-1). */
@@ -623,7 +794,7 @@ export function validatePractice(
   return run(() => {
     const practice = record(value, 'practice');
     const questions = list(practice.questions, 'questions', 1, LIMITS.questions).map((entry, i) =>
-      validateQuestion(entry, `questions[${i}]`, itemCount, subject, QUESTION_KINDS),
+      validateQuestion(entry, `questions[${i}]`, itemCount, subject, ACTIVE_KINDS[subject]),
     );
     return { questions };
   });
@@ -631,27 +802,29 @@ export function validatePractice(
 
 /** @param itemCount number of items the turns may point at (0 … itemCount-1). */
 export function validateConversation(value: unknown, itemCount: number): Validated<Conversation> {
-  return run(() => {
-    const conversation = record(value, 'conversation');
-    const turns = list(conversation.turns, 'turns', 3, LIMITS.turns).map((entry, i) => {
-      const where = `turns[${i}]`;
-      const turn = record(entry, where);
-      const answers = strings(turn.answers, `${where}.answers`, 1, 3, 150);
-      if (new Set(answers).size !== answers.length) throw new Invalid(`${where}.answers repeats an answer`);
-      return {
-        item: int(turn.item, `${where}.item`, 0, itemCount - 1),
-        partner: str(turn.partner, `${where}.partner`, 200),
-        partner_translation: str(turn.partner_translation, `${where}.partner_translation`, 300),
-        answers,
-        hint: str(turn.hint, `${where}.hint`, 200),
-      };
-    });
+  return run(() => conversationValue(value, itemCount));
+}
+
+function conversationValue(value: unknown, itemCount: number): Conversation {
+  const conversation = record(value, 'conversation');
+  const turns = list(conversation.turns, 'conversation.turns', 3, LIMITS.turns).map((entry, i) => {
+    const where = `conversation.turns[${i}]`;
+    const turn = record(entry, where);
+    const answers = strings(turn.answers, `${where}.answers`, 1, 3, 150);
+    if (new Set(answers).size !== answers.length) throw new Invalid(`${where}.answers repeats an answer`);
     return {
-      scenario: str(conversation.scenario, 'scenario', 300),
-      partner: str(conversation.partner, 'partner', 60),
-      turns,
+      item: int(turn.item, `${where}.item`, 0, itemCount - 1),
+      partner: str(turn.partner, `${where}.partner`, 200),
+      partner_translation: str(turn.partner_translation, `${where}.partner_translation`, 300),
+      answers,
+      hint: str(turn.hint, `${where}.hint`, 200),
     };
   });
+  return {
+    scenario: str(conversation.scenario, 'conversation.scenario', 300),
+    partner: str(conversation.partner, 'conversation.partner', 60),
+    turns,
+  };
 }
 
 export function validateTutorReply(value: unknown): Validated<TutorReply> {

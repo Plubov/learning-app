@@ -3,6 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useTokens } from '@/hooks/use-theme';
 
 /**
  * The rewarding end of a session (lesson, practice, review, conversation):
@@ -24,6 +25,8 @@ export function ResultSummary({
   /** The pop animation of the trophy (usePop). */
   scale: Animated.Value;
 }) {
+  // Card shadow comes from ThemedView; the radius follows the design panel.
+  const { radius } = useTokens();
   return (
     <View style={styles.result}>
       <Animated.Text style={[styles.trophy, { transform: [{ scale }] }]}>{perfect ? '🏆' : '🎉'}</Animated.Text>
@@ -35,7 +38,7 @@ export function ResultSummary({
       </ThemedText>
       <View style={styles.stats}>
         {stats.map((stat) => (
-          <ThemedView key={stat.label} type="backgroundElement" style={styles.stat}>
+          <ThemedView key={stat.label} type="backgroundElement" style={[styles.stat, { borderRadius: radius.card }]}>
             <ThemedText style={styles.statValue}>{stat.value}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {stat.label}
@@ -52,6 +55,11 @@ const styles = StyleSheet.create({
   trophy: { fontSize: 88, lineHeight: 104 },
   center: { textAlign: 'center' },
   stats: { flexDirection: 'row', gap: Spacing.two, alignSelf: 'stretch' },
-  stat: { flex: 1, alignItems: 'center', padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
-  statValue: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    padding: Spacing.three,
+    gap: Spacing.one,
+  },
+  statValue: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
 });

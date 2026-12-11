@@ -2,9 +2,11 @@ import type { Question } from '../course-content';
 import {
   buildExercises,
   buildReviewExercises,
+  exerciseFor,
   filledGap,
   sentenceMatches,
   tilesFor,
+  typedRight,
   type PracticeItem,
 } from '../exercises';
 
@@ -163,5 +165,41 @@ describe('buildReviewExercises', () => {
     expect(review.filter((e) => e.kind === 'match')).toHaveLength(1);
     expect(review.some((e) => e.kind === 'listen')).toBe(true);
     expect(buildReviewExercises(items, [], null, fixed).some((e) => e.kind === 'listen')).toBe(false);
+  });
+});
+
+describe('typed questions written before alternatives existed', () => {
+  test('still become exercises and are checked against their answer', () => {
+    // `typed` has no `alternatives` key, as in practice stored before 2026-12-11.
+    const [exercise] = exerciseFor(typed, '2', 'ko', fixed);
+    expect(exercise.kind === 'typed' && exercise.alternatives).toEqual([]);
+    if (exercise.kind !== 'typed') throw new Error('expected a typed exercise');
+    expect(typedRight(' 차 ', exercise)).toBe(true);
+    expect(typedRight('물', exercise)).toBe(false);
+  });
+});
+
+describe('gap and translate', () => {
+  const gap: Question = {
+    item_id: '1',
+    kind: 'gap',
+    prompt: '___ 주세요.',
+    options: [],
+    answer: '물',
+    alternatives: ['물을'],
+    translation: 'Water, please.',
+    explanation: '',
+  };
+  const translate: Question = { ...gap, kind: 'translate', prompt: 'Water, please.', answer: '물 주세요.', alternatives: [] };
+
+  test('a gap accepts its alternatives', () => {
+    const [exercise] = exerciseFor(gap, '1', 'ko', fixed);
+    if (exercise.kind !== 'gap') throw new Error('expected a gap');
+    expect(typedRight('물을', exercise)).toBe(true);
+  });
+
+  test('translating needs a language course', () => {
+    expect(exerciseFor(translate, '1', 'ko', fixed).map((e) => e.kind)).toEqual(['translate']);
+    expect(exerciseFor(translate, '1', null, fixed)).toEqual([]);
   });
 });

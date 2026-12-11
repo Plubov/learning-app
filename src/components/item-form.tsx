@@ -11,7 +11,13 @@ import { cleanOptionalText, cleanText } from '@/lib/text';
 import { useT } from '@/lib/i18n';
 import type { TextKey } from '@/lib/i18n/en';
 
-export type ItemKind = 'vocab' | 'grammar';
+export type ItemKind = 'vocab' | 'grammar' | 'fact' | 'concept' | 'method';
+
+const ITEM_KINDS: readonly ItemKind[] = ['vocab', 'grammar', 'fact', 'concept', 'method'];
+
+export function isItemKind(value: string): value is ItemKind {
+  return (ITEM_KINDS as readonly string[]).includes(value);
+}
 
 /** Form values after cleaning: NFC-normalised, trimmed, empty notes = null. */
 export type ItemValues = {
@@ -28,6 +34,11 @@ type ItemFormProps = {
   onSubmit: (values: ItemValues) => Promise<string | null>;
   /** Empty the form after a successful save (for adding several words). */
   clearOnSuccess?: boolean;
+  /**
+   * A deck that is not a language: one-way cards, so the form asks for a
+   * question (front) and its answer (back) instead of a Korean word.
+   */
+  oneWay?: boolean;
 };
 
 const KINDS: { value: ItemKind; label: TextKey }[] = [
@@ -35,10 +46,10 @@ const KINDS: { value: ItemKind; label: TextKey }[] = [
   { value: 'grammar', label: 'item.grammar' },
 ];
 
-export function ItemForm({ initial, submitTitle, onSubmit, clearOnSuccess }: ItemFormProps) {
+export function ItemForm({ initial, submitTitle, onSubmit, clearOnSuccess, oneWay }: ItemFormProps) {
   const theme = useTheme();
   const { t } = useT();
-  const [kind, setKind] = useState<ItemKind>(initial?.kind ?? 'vocab');
+  const [kind, setKind] = useState<ItemKind>(initial?.kind ?? (oneWay ? 'fact' : 'vocab'));
   const [term, setTerm] = useState(initial?.term ?? '');
   const [meaning, setMeaning] = useState(initial?.meaning ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
@@ -70,42 +81,63 @@ export function ItemForm({ initial, submitTitle, onSubmit, clearOnSuccess }: Ite
 
   return (
     <View style={styles.form}>
-      <View style={styles.kindRow}>
-        {KINDS.map((option) => {
-          const selected = option.value === kind;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => setKind(option.value)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              style={[
-                styles.kindOption,
-                { borderColor: theme.border },
-                selected && { backgroundColor: theme.backgroundSelected },
-              ]}>
-              <ThemedText type="small" themeColor={selected ? 'text' : 'textSecondary'}>
-                {t(option.label)}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
+      {oneWay ? (
+        <>
+          <TextField
+            label={t('item.question')}
+            placeholder={t('item.questionExample')}
+            value={term}
+            onChangeText={setTerm}
+            multiline
+          />
+          <TextField
+            label={t('item.answer')}
+            placeholder={t('item.answerExample')}
+            value={meaning}
+            onChangeText={setMeaning}
+            multiline
+          />
+        </>
+      ) : (
+        <>
+          <View style={styles.kindRow}>
+            {KINDS.map((option) => {
+              const selected = option.value === kind;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => setKind(option.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  style={[
+                    styles.kindOption,
+                    { borderColor: theme.border },
+                    selected && { backgroundColor: theme.backgroundSelected },
+                  ]}>
+                  <ThemedText type="small" themeColor={selected ? 'text' : 'textSecondary'}>
+                    {t(option.label)}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
 
-      <KoreanTextField
-        label={t(kind === 'vocab' ? 'item.korean' : 'item.grammarPoint')}
-        placeholder={kind === 'vocab' ? '사과' : '-아/어요'}
-        value={term}
-        onChangeText={setTerm}
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-      <TextField
-        label={t('item.meaning')}
-        placeholder={t(kind === 'vocab' ? 'item.meaningExample' : 'item.grammarExample')}
-        value={meaning}
-        onChangeText={setMeaning}
-      />
+          <KoreanTextField
+            label={t(kind === 'vocab' ? 'item.korean' : 'item.grammarPoint')}
+            placeholder={kind === 'vocab' ? '사과' : '-아/어요'}
+            value={term}
+            onChangeText={setTerm}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TextField
+            label={t('item.meaning')}
+            placeholder={t(kind === 'vocab' ? 'item.meaningExample' : 'item.grammarExample')}
+            value={meaning}
+            onChangeText={setMeaning}
+          />
+        </>
+      )}
       <TextField
         label={t('item.notes')}
         placeholder={t('item.notesPlaceholder')}

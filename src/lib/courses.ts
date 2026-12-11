@@ -2,11 +2,12 @@
  * Loads courses and lessons for the screens. Only talks to the database;
  * the proficiency rules are in proficiency.ts, the AI calls in ai.ts.
  */
-import type {
-  LessonExplanation,
-  Stage,
-  StoredConversation,
-  StoredPractice,
+import {
+  isLessonRun,
+  type LessonExplanation,
+  type Stage,
+  type StoredConversation,
+  type StoredPractice,
 } from '@/lib/course-content';
 import { courseProgress, type CourseProgress, type LessonProgress } from '@/lib/course-progress';
 import {
@@ -170,6 +171,7 @@ export type LessonItem = {
 export type LessonDetail = {
   id: string;
   courseId: string;
+  position: number;
   title: string;
   summary: string;
   objectives: string[];
@@ -192,7 +194,7 @@ export async function loadLessonDetail(lessonId: string): Promise<LessonDetail> 
   const lesson = await supabase
     .from('lessons')
     .select(
-      'id, course_id, title, summary, objectives, explanation, practice, conversation, prepared_at, learned_at, completed_at',
+      'id, course_id, position, title, summary, objectives, explanation, practice, conversation, prepared_at, learned_at, completed_at',
     )
     .eq('id', lessonId)
     .single();
@@ -238,6 +240,7 @@ export async function loadLessonDetail(lessonId: string): Promise<LessonDetail> 
   return {
     id: lesson.data.id,
     courseId: lesson.data.course_id,
+    position: lesson.data.position,
     title: lesson.data.title,
     summary: lesson.data.summary,
     // The jsonb columns below are written only from validated AI output
@@ -333,7 +336,14 @@ export async function loadReviewData(courseId: string, afterLessonId: string): P
     const practice = lesson.practice as StoredPractice | null;
     for (const { item_id, ...question } of practice?.questions ?? []) questions.push({ itemId: item_id, question });
     const explanation = lesson.explanation as LessonExplanation | null;
-    const drills = explanation && 'steps' in explanation ? (explanation.drills ?? []) : [];
+    // A lesson's own exercises: drills of older lessons, everything of newer ones.
+    const drills = !explanation
+      ? []
+      : isLessonRun(explanation)
+        ? [...explanation.units.flatMap((unit) => unit.exercises), ...explanation.review, ...explanation.test]
+        : 'steps' in explanation
+          ? (explanation.drills ?? [])
+          : [];
     for (const { term, ...question } of drills) {
       const item = itemRows.find((row) => row.lesson_id === lesson.id && row.term === term);
       if (item) questions.push({ itemId: item.id, question });
@@ -378,7 +388,7 @@ export type HomeCourse = CourseProgress & {
 
 /** All courses: priority ones first, then the one worked on most recently. */
 export async function loadHomeCourses(): Promise<HomeCourse[]> {
-  const starred = await supabase.from('decks').select('id').eq('priority', true);
+  const starred = await supabase.from('decks').select('id').eq('priority', true).is('removed_at', null);
   if (starred.error) throw new Error(starred.error.message);
   const priorityDecks = new Set((starred.data ?? []).map((deck) => deck.id));
   const { data, error } = await supabase
@@ -388,6 +398,7 @@ export async function loadHomeCourses(): Promise<HomeCourse[]> {
     )
     // Plain projects (only a name, for the focus timer) live in the Focus tab.
     .neq('kind', 'project')
+    .is('removed_at', null)
     .order('created_at', { ascending: false })
     .overrideTypes<
       {
@@ -418,14 +429,19 @@ export async function loadHomeCourses(): Promise<HomeCourse[]> {
     .sort((a, b) => Number(b.priority) - Number(a.priority) || b.lastActivity - a.lastActivity);
 }
 
-/** Records that the guided run of a lesson was finished (the first time only). */
-export async function markLessonLearned(lessonId: string): Promise<void> {
-  const { error } = await supabase
-    .from('lessons')
-    .update({ learned_at: new Date().toISOString() })
-    .eq('id', lessonId)
-    .is('learned_at', null);
-  if (error) throw new Error(error.message);
+/**
+ * Records that a lesson was finished: its run reached the end of the final
+ * test (or, for older lessons, of the practice). The first time only: later
+ * runs keep the dates.
+ */
+export async function markLessonCompleted(lessonId: string): Promise<void> {
+  const now = new Date().toISOString();
+  const [learned, completed] = await Promise.all([
+    supabase.from('lessons').update({ learned_at: now }).eq('id', lessonId).is('learned_at', null),
+    supabase.from('lessons').update({ completed_at: now }).eq('id', lessonId).is('completed_at', null),
+  ]);
+  const failed = learned.error ?? completed.error;
+  if (failed) throw new Error(failed.message);
 }
 
 /** Turns off the week schedule of a course: lessons in order, at the learner's pace. */
@@ -440,5 +456,20 @@ export async function updateDeck(
   change: { active?: boolean; priority?: boolean; exam_date?: string | null },
 ): Promise<void> {
   const { error } = await supabase.from('decks').update(change).eq('id', deckId);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Removes a course and its deck from the app. They are hidden, not deleted,
+ * so the learning record stays (see the remove_courses_and_decks migration).
+ */
+export async function removeCourse(courseId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_course', { p_course_id: courseId });
+  if (error) throw new Error(error.message);
+}
+
+/** Removes a deck (and the course it belongs to) from the app, like removeCourse. */
+export async function removeDeck(deckId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_deck', { p_deck_id: deckId });
   if (error) throw new Error(error.message);
 }

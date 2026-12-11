@@ -1,7 +1,8 @@
 /**
  * Checking a spoken (or typed) answer in a conversation against the answers
  * the AI wrote for that turn. Pure functions, so they can be tested; the
- * session is src/components/session/talk-session.tsx.
+ * conversation turns are TalkExercise in
+ * src/components/session/active-exercises.tsx.
  *
  * Speech recognition gets spacing and punctuation wrong more often than the
  * words, and it mishears a sound here and there, so the comparison ignores

@@ -3,18 +3,20 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { IconTile } from '@/components/icon-tile';
 import { CoursePath } from '@/components/course-path';
+import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { CardShadow, glow, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse } from '@/lib/ai';
 import { stepLabel } from '@/lib/course-progress';
 import { dueReview, reviewStops } from '@/lib/review-stops';
-import { loadCourseOverview, removeSchedule, updateDeck } from '@/lib/courses';
+import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/lib/courses';
 import { daysUntil, isValidDate } from '@/lib/exam';
 import { useT } from '@/lib/i18n';
 import { courseWeek } from '@/lib/proficiency';
@@ -126,6 +128,14 @@ export default function CourseScreen() {
             <Button title={t('course.createPlan')} onPress={plan} busy={planning} />
           </>
         )}
+        <RemoveButton
+          title={t('remove.course')}
+          explanation={t('remove.courseHint')}
+          onRemove={async () => {
+            await removeCourse(courseId);
+            router.dismissTo('/courses');
+          }}
+        />
       </Screen>
     );
   }
@@ -154,12 +164,12 @@ export default function CourseScreen() {
       <Stack.Screen options={{ title: course.title ?? t('course.title') }} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
-      <View style={[styles.hero, { backgroundColor: theme.hero }]}>
+      <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
         <View style={styles.spread}>
-          <ThemedText style={[styles.heroCount, styles.onHero]}>
+          <ThemedText style={[styles.heroCount, { color: theme.onHero }]}>
             {done} / {lessons.length}
           </ThemedText>
-          <ThemedText type="small" style={styles.onHero}>
+          <ThemedText type="small" style={{ color: theme.onHero }}>
             {course.scheduled ? `${t('course.week', { week, total: totalWeeks })} · ` : ''}
             {t('course.lessonsDoneLabel')}
           </ThemedText>
@@ -170,40 +180,48 @@ export default function CourseScreen() {
           />
         </View>
         {course.scheduled && next && (
-          <ThemedText type="small" style={styles.onHero}>
+          <ThemedText type="small" style={{ color: theme.onHero }}>
             {behind > 0 ? t('course.behind', { n: behind }) : t('course.onSchedule')}
           </ThemedText>
         )}
         {due ? (
           <>
-            <ThemedText style={[styles.heroNext, styles.onHero]} numberOfLines={2}>
+            <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
               🔁 {t('stop.title')}: {t('stop.lessons', { n: due.afterPosition })}
             </ThemedText>
             <Pressable
               accessibilityRole="button"
               onPress={() => openReview(due.afterId)}
-              style={({ pressed }) => [styles.heroButton, pressed && styles.pressed]}>
-              <ThemedText style={[styles.heroButtonText, { color: theme.hero }]}>
+              style={({ pressed }) => [
+                styles.heroButton,
+                { backgroundColor: theme.tintSoft },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
                 {t('stop.start')} ›
               </ThemedText>
             </Pressable>
           </>
         ) : next ? (
           <>
-            <ThemedText style={[styles.heroNext, styles.onHero]} numberOfLines={2}>
+            <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
               {t('common.lessonTitle', { n: next.position, title: next.title })}
             </ThemedText>
             <Pressable
               accessibilityRole="button"
               onPress={() => openLesson(next.id)}
-              style={({ pressed }) => [styles.heroButton, pressed && styles.pressed]}>
-              <ThemedText style={[styles.heroButtonText, { color: theme.hero }]}>
+              style={({ pressed }) => [
+                styles.heroButton,
+                { backgroundColor: theme.tintSoft },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
                 {t(stepLabel(next.learned ? 'practise' : next.started ? 'learn' : 'start'))} ›
               </ThemedText>
             </Pressable>
           </>
         ) : (
-          <ThemedText style={[styles.heroNext, styles.onHero]}>
+          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>
             {t('course.allDone')}
           </ThemedText>
         )}
@@ -306,6 +324,15 @@ export default function CourseScreen() {
         // No AI needed for this: the lessons and their order stay as they are.
         <Button title={t('course.hideWeeks')} variant="secondary" onPress={dropSchedule} />
       )}
+
+      <RemoveButton
+        title={t('remove.course')}
+        explanation={t('remove.courseHint')}
+        onRemove={async () => {
+          await removeCourse(courseId);
+          router.dismissTo('/courses');
+        }}
+      />
     </Screen>
   );
 }
@@ -329,10 +356,11 @@ function ToolCard({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.tool,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        CardShadow,
+        { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
       ]}>
-      <ThemedText style={styles.toolIcon}>{icon}</ThemedText>
+      <IconTile label={icon} size={44} />
       <View style={styles.grow}>
         <ThemedText style={styles.toolTitle}>{title}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
@@ -349,19 +377,17 @@ const styles = StyleSheet.create({
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.two },
   title: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
 
-  hero: { padding: Spacing.four, borderRadius: Spacing.four, gap: Spacing.two },
-  onHero: { color: '#ffffff' },
+  hero: { padding: Spacing.four, borderRadius: Radius.sheet, gap: Spacing.two },
   heroCount: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
   heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.3)', overflow: 'hidden' },
-  heroBar: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
+  heroBar: { height: '100%', borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.95)' },
   heroNext: { fontSize: 18, lineHeight: 26, fontWeight: 700, marginTop: Spacing.two },
   heroButton: {
-    backgroundColor: '#ffffff',
-    borderRadius: Spacing.three,
+    borderRadius: Radius.button,
     paddingVertical: Spacing.three,
     alignItems: 'center',
   },
-  heroButtonText: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  heroButtonText: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
 
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   tool: {
@@ -371,11 +397,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
-    borderWidth: 2,
-    borderBottomWidth: 4,
+    borderRadius: Radius.card,
   },
-  toolIcon: { fontSize: 28, lineHeight: 36 },
-  settings: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
-  toolTitle: { fontSize: 16, lineHeight: 24, fontWeight: 700 },
+  settings: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.two },
+  toolTitle: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
 });

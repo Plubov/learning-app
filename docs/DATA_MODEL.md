@@ -29,6 +29,15 @@ A collection the user studies, e.g. "Korean".
 | subject | text | 'language', 'science' or 'general' (set by a course's plan) |
 | target_lang | text | e.g. 'ko'; null for non-language decks |
 | new_per_day | int | cap on new items per day |
+| removed_at | timestamptz null | set when the learner removes the deck (or its course); see below |
+
+Removing a deck or course hides it instead of deleting it: deleting a deck
+would delete its items and cards and, through their foreign keys, their rows
+in `review_events`, which never happens (the learning record is
+append-only). `remove_deck(p_deck_id)` and `remove_course(p_course_id)` set
+`removed_at` on the course and its deck together and pause the deck; every
+list and the daily session leave out rows with `removed_at` set. Points,
+streak and statistics keep what was learned.
 
 Daily limit: an item counts as introduced on the first review of any of its
 cards (`items.introduced_at`). A session shows the due cards of introduced
@@ -89,8 +98,11 @@ lives in `src/lib/scheduling.ts`. Recheck when upgrading `ts-fsrs`.
 Unique on (item_id, card_type). Index on (user_id, due_at) for the "what is
 due" query.
 
-Cards are created by a trigger on items: recognition and production for every
-item, plus listening for vocab items. A new listening card is shown only once
+Cards are created by a trigger on items. In a language deck: recognition and
+production for every item, plus listening for vocab items. In any other deck
+(science, general): only recognition, a one-way card with the question
+(`term`) on the front and the answer (`meaning`) on the back, self-graded.
+Production cards that such items had before 2026-12-11 are suspended. A new listening card is shown only once
 the item's recognition card has graduated (state review or relearning);
 after that it follows its own schedule.
 
@@ -147,6 +159,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | plan_model | text null | model that wrote the current plan |
 | weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
 | focus_links | jsonb | focus timer: allowed links, `[{"label", "url"}]`, at most 20; opening one from the timer keeps it running |
+| removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
 
 ### focus_time (append-only)
 One stretch of uninterrupted work on a course or project, measured by the
@@ -173,16 +186,16 @@ in the week.
 | week | int | timeline: week of the course, from 1; not shown when the course is not scheduled |
 | title, summary | text | |
 | objectives | jsonb | list of strings |
-| explanation | jsonb null | `{"lang", "steps": [{"title", "parts": [{"text", "target"}], "example": {"text", "note"} or null}], "key_points": [...]}`; written once. Each step is one card of the introduction: a headline, the idea in one sentence (`parts`) and one example with its translation or what it shows (`note`). `lang` is the language of the text, `target` marks text in the language being learned (for reading aloud). Older lessons have steps with `parts` only (longer, spoken-style text), and lessons prepared before 2026-11-16 have `{"intro", "key_points"}`; the app shows all three. Lessons prepared from 2026-11-27 also have `drills`: questions as in `practice`, each naming its item by `term` instead of `item_id` (the items have no ids yet when the content is written) |
+| explanation | jsonb null | written once, when the lesson is prepared. Since 2026-12-11: `{"version": 3, "lang", "units": [{"term", "style": "word" or "idea", "title", "parts": [{"text", "target"}], "example": {"text", "note"}, "exercises": [...]}], "review": [...], "test": [...]}`. One unit per item, in teaching order, naming its item by `term` (the items have no ids yet when the content is written): `style` says how it is introduced (a word like a flashcard; an idea with the headline `title` and one sentence `parts`), `example` is a sentence using it with its translation or what it shows (`note`), and `exercises` are 1 or 2 questions using it, shown right after it. `review` and `test` are the exercises of the repetition and the final test. Every question is as in `practice` but with `term` instead of `item_id`. `lang` is the language of the text, `target` marks text in the language being learned (for reading aloud). Older lessons keep their older shapes, which the app still runs: `{"lang", "steps": [{"title", "parts", "example"}], "key_points", "drills"}` (drills from 2026-11-27), steps with `parts` only, and before 2026-11-16 `{"intro", "key_points"}` |
 | prepared_at | timestamptz null | null = not started, no items yet |
-| learned_at | timestamptz null | first time the guided run ("Learn") was finished |
+| learned_at | timestamptz null | lessons before 2026-12-11: first time the guided run ("Learn") was finished; since then set together with `completed_at` |
 | material_refs | jsonb null | study courses: the sections of the material this lesson is written from, `[{"source", "index"}]` |
 | material_at | timestamptz null | when those sections were chosen; material read later makes the choice stale |
-| practice | jsonb null | latest practice: `{"questions": [{"item_id", "kind": "choice", "typed", "build" or "cloze", "prompt", "options", "answer", "translation", "explanation"}]}`; for "build", `answer` is the sentence and `options` the extra wrong words; for "cloze", `prompt` has one gap `___`, `answer` fills it and `translation` is the whole sentence in the learner's language. `translation` is missing in practice written before 2026-11-27. Practice written before 2026-11-16 also has `examples`, which the app no longer shows |
+| practice | jsonb null | latest extra practice: `{"questions": [{"item_id", "kind", "prompt", "options", "answer", "alternatives", "translation", "explanation"}]}`. `kind` is "build", "gap" or "translate" in language courses since 2026-12-11, "gap", "typed" or "choice" in others; older practice also has "cloze" (a gap with options to pick). For "build", `answer` is the sentence and `options` the extra wrong words; for "gap" and "cloze", `prompt` has one gap `___`, `answer` fills it and `translation` is the whole sentence in the learner's language; for "translate", `prompt` is the sentence to translate. `alternatives` are other right answers of a typed question (gap, translate, typed; missing before 2026-12-11); `options` are the choices of "choice" and "cloze". `translation` is missing in practice written before 2026-11-27. Practice written before 2026-11-16 also has `examples`, which the app no longer shows |
 | practice_at | timestamptz null | |
-| completed_at | timestamptz null | first finished practice session |
+| completed_at | timestamptz null | first time the lesson's session was finished (before 2026-12-11: the first finished practice session) |
 | review_completed_at | timestamptz null | first finished review of the review stop after this lesson (every third lesson has one; see `src/lib/review-stops.ts`) |
-| conversation | jsonb null | latest conversation (language courses): `{"scenario", "partner", "turns": [{"item_id", "partner", "partner_translation", "answers", "hint"}]}`; `partner` and `answers` are in the language being learned, the rest in the learner's |
+| conversation | jsonb null | latest conversation (language courses), written with the lesson and again with extra practice; its turns are exercises of the lesson's repetition: `{"scenario", "partner", "turns": [{"item_id", "partner", "partner_translation", "answers", "hint"}]}`; `partner` and `answers` are in the language being learned, the rest in the learner's |
 | conversation_at | timestamptz null | when the conversation was written |
 
 The jsonb shapes and their validators are defined once, in
@@ -245,8 +258,8 @@ What an answer is worth is decided by the database function
 reviews not rated "again" earn 5 (recognition, listening) or 10
 (production); a listening review with `correct` set is from when listening
 cards were typed and keeps its 10. Correct practice answers (also those of
-a lesson's guided run) earn 2 (match, per pair), 5 (choice, listen), 10
-(typed, cloze, talk) or 15 (build).
+a lesson's session) earn 2 (match, per pair), 5 (choice, listen), 10
+(typed, cloze, gap, talk) or 15 (build, translate).
 
 The statistics screen reads its numbers from the database function
 `review_stats` (time zone, card types, number of days). It only reads and

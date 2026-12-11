@@ -34,6 +34,7 @@ export default function CoursesScreen() {
       supabase
         .from('decks')
         .select('id, name, active, priority, items(count)')
+        .is('removed_at', null)
         .order('priority', { ascending: false })
         .order('created_at'),
     // `reload` is not read inside: changing it re-runs the query.

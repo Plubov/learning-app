@@ -1,4 +1,4 @@
-import { acceptedAnswers, answersMatch, cleanOptionalText, cleanText } from '@/lib/text';
+import { acceptedAnswers, answersMatch, cleanOptionalText, cleanText, typedMatches } from '@/lib/text';
 
 // 사과 (apple) written as separate jamo letters (NFD) instead of syllables (NFC).
 const APPLE_NFC = '사과';
@@ -111,5 +111,28 @@ describe('acceptedAnswers', () => {
 
   test('lists the whole term and each alternative', () => {
     expect(acceptedAnswers('아래 / 밑')).toEqual(['아래 / 밑', '아래', '밑']);
+  });
+});
+
+describe('typedMatches', () => {
+  const answers = ['저는 물을 마셔요.', '물을 마셔요.'];
+
+  test('accepts any of the right answers', () => {
+    expect(typedMatches('저는 물을 마셔요.', answers)).toBe(true);
+    expect(typedMatches('물을 마셔요.', answers)).toBe(true);
+  });
+
+  test('ignores case, punctuation, spaces and the Unicode form', () => {
+    expect(typedMatches(' 저는물을 마셔요 '.normalize('NFD'), answers)).toBe(true);
+    expect(typedMatches('i DRINK water', ['I drink water.'])).toBe(true);
+  });
+
+  test('rejects a different sentence and an empty answer', () => {
+    expect(typedMatches('저는 차를 마셔요.', answers)).toBe(false);
+    expect(typedMatches('  ', answers)).toBe(false);
+  });
+
+  test('does not accept a near miss: the learner can overrule it', () => {
+    expect(typedMatches('저는 물을 마서요.', answers)).toBe(false);
   });
 });
