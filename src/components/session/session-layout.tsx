@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppBackground } from '@/components/app-background';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { CardShadow, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
@@ -51,12 +51,13 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
-              hitSlop={Spacing.three}>
+              hitSlop={Spacing.two}
+              style={[styles.round, CardShadow, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText style={styles.icon} themeColor="textSecondary">
                 ✕
               </ThemedText>
             </Pressable>
-            <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
+            <View style={[styles.track, { backgroundColor: theme.tintSoft }]}>
               <Animated.View style={[styles.bar, { backgroundColor: theme.tint, width }]} />
             </View>
             {sound !== null && (
@@ -65,8 +66,9 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
                 accessibilityRole="switch"
                 accessibilityState={{ checked: sound }}
                 accessibilityLabel={t('common.sound')}
-                hitSlop={Spacing.three}>
-                <ThemedText style={styles.icon}>{sound ? '🔊' : '🔇'}</ThemedText>
+                hitSlop={Spacing.two}
+                style={[styles.round, CardShadow, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText style={styles.soundIcon}>{sound ? '🔊' : '🔇'}</ThemedText>
               </Pressable>
             )}
           </View>
@@ -101,7 +103,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },
-  icon: { fontSize: 20, lineHeight: 28 },
+  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  icon: { fontSize: 18, lineHeight: 24 },
+  soundIcon: { fontSize: 18, lineHeight: 24 },
   track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
   bar: { height: '100%', borderRadius: 5 },
   // The page is centred in the space between the bars when it is short.

@@ -1,6 +1,6 @@
 import { View, type ViewProps } from 'react-native';
 
-import { ThemeColor } from '@/constants/theme';
+import { CardShadow, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedViewProps = ViewProps & {
@@ -12,5 +12,7 @@ export type ThemedViewProps = ViewProps & {
 export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }: ThemedViewProps) {
   const theme = useTheme();
 
-  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, style]} {...otherProps} />;
+  // White cards float on a soft shadow instead of having a border.
+  const shadow = type === 'backgroundElement' ? CardShadow : undefined;
+  return <View style={[{ backgroundColor: theme[type ?? 'background'] }, shadow, style]} {...otherProps} />;
 }

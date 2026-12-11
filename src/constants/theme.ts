@@ -114,20 +114,28 @@ export function fontForWeight(weight: string | number | undefined): string {
  * elements rounder or squarer.
  */
 export const Radius = {
-  /** Text fields, word tiles, small badges. */
-  control: 11,
-  /** Buttons (the template uses square buttons: set this to 0 for that look). */
-  button: 11,
-  /** Answer cards, panels, stat boxes. */
-  card: 20,
-  /** Large cards that hold a list, like the template's task card. */
-  sheet: 30,
+  /** Text fields, word tiles, chips, small badges. */
+  control: 12,
+  /** Buttons (0 gives square buttons). */
+  button: 14,
+  /** Answer cards, list rows, stat boxes. */
+  card: 16,
+  /** Large cards and panels: the coloured header card, the feedback panel. */
+  sheet: 24,
 } as const;
 
-/** The soft shadow under white cards. */
+/**
+ * The soft, wide shadow that lifts white cards off the light background;
+ * cards have no border.
+ */
 export const CardShadow = {
-  boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.08)',
+  boxShadow: '0px 4px 24px rgba(0, 0, 0, 0.07)',
 } as const;
+
+/** A coloured glow under a main button, in the button's own colour. */
+export function glow(color: string) {
+  return { boxShadow: `0px 8px 18px ${color}59` } as const;
+}
 
 export const Spacing = {
   half: 2,

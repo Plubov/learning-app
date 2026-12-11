@@ -82,10 +82,11 @@ export function ChoiceExercise({
         </Pressable>
       )}
       <View style={styles.options}>
-        {options.map((option) => (
+        {options.map((option, index) => (
           <OptionCard
             key={option}
             label={option}
+            marker={String.fromCharCode(65 + index)}
             state={stateOf(option)}
             disabled={given !== null}
             onPress={() => onAnswer(option, option === answer)}

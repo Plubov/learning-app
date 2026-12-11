@@ -1,9 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { IconTile } from '@/components/icon-tile';
 import { Appear } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
@@ -30,12 +31,18 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
   return (
     <Appear>
       <View
-        style={[styles.panel, { backgroundColor: correct ? theme.successSoft : theme.dangerSoft }]}
+        style={[styles.panel, CardShadow, { backgroundColor: theme.backgroundElement }]}
         accessibilityLiveRegion="polite">
-        <ThemedText style={[styles.title, { color }]}>
-          {correct ? '✓ ' : '✕ '}
-          {title}
-        </ThemedText>
+        <View style={styles.head}>
+          <IconTile
+            label={correct ? '✓' : '✕'}
+            background={correct ? 'successSoft' : 'dangerSoft'}
+            color={correct ? 'success' : 'danger'}
+            size={40}
+            round
+          />
+          <ThemedText style={[styles.title, { color }]}>{title}</ThemedText>
+        </View>
         {answer !== undefined && (
           <ThemedText>
             <ThemedText type="smallBold" style={{ color }}>
@@ -57,5 +64,6 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
 
 const styles = StyleSheet.create({
   panel: { padding: Spacing.three + Spacing.one, borderRadius: Radius.sheet, gap: Spacing.two },
-  title: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  title: { flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: 600 },
 });
