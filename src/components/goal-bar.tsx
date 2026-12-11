@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
 import { TrendChart } from '@/components/trend-chart';
@@ -15,8 +16,8 @@ import { goalProgress } from '@/lib/streak';
 
 /**
  * Today's goal as a slim bar, shown at the top of every tab. Either goal
- * (points or reviews) keeps the streak, so the bar fills with whichever is
- * further along. Tapping it unfolds the points of the last 7 days as a
+ * (rubies or reviews) keeps the streak, so the bar fills with whichever is
+ * further along. Tapping it unfolds the rubies of the last 7 days as a
  * line, with the daily goal as a dashed line and a link to the statistics.
  * Reloads each time its tab comes into view, e.g. after a review session.
  */
@@ -46,11 +47,17 @@ export function GoalBar() {
       header={
         <View style={styles.headerBody}>
           <View style={styles.row}>
-            <ThemedText type="smallBold" numberOfLines={1} style={styles.grow}>
-              🎯 {t('home.today.points', { done: goal.todayPoints, goal: goal.pointsGoal })}
-              {'  ·  '}
-              {t('home.today.reviews', { done: goal.todayReviews, goal: goal.goal })}
-            </ThemedText>
+            <AppIcon name="goal" size={20} />
+            <View style={[styles.row, styles.grow]}>
+              <AppIcon name="ruby" size={16} />
+              <ThemedText type="smallBold" numberOfLines={1}>
+                {t('home.today.points', { done: goal.todayPoints, goal: goal.pointsGoal })}
+              </ThemedText>
+              <AppIcon name="cards" size={16} />
+              <ThemedText type="smallBold" numberOfLines={1} style={styles.shrink}>
+                {t('home.today.reviews', { done: goal.todayReviews, goal: goal.goal })}
+              </ThemedText>
+            </View>
             {goal.metToday && (
               <ThemedText type="smallBold" style={{ color: theme.success }}>
                 ✓
@@ -60,10 +67,20 @@ export function GoalBar() {
           <ProgressBar value={progress} />
         </View>
       }>
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('trend.points', { n: weekPoints })}
-        {goal.streak > 0 ? `  ·  🔥 ${t('goal.streak', { n: goal.streak })}` : ''}
-      </ThemedText>
+      <View style={styles.row}>
+        <AppIcon name="ruby" size={16} />
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('trend.points', { n: weekPoints })}
+        </ThemedText>
+        {goal.streak > 0 && (
+          <>
+            <AppIcon name="streak" size={16} />
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('goal.streak', { n: goal.streak })}
+            </ThemedText>
+          </>
+        )}
+      </View>
       <TrendChart
         values={goal.week.points}
         days={goal.week.days}
@@ -92,5 +109,6 @@ const styles = StyleSheet.create({
   headerBody: { gap: Spacing.one },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
+  shrink: { flexShrink: 1 },
   link: { alignSelf: 'flex-end' },
 });

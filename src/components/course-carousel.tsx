@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { CardButton, CardChip, CardProgress, CardText, ColorCard } from '@/components/color-card';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -148,7 +149,7 @@ function Slide({ course }: { course: HomeCourse }) {
   const review = course.review;
   let headline = t('home.noPlan');
   if (course.planned) {
-    if (review) headline = `🔁 ${t('stop.title')}: ${t('stop.lessons', { n: review.afterPosition })}`;
+    if (review) headline = `${t('stop.title')}: ${t('stop.lessons', { n: review.afterPosition })}`;
     else
       headline = next ? t('common.lessonTitle', { n: next.position, title: next.title }) : t('home.allDone');
   }
@@ -176,6 +177,7 @@ function Slide({ course }: { course: HomeCourse }) {
         {course.priority ? '⭐ ' : ''}
         {course.title}
       </CardText>
+      {course.planned && (review || next) && <AppIcon name={review ? 'review' : 'lesson'} size={36} />}
       <CardText kind="headline" numberOfLines={3}>
         {headline}
       </CardText>

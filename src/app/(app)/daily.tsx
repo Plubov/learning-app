@@ -2,6 +2,7 @@ import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { FlashcardSession, type FlashcardResult } from '@/components/flashcard-session';
 import { useHideTabBar } from '@/components/floating-tab-bar';
@@ -248,7 +249,7 @@ function Between({
   if (!next) return null;
   const title =
     next.kind === 'stop'
-      ? `🔁 ${t('stop.title')}: ${t('stop.lessons', { n: next.upTo })}`
+      ? `${t('stop.title')}: ${t('stop.lessons', { n: next.upTo })}`
       : t('common.lessonTitle', { n: next.position, title: next.title });
 
   return (
@@ -277,7 +278,10 @@ function Between({
           <ThemedText type="small" themeColor="textSecondary">
             {plan.cards > 0 ? t('daily.partLesson') : t('daily.yourLesson')}
           </ThemedText>
-          <ThemedText style={styles.title}>{title}</ThemedText>
+          <View style={styles.iconRow}>
+            <AppIcon name={next.kind === 'stop' ? 'review' : 'lesson'} size={28} />
+            <ThemedText style={[styles.title, styles.shrink]}>{title}</ThemedText>
+          </View>
           <ThemedText themeColor="textSecondary">{next.courseTitle}</ThemedText>
         </ThemedView>
         {part.status === 'loading' && (
@@ -296,6 +300,8 @@ function Between({
 }
 
 const styles = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  shrink: { flexShrink: 1 },
   center: { flex: 1, justifyContent: 'center', gap: Spacing.three, paddingVertical: Spacing.four },
   cheer: { textAlign: 'center', fontWeight: 700, fontSize: 18, lineHeight: 26 },
   card: { borderRadius: Radius.sheet, padding: Spacing.four, gap: Spacing.two, alignItems: 'center' },

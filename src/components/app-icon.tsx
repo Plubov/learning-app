@@ -103,6 +103,11 @@ const SHAPES: Record<AppIconName, Part[]> = {
   ],
 };
 
+/** Whether a string names one of the app's icons (and is not, say, an emoji). */
+export function isAppIcon(value: string): value is AppIconName {
+  return value in ICON_COLORS;
+}
+
 type Props = {
   name: AppIconName;
   /** Width and height in points. */

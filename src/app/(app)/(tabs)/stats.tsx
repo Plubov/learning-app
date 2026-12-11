@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -187,12 +188,13 @@ function DailyGoal({ status }: { status: GoalStatus }) {
       <ThemedText type="smallBold">{t('stats.dailyGoal')}</ThemedText>
       <View style={styles.tiles}>
         <Tile
-          value={status.streak > 0 ? `🔥 ${status.streak}` : '0'}
+          icon={status.streak > 0 ? 'streak' : undefined}
+          value={status.streak}
           label={status.streak > 0 ? t('goal.streak', { n: status.streak }) : t('stats.noStreak')}
         />
         <Tile value={status.longest} label={t('stats.longest')} />
-        <Tile value={`⭐ ${status.todayPoints}`} label={t('stats.pointsToday')} />
-        <Tile value={`⭐ ${status.totalPoints}`} label={t('stats.pointsTotal')} />
+        <Tile icon="ruby" value={status.todayPoints} label={t('stats.pointsToday')} />
+        <Tile icon="ruby" value={status.totalPoints} label={t('stats.pointsTotal')} />
       </View>
       <ThemedView type="backgroundElement" style={styles.goalRow}>
         <StepButton
@@ -249,10 +251,13 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
   );
 }
 
-function Tile({ value, label }: { value: number | string; label: string }) {
+function Tile({ value, label, icon }: { value: number | string; label: string; icon?: AppIconName }) {
   return (
     <ThemedView type="backgroundElement" style={styles.tile}>
-      <ThemedText style={styles.tileValue}>{value}</ThemedText>
+      <View style={styles.tileRow}>
+        {icon && <AppIcon name={icon} size={26} />}
+        <ThemedText style={styles.tileValue}>{value}</ThemedText>
+      </View>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
       </ThemedText>
@@ -269,6 +274,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.two,
   },
+  tileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tileValue: { fontSize: 24, lineHeight: 32, fontWeight: 600 },
   chartBox: { padding: Spacing.three, borderRadius: Spacing.two, gap: Spacing.two },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.half },

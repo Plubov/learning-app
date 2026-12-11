@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { useNativeDriver } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -156,7 +157,11 @@ export function CoursePath({ stages, lessons, nextId, reviews, dueReviewId, onOp
       })}
 
       <View style={styles.goal}>
-        <ThemedText style={styles.goalIcon}>{allDone ? '🏆' : '🏁'}</ThemedText>
+        {allDone ? (
+          <AppIcon name="challenge" size={44} />
+        ) : (
+          <ThemedText style={styles.goalIcon}>🏁</ThemedText>
+        )}
         <ThemedText type="smallBold" themeColor="textSecondary">
           {allDone ? t('path.complete') : t('path.goal')}
         </ThemedText>

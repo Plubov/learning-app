@@ -57,7 +57,7 @@ export default function DeckScreen() {
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
       <Button
-        title={`🗂️ ${t('deck.study')}`}
+        title={t('deck.study')}
         onPress={() => router.push({ pathname: '/review', params: { deckId } })}
       />
       <Button

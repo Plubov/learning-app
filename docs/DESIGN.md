@@ -98,13 +98,27 @@ scroll position). Dots below show where you are and can be tapped (a mouse
 cannot drag a horizontal list); on the web the list settles on the nearest
 slide after scrolling, since the web ignores `snapToInterval`.
 
+## Icons
+
+The app's own things have drawn icons instead of emoji
+(`src/components/app-icon.tsx`, `<AppIcon name="ruby" size={24} />`):
+ruby, streak, cards, lesson, daily, goal, challenge, focus, stats, shop,
+review. They use the "soft gradient" style chosen in
+`docs/design/icon-shapes.html` (set C, with the flashcards of set A):
+simple shapes with a gentle light-to-deeper gradient, a shaded half or
+deeper details, and a faint shadow below (a shifted copy, stronger in dark
+mode). Their colours are `ICON_COLORS` in `theme.ts`, the same in both
+modes. `IconTile` takes `icon` for one of them, or `label` for a letter,
+a sign or an emoji where no icon fits. The tab bar keeps its thin outline
+icons; feedback marks (✓, ✕), the speaker and other emoji stay as they are.
+
 ## 7-day trends
 
 `TrendChart` (`src/components/trend-chart.tsx`) draws the last 7 days as a
 soft curved line in `tint` with a fading fill, a dot per day (today's
 larger, with its value), weekday names and an optional dashed goal line.
 `UnfoldCard` shows it below a banner when tapped. Used by the goal bar
-(points) and the Focus tab (focus time).
+(rubies) and the Focus tab (focus time).
 
 ## Tab bar
 

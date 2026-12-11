@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Vibration, View } from 'react-native';
 
+import type { AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
 import { ProgressBar } from '@/components/progress-bar';
@@ -29,7 +30,7 @@ import { toIsoDate } from '@/lib/streak';
 
 const MINUTE = 60_000;
 
-type Celebration = { icon: string; title: string; detail: string; big: boolean };
+type Celebration = { icon: AppIconName; title: string; detail: string; big: boolean };
 
 /**
  * The running focus timer for one course or project, as a full-screen
@@ -77,14 +78,14 @@ export default function TimerScreen() {
     let next: Celebration | null = null;
     if (reached(before.week, weekMs, weekGoal)) {
       next = {
-        icon: '🏆',
+        icon: 'challenge',
         title: t('timer.weekReached'),
         detail: t('timer.reachedDetail', { time: formatDuration(weekMs), project: name }),
         big: true,
       };
     } else if (reached(before.today, todayMs, goalToday)) {
       next = {
-        icon: '🎯',
+        icon: 'goal',
         title: t('timer.todayReached'),
         detail: t('timer.reachedDetail', { time: formatDuration(todayMs), project: name }),
         big: true,
@@ -93,7 +94,7 @@ export default function TimerScreen() {
       const milestone = milestonePassed(before.session, timer.sessionMs);
       if (milestone !== null) {
         next = {
-          icon: '🔥',
+          icon: 'streak',
           title: t('timer.milestone', { time: formatDuration(milestone) }),
           detail: t('timer.milestoneDetail'),
           big: false,

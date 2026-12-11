@@ -2,6 +2,7 @@ import { Link, router } from 'expo-router';
 import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
@@ -29,7 +30,7 @@ function settled<T>(promise: Promise<T>) {
 
 /**
  * Home tab: only what is needed to get going quickly.
- *   1. greeting, total points and streak
+ *   1. greeting, rubies in total and streak
  *   2. the daily session: due flashcards and the next lesson in one study
  *      block of about 10 to 15 minutes (daily-session.ts), the main button
  *   3. the flashcards on their own, smaller (violet, the colour of flashcards)
@@ -95,10 +96,12 @@ export default function HomeScreen() {
               accessibilityLabel={`${t('home.totalPoints', { n: goal.totalPoints })}. ${goal.streak}-day streak. ${t('tabs.stats')}`}
               style={styles.badges}>
               <ThemedView type="backgroundElement" style={styles.badge}>
-                <ThemedText style={styles.badgeText}>⭐ {goal.totalPoints}</ThemedText>
+                <AppIcon name="ruby" size={22} />
+                <ThemedText style={styles.badgeText}>{goal.totalPoints}</ThemedText>
               </ThemedView>
               <ThemedView type="backgroundElement" style={styles.badge}>
-                <ThemedText style={styles.badgeText}>🔥 {goal.streak}</ThemedText>
+                <AppIcon name="streak" size={22} />
+                <ThemedText style={styles.badgeText}>{goal.streak}</ThemedText>
               </ThemedView>
             </Pressable>
           </Link>
@@ -114,7 +117,7 @@ export default function HomeScreen() {
 
       <ThemedView type="backgroundElement" style={styles.card}>
         <View style={styles.cardHead}>
-          <IconTile label="🃏" background="flashcardsSoft" size={40} />
+          <IconTile icon="cards" background="flashcardsSoft" size={40} />
           <View style={styles.grow}>
             <ThemedText style={styles.cardTitle}>{t('home.review.title')}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
@@ -162,7 +165,7 @@ export default function HomeScreen() {
       {courses?.length === 0 && (
         <ThemedView type="backgroundElement" style={styles.card}>
           <View style={styles.cardHead}>
-            <IconTile label="📖" size={44} />
+            <IconTile icon="lesson" size={44} />
             <ThemedText style={[styles.cardTitle, styles.grow]}>{t('home.firstCourse.title')}</ThemedText>
           </View>
           <ThemedText themeColor="textSecondary">{t('home.firstCourse.text')}</ThemedText>
@@ -181,7 +184,14 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   greeting: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
   badges: { flexDirection: 'row', gap: Spacing.two },
-  badge: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: 999 },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 999,
+  },
   badgeText: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
 
   card: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.three },
