@@ -3,21 +3,20 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
+import { CourseCarousel } from '@/components/course-carousel';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
-import { stepLabel } from '@/lib/course-progress';
-import { loadHomeCourses, updateDeck, type HomeCourse } from '@/lib/courses';
+import { loadHomeCourses, updateDeck } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 /**
- * The Courses tab: every learning course with its progress and a way into
- * its next lesson, then the word decks with their switches (priority, in the
+ * The Courses tab: every learning course as a big slide with its next
+ * lesson (swipe between them, see CourseCarousel), then the word decks with their switches (priority, in the
  * daily reviews or paused). Plain projects of the focus timer are not here;
  * they are in the Focus tab.
  */
@@ -78,7 +77,7 @@ export default function CoursesScreen() {
             <Button title={t('home.firstCourse.button')} onPress={() => router.push('/courses/new')} />
           </ThemedView>
         )}
-        {courses?.map((course) => <CourseCard key={course.id} course={course} />)}
+        {courses && courses.length > 0 && <CourseCarousel courses={courses} />}
       </Section>
 
       <Section title={t('home.decks')} href="/decks/new">
@@ -156,56 +155,11 @@ function Section({
   );
 }
 
-/**
- * A course as a bright card (colour and doodle follow from its id): the
- * title, chips with its progress, what comes next, and a round ▶ that
- * starts it (the review stop, if one is due, else the next lesson). The
- * card itself opens the course.
- */
-function CourseCard({ course }: { course: HomeCourse }) {
-  const { t } = useT();
-  const next = course.next;
-  const review = course.review;
-  let status = t('home.noPlan');
-  if (course.planned) {
-    if (review) status = `🔁 ${t('stop.title')}: ${t('stop.lessons', { n: review.afterPosition })}`;
-    else status = next ? t('home.next', { n: next.position, title: next.title }) : t('home.allDone');
-  }
-  const play =
-    !course.planned
-      ? null
-      : review
-        ? { label: t('stop.start'), href: `/courses/${course.id}/review/${review.afterId}` as const }
-        : next
-          ? { label: t(stepLabel(next.step)), href: `/courses/${course.id}/lessons/${next.id}` as const }
-          : null;
-  return (
-    <ColorCard
-      id={course.id}
-      onPress={() => router.push(`/courses/${course.id}`)}
-      accessibilityLabel={course.title}
-      action={play && <PlayButton label={play.label} onPress={() => router.push(play.href)} />}>
-      <CardText numberOfLines={2}>{course.title}</CardText>
-      {course.planned && (
-        <View style={styles.chips}>
-          <CardChip label={t('course.lessonsDone', { done: course.done, total: course.total })} />
-          {course.priority && <CardChip label={`⭐ ${t('deck.priority')}`} />}
-        </View>
-      )}
-      {course.planned && <CardProgress value={course.done / Math.max(1, course.total)} />}
-      <CardText kind="soft" numberOfLines={2}>
-        {status}
-      </CardText>
-    </ColorCard>
-  );
-}
-
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   cardTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
   row: {

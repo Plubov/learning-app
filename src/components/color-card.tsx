@@ -128,13 +128,17 @@ export function PlayButton({ onPress, label }: { onPress: () => void; label: str
   );
 }
 
-/** Text in the card's dark ink: 'title' (big and bold) or 'soft' (secondary). */
+/**
+ * Text in the card's dark ink: 'title' (big and bold), 'headline' (larger,
+ * for the big course slides), 'label' (small capitals above a headline) or
+ * 'soft' (secondary).
+ */
 export function CardText({
   kind = 'title',
   children,
   numberOfLines,
 }: {
-  kind?: 'title' | 'soft';
+  kind?: 'title' | 'headline' | 'label' | 'soft';
   children: ReactNode;
   numberOfLines?: number;
 }) {
@@ -142,9 +146,21 @@ export function CardText({
     <ThemedText
       type={kind === 'soft' ? 'small' : undefined}
       numberOfLines={numberOfLines}
-      style={kind === 'title' ? styles.title : { color: CardInk.soft }}>
+      style={kind === 'soft' ? { color: CardInk.soft } : styles[kind]}>
       {children}
     </ThemedText>
+  );
+}
+
+/** A wide dark button on a coloured card, e.g. "Start lesson ›" on a course slide. */
+export function CardButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.cardButton, pressed && styles.playPressed]}>
+      <ThemedText style={styles.cardButtonText}>{label}</ThemedText>
+    </Pressable>
   );
 }
 
@@ -186,8 +202,8 @@ function Doodle({ kind, color }: { kind: DoodleKind; color: string }) {
 
 const styles = StyleSheet.create({
   card: { borderRadius: Radius.sheet, overflow: 'hidden' },
-  content: { padding: PAD, gap: Spacing.two },
-  footer: { paddingHorizontal: PAD, paddingBottom: PAD, marginTop: -Spacing.two },
+  content: { flexGrow: 1, padding: PAD, gap: Spacing.two },
+  footer: { paddingHorizontal: PAD, paddingBottom: PAD },
   action: { position: 'absolute', right: PAD, bottom: PAD },
   pressed: { opacity: 0.85 },
   doodle: { position: 'absolute', top: -10, right: -10 },
@@ -199,6 +215,24 @@ const styles = StyleSheet.create({
   },
   chipText: { color: CardInk.text, fontWeight: 600 },
   title: { color: CardInk.text, fontSize: 22, lineHeight: 28, fontWeight: 700 },
+  headline: { color: CardInk.text, fontSize: 26, lineHeight: 34, fontWeight: 700 },
+  label: {
+    color: CardInk.soft,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  cardButton: {
+    backgroundColor: CardInk.button,
+    borderRadius: 999,
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.four,
+  },
+  cardButtonText: { color: CardInk.onButton, fontSize: 16, lineHeight: 24, fontWeight: 600 },
   track: { height: 6, borderRadius: 3, backgroundColor: CardInk.chip, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 3, backgroundColor: CardInk.text },
   play: {

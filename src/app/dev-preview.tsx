@@ -13,6 +13,8 @@ import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
+import { CourseCarousel } from '@/components/course-carousel';
+import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -21,6 +23,7 @@ import { UnfoldCard } from '@/components/unfold-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
+import type { HomeCourse } from '@/lib/courses';
 import { SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { toIsoDate } from '@/lib/streak';
 import { lastDays } from '@/lib/trend';
@@ -133,6 +136,25 @@ function Preview() {
       <Button title="Primary" onPress={noop} />
       <Button title="Secondary" variant="secondary" onPress={noop} />
       <Button title="Flashcards" tone="flashcards" onPress={noop} />
+      <ThemedText type="smallBold">Courses (swipe or tap the dots)</ThemedText>
+      <CourseCarousel courses={SAMPLE_COURSES} />
+      <ThemedText type="smallBold">Daily session (Home)</ThemedText>
+      <DailyTile
+        plan={{
+          cards: 15,
+          limit: 15,
+          minutes: 13,
+          part: {
+            kind: 'lesson',
+            courseId: 'a1',
+            courseTitle: 'Korean for everyday life',
+            lessonId: 'l4',
+            position: 4,
+            title: 'Ordering food',
+          },
+        }}
+      />
+      <DailyTile plan={null} />
       <ThemedText type="smallBold">Course and project cards (Courses and Focus tabs)</ThemedText>
       {SAMPLE_CARDS.map((card) => (
         <ColorCard
@@ -181,6 +203,64 @@ function Preview() {
 }
 
 const WEEK = lastDays(toIsoDate(new Date()));
+
+const sampleLesson = (id: string, position: number, title: string) => ({
+  id,
+  position,
+  title,
+  prepared_at: null,
+  learned_at: null,
+  completed_at: null,
+  step: 'start' as const,
+});
+
+/** Made-up courses for the carousel (ids picked for different colours). */
+const SAMPLE_COURSES: HomeCourse[] = [
+  {
+    id: 'a1',
+    title: 'Korean for everyday life',
+    planned: true,
+    priority: true,
+    done: 3,
+    total: 12,
+    lastActivity: 0,
+    review: null,
+    next: sampleLesson('l4', 4, 'Ordering food'),
+  },
+  {
+    id: 'b2',
+    title: 'Physics: motion and forces',
+    planned: true,
+    priority: false,
+    done: 1,
+    total: 8,
+    lastActivity: 0,
+    review: null,
+    next: sampleLesson('p2', 2, 'Newton’s laws'),
+  },
+  {
+    id: 'c3',
+    title: 'Japanese basics',
+    planned: true,
+    priority: false,
+    done: 3,
+    total: 10,
+    lastActivity: 0,
+    review: { afterId: 'j3', afterPosition: 3, lessonIds: [], done: false, ready: true },
+    next: sampleLesson('j4', 4, 'Numbers'),
+  },
+  {
+    id: 'd5',
+    title: 'Art history',
+    planned: false,
+    priority: false,
+    done: 0,
+    total: 0,
+    lastActivity: 0,
+    review: null,
+    next: null,
+  },
+];
 
 /** Ids picked so the four cards get different colours and doodles. */
 const SAMPLE_CARDS = [

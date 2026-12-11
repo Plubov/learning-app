@@ -71,14 +71,32 @@ for the mode not in use is dimmed but can still be chosen.
 
 ## Course and project cards
 
-Courses (Courses tab) and courses and projects (Focus tab) are bright
-cards (`src/components/color-card.tsx`): one of six pastels
+Courses (Courses tab, as slides) and courses and projects (Focus tab)
+are bright cards (`src/components/color-card.tsx`): one of six pastels
 (`CARD_COLORS` in `theme.ts`, chosen from the id with `cardColorOf`, so a
 card keeps its colour), a line doodle in the colour's deeper shade at the
 top right, dark ink text (`CardInk`, at least 4.5:1 on every pastel,
 checked by a test), white chips, an ink progress line and a round dark ▶
 at the bottom right. The pastels are the same in dark mode, where they
 stand out against the dark page.
+
+## Home's daily session and the course slides
+
+Home's main tile (`src/components/daily-tile.tsx`) is a `hero` card with
+glow: "Daily session", the estimated minutes in big letters, see-through
+white chips (`HeroChip`) for the flashcards and the lesson, and a wide
+Start button. The flashcards are a smaller row below with a compact violet
+button (`Button` with `size="small"`; a secondary button takes its tone's
+soft colour).
+
+The Courses tab shows the courses as a horizontal carousel
+(`src/components/course-carousel.tsx`): big coloured slides (`ColorCard`
+with `CardText` label and headline and a wide dark `CardButton`), 86 % of
+the width so the neighbours peek in. Slides away from the middle are
+smaller, paler and tilted, and turn upright as they come in (driven by the
+scroll position). Dots below show where you are and can be tapped (a mouse
+cannot drag a horizontal list); on the web the list settles on the nearest
+slide after scrolling, since the web ignores `snapToInterval`.
 
 ## 7-day trends
 
