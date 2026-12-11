@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -27,6 +27,7 @@ export type Database = {
           task: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           connection_id?: string | null
           cost_estimate?: number | null
@@ -74,6 +75,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_type: string
           created_at?: string
@@ -134,6 +136,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           course_id: string
@@ -166,7 +169,7 @@ export type Database = {
         Row: {
           created_at: string
           deck_id: string | null
-          focus_links: Json
+          focus_links: NonNullable<Json>
           goal: string
           id: string
           kind: string
@@ -174,6 +177,7 @@ export type Database = {
           minutes_per_day: number
           plan_model: string | null
           planned_at: string | null
+          removed_at: string | null
           roadmap: Json | null
           scheduled: boolean
           source_id: string | null
@@ -184,10 +188,11 @@ export type Database = {
           weekly_minutes: number | null
           weeks: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deck_id?: string | null
-          focus_links?: Json
+          focus_links?: NonNullable<Json>
           goal: string
           id?: string
           kind?: string
@@ -195,6 +200,7 @@ export type Database = {
           minutes_per_day?: number
           plan_model?: string | null
           planned_at?: string | null
+          removed_at?: string | null
           roadmap?: Json | null
           scheduled?: boolean
           source_id?: string | null
@@ -208,7 +214,7 @@ export type Database = {
         Update: {
           created_at?: string
           deck_id?: string | null
-          focus_links?: Json
+          focus_links?: NonNullable<Json>
           goal?: string
           id?: string
           kind?: string
@@ -216,6 +222,7 @@ export type Database = {
           minutes_per_day?: number
           plan_model?: string | null
           planned_at?: string | null
+          removed_at?: string | null
           roadmap?: Json | null
           scheduled?: boolean
           source_id?: string | null
@@ -259,6 +266,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_ms?: number
@@ -300,11 +308,13 @@ export type Database = {
           name: string
           new_per_day: number
           priority: boolean
+          removed_at: string | null
           subject: string
           target_lang: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -313,6 +323,7 @@ export type Database = {
           name: string
           new_per_day?: number
           priority?: boolean
+          removed_at?: string | null
           subject?: string
           target_lang?: string | null
           updated_at?: string
@@ -326,6 +337,7 @@ export type Database = {
           name?: string
           new_per_day?: number
           priority?: boolean
+          removed_at?: string | null
           subject?: string
           target_lang?: string | null
           updated_at?: string
@@ -343,6 +355,7 @@ export type Database = {
           started_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -387,6 +400,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checked_at?: string | null
           course_id: string
@@ -443,6 +457,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deck_id: string
@@ -509,7 +524,7 @@ export type Database = {
           learned_at: string | null
           material_at: string | null
           material_refs: Json | null
-          objectives: Json
+          objectives: NonNullable<Json>
           position: number
           practice: Json | null
           practice_at: string | null
@@ -522,6 +537,7 @@ export type Database = {
           user_id: string
           week: number
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           conversation?: Json | null
@@ -533,7 +549,7 @@ export type Database = {
           learned_at?: string | null
           material_at?: string | null
           material_refs?: Json | null
-          objectives?: Json
+          objectives?: NonNullable<Json>
           position: number
           practice?: Json | null
           practice_at?: string | null
@@ -557,7 +573,7 @@ export type Database = {
           learned_at?: string | null
           material_at?: string | null
           material_refs?: Json | null
-          objectives?: Json
+          objectives?: NonNullable<Json>
           position?: number
           practice?: Json | null
           practice_at?: string | null
@@ -592,6 +608,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           daily_goal?: number
@@ -631,6 +648,7 @@ export type Database = {
           reviewed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_id?: string | null
           correct?: boolean | null
@@ -700,6 +718,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id?: string | null
           created_at?: string
@@ -811,6 +830,8 @@ export type Database = {
         }
         Returns: Json
       }
+      remove_course: { Args: { p_course_id: string }; Returns: undefined }
+      remove_deck: { Args: { p_deck_id: string }; Returns: undefined }
       review_stats: {
         Args: { p_card_types: string[]; p_days?: number; p_time_zone: string }
         Returns: Json
