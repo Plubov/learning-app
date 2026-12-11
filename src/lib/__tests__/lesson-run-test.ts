@@ -4,6 +4,26 @@ import { buildLessonRun, extraPracticeRun, teachUnits, type RunSource } from '@/
 
 import { lessonRunOf, validateLessonContent } from '../../../supabase/functions/_shared/course-schemas';
 
+/**
+ * A lesson written in the nested form (exercises inside units, review, test)
+ * as the AI writes it: one flat list of exercises, each with its part.
+ */
+function asWritten({ units, review, test, ...rest }: Record<string, unknown>): Record<string, unknown> {
+  type Nested = { exercises?: unknown[] } & Record<string, unknown>;
+  const mark = (part: string, list: unknown) =>
+    ((list as Record<string, unknown>[] | undefined) ?? []).map((exercise) => ({ part, ...exercise }));
+  return {
+    ...rest,
+    units: (units as Nested[]).map(({ exercises: _exercises, ...unit }) => unit),
+    exercises: [
+      ...(units as Nested[]).flatMap((unit) => mark('unit', unit.exercises)),
+      ...mark('review', review),
+      ...mark('test', test),
+    ],
+  };
+}
+
+
 const drill = (term: string, prompt: string, overrides: Partial<LessonDrill> = {}): LessonDrill => ({
   term,
   kind: 'gap',
@@ -221,21 +241,10 @@ describe('from AI output to a lesson run', () => {
       question(1, 'gap', '좋아___.', '요'),
       question(0, 'gap', '___ 주세요.', '물'),
     ],
-    conversation: {
-      scenario: 'At a café',
-      partner: 'Barista',
-      turns: [0, 1, 0].map((item) => ({
-        item,
-        partner: '네?',
-        partner_translation: 'Yes?',
-        answers: ['물 주세요'],
-        hint: 'Ask for water.',
-      })),
-    },
   };
 
   test('a validated lesson becomes a run the app plays from the introduction', () => {
-    const validated = validateLessonContent(written, 'language');
+    const validated = validateLessonContent(asWritten(written), 'language');
     if (!validated.ok) throw new Error(validated.error);
     const stored = lessonRunOf(validated.value);
     expect(isLessonRun(stored)).toBe(true);

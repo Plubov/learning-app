@@ -112,8 +112,10 @@ AI is used in three places, and only there:
    learner first presses "Start lesson": 3 to 8 items, one unit per item
    (how it is introduced, an example sentence and 1 or 2 exercises that use
    it), 5 to 8 review exercises across the lesson, 3 to 5 test exercises
-   and, in language courses, a short conversation (3 to 5 turns). The items
-   become cards and enter the normal daily reviews.
+   and, in language courses, a short conversation (3 to 5 turns, written
+   by a second, small call right after, because the AI service limits how
+   large the answer format of one call may be). The items become cards and
+   enter the normal daily reviews.
 3. Extra practice, on demand, with the small model: 6 to 9 questions,
    chosen and graded in difficulty from the learner's proficiency per item,
    written as sentences, plus a new conversation in language courses.

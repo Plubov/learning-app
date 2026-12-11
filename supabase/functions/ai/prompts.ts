@@ -136,7 +136,7 @@ export function lessonSystem(subject: Subject, targetLang: string): string {
   return `You write one lesson of a self-study course in a learning app. The learner goes through the lesson on a phone, one page at a time, and should use every new thing actively right after meeting it. The lesson has three parts, run as one session:
 
 1. Units, one per item, in a good teaching order. A unit introduces its item on one page and is followed at once by 1 or 2 exercises in which the learner uses that item in a sentence.
-2. Review: exercises across all items of the lesson, mixed${language ? ', plus a short conversation' : ''}.
+2. Review: exercises across all items of the lesson, mixed${language ? ' (a short conversation is written separately and added to it)' : ''}.
 3. Test: a few final exercises without help.
 
 Each item also becomes a flashcard in the learner's daily reviews, so the items are what the learner will remember from the lesson.
@@ -149,16 +149,12 @@ ${itemRules}
 - title: for "idea", the idea in 2 to 5 words that name it ("Verbs come last", "Polite endings"); for "word", empty.
 - parts: for "idea", the idea in one plain sentence of at most 120 characters, stated directly as the rule or fact, in everyday words. For "word", empty, or a short usage note when it matters (politeness, a common mistake). The sentence is a list of parts that the app joins exactly as written, so the spaces between words belong inside the parts. ${targetRule}
 - example: ${exampleRule} At most 100 characters each. Write it plain, without brackets or slashes, because it is read aloud.
-- exercises (in each unit): 1 or 2, every one about that unit's item (item = the unit's item). ${exerciseKinds} The first exercise of a unit stays close to its example sentence; a second one uses the item in a new sentence. Use only this unit's item, the items of earlier units and very common words.
-- review: 5 to 8 exercises across all items, each tied to the item it mainly practises; every item at least once. Combine items in one sentence where it is natural. Same kinds as above.
-- test: 3 to 5 exercises that check the most important items, a little harder than the review: new sentences, no copies of earlier exercises.
+- exercises: one list with all exercises of the lesson; part says where each belongs. ${exerciseKinds}
+  - part "unit": 1 or 2 per item, shown right after its unit, each about that item (item = the unit's item). The first stays close to the unit's example sentence; a second uses the item in a new sentence. Use only this item, the items of earlier units and very common words.
+  - part "review": 5 to 8 across all items, each tied to the item it mainly practises; every item at least once. Combine items in one sentence where it is natural.
+  - part "test": 3 to 5 that check the most important items, a little harder than the review: new sentences, no copies of earlier exercises.
 - Stay inside this lesson's summary and objectives; earlier lessons can be assumed, later ones must not be anticipated.
 - lang: the two-letter code of the language the explanations are written in (for example "en").
-${
-    language
-      ? `- conversation: a short everyday conversation that uses the lesson's items, answered by the learner by speaking or typing. ${CONVERSATION_RULES}`
-      : '- conversation: not used in this course; scenario and partner are empty and turns is an empty list.'
-  }
 
 How the exercises are written:
 ${QUESTION_RULES}
@@ -253,7 +249,7 @@ export function practiceUser(input: {
 
 // --- Conversation --------------------------------------------------------------
 
-/** How a conversation is written: for the lesson and for extra practice. */
+/** How a conversation is written (CONVERSATION_SYSTEM). */
 const CONVERSATION_RULES = `The app plays the partner's lines with text-to-speech, the learner answers aloud (or types), and the app compares the answer with the answers you give, so the learner's answers must be short and predictable enough to be checked that way.
   - scenario: the everyday situation in one sentence, in the learner's language ("You order a coffee at a café.").
   - partner: who the learner talks to, in a word or two in the learner's language ("Barista").
@@ -263,7 +259,7 @@ const CONVERSATION_RULES = `The app plays the partner's lines with text-to-speec
   - hint: what the learner should answer, in the learner's language, without giving away the words ("Say that you would like an iced americano.").
   - item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.`;
 
-export const CONVERSATION_SYSTEM = `You write a short spoken conversation for one lesson of a language course in a learning app, as extra practice. ${CONVERSATION_RULES}
+export const CONVERSATION_SYSTEM = `You write a short spoken conversation for one lesson of a language course in a learning app. It is part of the lesson's repetition, and is written again when the learner asks for extra practice. ${CONVERSATION_RULES}
 - Everything is plain text without markdown.
 
 ${LANGUAGE_RULE}`;
