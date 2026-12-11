@@ -90,9 +90,13 @@ guidance (always read the versioned Expo docs, not memory).
   address is public.
 - Cloud sessions (claude.ai/code, the Claude phone app): the SessionStart
   hook in `.claude/settings.json` runs `scripts/cloud-session-setup.sh`,
-  which installs the npm packages there. Database migrations, Supabase
-  secrets and Edge Function deploys need the Supabase login and are done
-  from a computer with the CLI linked, not from cloud sessions.
+  which installs the npm packages there. Applying migrations
+  (`npx supabase db push --remote`), the database security checks, the
+  advisors and `npm run db:types` may be run by Claude in a session where
+  the Supabase CLI is logged in and linked, but only with Carlos's approval
+  each time: they are "ask" rules in `.claude/settings.json`, so the app
+  shows the command and waits. Supabase secrets and Edge Function deploys
+  are still done by Carlos from a computer with the CLI linked.
 - Run unit tests: `npm test` (Jest with jest-expo; once) or `npm run test:watch`.
   Test files are `*-test.ts` in `__tests__` folders next to the code, never
   inside `src/app/` (every file there becomes a screen)
