@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AppearancePicker } from '@/components/appearance-picker';
 import { Button } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
@@ -49,6 +50,7 @@ function Preview() {
           onContinue={() => setCorrect((c) => !c)}
         />
       }>
+      <AppearancePicker />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
       <OptionCard label="Apple (idle)" marker="A" state="idle" onPress={noop} />
       <OptionCard label="Pear (selected)" marker="B" state="selected" onPress={noop} />

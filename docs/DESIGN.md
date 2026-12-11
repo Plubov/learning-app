@@ -51,3 +51,13 @@ change in that file changes every screen.
 `npx expo start`, press `w`, open `/dev-preview` in the browser: the
 session parts with sample data, no sign-in needed. The page only exists in
 development; the published website sends it to the start page.
+
+## Light, dark and background colour
+
+Settings → Appearance: "like the device", light or dark, and for light mode
+one of seven pastel backgrounds (`PASTELS` in `theme.ts`: sage, mint, sky,
+lavender, rose, peach, vanilla). Each pastel is a pale page colour plus a
+stronger colour for the soft patches; buttons and links stay sage green in
+all of them, and green text stays above 4.5:1 contrast on each. The choice
+is stored on the device only (`src/lib/appearance.tsx`), so phone and
+computer can differ. `useTheme()` returns the colours for the current choice.

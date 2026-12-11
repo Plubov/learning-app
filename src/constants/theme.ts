@@ -7,8 +7,6 @@
  * source values and why some were made a little darker.
  */
 
-import '@/global.css';
-
 import { Platform } from 'react-native';
 
 export const Colors = {
@@ -16,6 +14,8 @@ export const Colors = {
     text: '#000000',
     // Near white with a breath of green; AppBackground adds soft sage patches.
     background: '#F6F8F7',
+    // Colour of the soft patches AppBackground draws on the page.
+    backgroundAccent: '#55847A',
     backgroundElement: '#FFFFFF',
     backgroundSelected: '#E2E8E6',
     textSecondary: '#5A5A5A',
@@ -42,6 +42,7 @@ export const Colors = {
   dark: {
     text: '#F2F2F2',
     background: '#131716',
+    backgroundAccent: '#355E55',
     backgroundElement: '#222826',
     backgroundSelected: '#2C3532',
     textSecondary: '#A7B0AC',
@@ -61,6 +62,41 @@ export const Colors = {
 } as const;
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+
+export type ColorScheme = 'light' | 'dark';
+/** Light, dark, or whatever the device is set to. */
+export type AppearanceMode = 'system' | ColorScheme;
+
+/**
+ * Background colours the learner can choose for light mode (Settings →
+ * Appearance). Each has a pale page colour and a stronger colour for the
+ * soft patches on it. Buttons and links stay sage green in every one.
+ */
+export const PASTELS = {
+  sage: { background: '#F6F8F7', accent: '#55847A' },
+  mint: { background: '#EFF8F2', accent: '#6DBB92' },
+  sky: { background: '#EFF5FB', accent: '#7FAEDB' },
+  lavender: { background: '#F4F1FB', accent: '#A898D9' },
+  rose: { background: '#FCF0F3', accent: '#E39AB0' },
+  peach: { background: '#FDF2EA', accent: '#EFA985' },
+  butter: { background: '#FCF8E8', accent: '#E2C866' },
+} as const;
+
+export type Pastel = keyof typeof PASTELS;
+export const PASTEL_NAMES = Object.keys(PASTELS) as Pastel[];
+
+/** The colour scheme that applies: the chosen one, or the device's in "system" mode. */
+export function resolveScheme(mode: AppearanceMode, device: ColorScheme | null | undefined): ColorScheme {
+  if (mode === 'system') return device === 'dark' ? 'dark' : 'light';
+  return mode;
+}
+
+/** All theme colours for a scheme; in light mode with the chosen pastel background. */
+export function themeColors(scheme: ColorScheme, pastel: Pastel): Record<ThemeColor, string> {
+  if (scheme === 'dark') return Colors.dark;
+  const { background, accent } = PASTELS[pastel];
+  return { ...Colors.light, background, backgroundAccent: accent };
+}
 
 export const Fonts = Platform.select({
   ios: {

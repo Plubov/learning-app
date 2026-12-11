@@ -1,14 +1,11 @@
+import { themeColors } from '@/constants/theme';
+import { useAppearance } from '@/lib/appearance';
+
 /**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
+ * The app's colours: light or dark as chosen in Settings (or as the device
+ * is set), in light mode with the chosen background colour.
  */
-
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+  const { scheme, pastel } = useAppearance();
+  return themeColors(scheme, pastel);
 }

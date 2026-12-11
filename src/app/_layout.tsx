@@ -1,3 +1,6 @@
+// Web only: font variables used by Fonts (constants/theme.ts).
+import '@/global.css';
+
 import {
   Poppins_400Regular,
   Poppins_500Medium,
@@ -8,9 +11,8 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
-
-import { Colors } from '@/constants/theme';
+import { themeColors, type ColorScheme, type Pastel } from '@/constants/theme';
+import { AppearanceProvider, useAppearance } from '@/lib/appearance';
 
 import { LanguageProvider } from '@/lib/i18n';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -20,9 +22,17 @@ import { SessionProvider, useSession } from '@/lib/session';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={navigationTheme(colorScheme === 'dark' ? 'dark' : 'light')}>
+    <AppearanceProvider>
+      <ThemedRoot />
+    </AppearanceProvider>
+  );
+}
+
+function ThemedRoot() {
+  const { scheme, pastel } = useAppearance();
+  return (
+    <ThemeProvider value={navigationTheme(scheme, pastel)}>
       <LanguageProvider>
         <SessionProvider>
           <RootNavigator />
@@ -36,9 +46,9 @@ export default function RootLayout() {
  * Colours for the parts drawn by the navigation library (screen headers,
  * the page behind each screen, the tab bar), taken from the app's theme.
  */
-function navigationTheme(scheme: 'light' | 'dark') {
+function navigationTheme(scheme: ColorScheme, pastel: Pastel) {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const c = Colors[scheme];
+  const c = themeColors(scheme, pastel);
   return {
     ...base,
     colors: {
@@ -55,6 +65,8 @@ function navigationTheme(scheme: 'light' | 'dark') {
 
 function RootNavigator() {
   const { session, isLoading } = useSession();
+  // The stored light/dark choice, so the app does not flash in the wrong one.
+  const { loaded: appearanceLoaded } = useAppearance();
   // The app's font (see FontFamily in constants/theme.ts). If it fails to
   // load, the app goes on with the system font instead of hanging.
   const [fontsLoaded, fontError] = useFonts({
@@ -63,7 +75,7 @@ function RootNavigator() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
-  const ready = !isLoading && (fontsLoaded || !!fontError);
+  const ready = !isLoading && appearanceLoaded && (fontsLoaded || !!fontError);
 
   useEffect(() => {
     if (ready) {
