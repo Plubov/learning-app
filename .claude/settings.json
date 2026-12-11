@@ -5,7 +5,9 @@
   "permissions": {
     "ask": [
       "Bash(npx supabase db push --remote)",
+      "Bash(npx supabase db push --remote --yes)",
       "Bash(npx supabase db query --remote -f supabase/tests/*)",
+      "Bash(npx supabase db query --remote --yes -f supabase/tests/*)",
       "Bash(npx supabase db advisors --remote)",
       "Bash(npm run db:types)"
     ]

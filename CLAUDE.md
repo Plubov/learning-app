@@ -91,7 +91,8 @@ guidance (always read the versioned Expo docs, not memory).
 - Cloud sessions (claude.ai/code, the Claude phone app): the SessionStart
   hook in `.claude/settings.json` runs `scripts/cloud-session-setup.sh`,
   which installs the npm packages there. Applying migrations
-  (`npx supabase db push --remote`), the database security checks, the
+  (`npx supabase db push --remote --yes`; the CLI wants `--yes` when run by
+  Claude), the database security checks (also with `--yes`), the
   advisors and `npm run db:types` may be run by Claude in a session where
   the Supabase CLI is logged in and linked, but only with Carlos's approval
   each time: they are "ask" rules in `.claude/settings.json`, so the app
