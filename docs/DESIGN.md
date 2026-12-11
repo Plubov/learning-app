@@ -71,13 +71,19 @@ for the mode not in use is dimmed but can still be chosen.
 
 ## Tab bar
 
-A floating pill above the bottom edge (`(tabs)/_layout.tsx`): card colour,
-thin border, the card shadow, fully rounded ends. Thin outline icons
-without labels (`src/components/tab-icon.tsx`, drawn with
-react-native-svg); the open tab gets a soft round highlight in `tintSoft`.
-Screen readers still read the tab names. The page runs on underneath the
-bar; `Screen` adds room at the end of every tab page (`TabBarSpace`), so
-the last card can be scrolled above it.
+A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`):
+card colour, thin border, the card shadow, fully rounded ends, at most
+440 wide. Thin outline icons without labels (`src/components/tab-icon.tsx`,
+drawn with react-native-svg); the tab a screen belongs to gets a soft round
+highlight in `tintSoft` (a course or deck: Courses; a project: Focus).
+Screen readers still read the tab names.
+
+The bar is drawn by the signed-in layout (`(app)/_layout.tsx`), so it stays
+on every screen opened from a tab; tapping a tab there closes those screens
+and opens the tab. It is hidden during sessions (`SessionLayout` and the
+flashcard review call `useHideTabBar()`) and while the phone's keyboard is
+open. Pages run on underneath it; `Screen` adds room at the end of every
+page (`TabBarSpace`), so the last card can be scrolled above it.
 
 ## Design panel (development only)
 

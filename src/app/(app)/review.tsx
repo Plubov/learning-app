@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { useHideTabBar } from '@/components/floating-tab-bar';
 import { GoalCelebration } from '@/components/goal-celebration';
 import { Screen } from '@/components/screen';
 import { KoreanTextField } from '@/components/korean-text-field';
@@ -62,6 +63,8 @@ type Celebration = { streak: number | null };
 export default function ReviewScreen() {
   const theme = useTheme();
   const { t } = useT();
+  // A review is a session: no tab bar to lead away from it.
+  useHideTabBar();
   // With a deck id only that deck is studied; without, all active decks.
   const { deckId } = useLocalSearchParams<{ deckId?: string }>();
   const [scheduler, setScheduler] = useState<Scheduler | null>(null);
