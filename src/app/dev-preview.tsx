@@ -9,6 +9,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { usePop } from '@/components/session/motion';
 import { OptionCard } from '@/components/session/option-card';
+import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
 import { IconTile } from '@/components/icon-tile';
@@ -16,24 +17,50 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
+import { SAMPLE_LESSON } from '@/lib/sample-lesson';
 
 /**
  * Design preview, only in development (`npx expo start`, then open
  * /dev-preview). It shows the session parts with sample data and needs no
  * sign-in, so design changes can be checked quickly. The published website
- * sends this address to the start page.
+ * sends this address to the start page. "Sample lesson" runs a whole
+ * lesson with made-up content; nothing is recorded.
  */
 export default function DevPreview() {
   if (!__DEV__) return <Redirect href="/" />;
   return <Preview />;
 }
 
+/** The sample lesson, as the lesson screen runs it (see lessons/[lessonId].tsx). */
+function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void }) {
+  const [pages] = useState(() => buildLessonRun(SAMPLE_LESSON, mode));
+  const [taught] = useState(() => teachUnits(SAMPLE_LESSON));
+  return (
+    <PracticeSession
+      pages={pages}
+      lessonOf={() => undefined}
+      lang="en"
+      targetLang={SAMPLE_LESSON.targetLang}
+      teachFor={(itemId) => taught.get(itemId)}
+      resultTitle="Lesson complete!"
+      resultText="The new words are now in your reviews."
+      onFinished={() => {}}
+      resultFooter={<Button title="Back to the preview" tone="success" onPress={onClose} />}
+      onClose={onClose}
+    />
+  );
+}
+
 function Preview() {
+  const [sample, setSample] = useState<RunMode | null>(null);
   const [correct, setCorrect] = useState(true);
   const [sound, setSound] = useState(true);
   const { scale } = usePop();
   const theme = useTheme();
   const noop = () => {};
+
+  if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
 
   return (
     <SessionLayout
@@ -51,6 +78,8 @@ function Preview() {
           onContinue={() => setCorrect((c) => !c)}
         />
       }>
+      <Button title="Sample lesson" onPress={() => setSample('full')} />
+      <Button title="Sample: practise again" variant="secondary" onPress={() => setSample('practice')} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
