@@ -84,7 +84,10 @@ export default function HomeScreen() {
     <Screen>
       <View style={styles.header}>
         <View style={styles.grow}>
-          <ThemedText style={styles.greeting}>{t(greeting(new Date().getHours()))} 👋</ThemedText>
+          <View style={styles.iconRow}>
+            <ThemedText style={[styles.greeting, styles.shrink]}>{t(greeting(new Date().getHours()))}</ThemedText>
+            <AppIcon name="wave" size={32} />
+          </View>
           <ThemedText themeColor="textSecondary">
             {current ? t('home.nextReady') : t('home.whatLearn')}
           </ThemedText>
@@ -148,11 +151,12 @@ export default function HomeScreen() {
                   onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
                   style={({ pressed }) => [
                     styles.chip,
+                    styles.iconRow,
                     { backgroundColor: theme.flashcardsSoft },
                     pressed && styles.pressed,
                   ]}>
-                  <ThemedText type="small" numberOfLines={1}>
-                    {deck.priority ? '⭐ ' : ''}
+                  {deck.priority && <AppIcon name="star" size={16} />}
+                  <ThemedText type="small" numberOfLines={1} style={styles.shrink}>
                     {deck.name}
                   </ThemedText>
                 </Pressable>
@@ -178,6 +182,8 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   grow: { flex: 1 },
+  shrink: { flexShrink: 1 },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   pressed: { opacity: 0.8 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
 

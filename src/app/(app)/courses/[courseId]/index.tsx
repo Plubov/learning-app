@@ -287,11 +287,13 @@ export default function CourseScreen() {
           <ThemedText style={styles.toolTitle}>{t('course.settings')}</ThemedText>
           <Button
             title={deck.priority ? t('course.priorityOn') : t('course.priorityOff')}
+            icon={deck.priority ? 'star' : 'starOutline'}
             variant="secondary"
             onPress={() => changeDeck({ priority: !deck.priority })}
           />
           <Button
             title={deck.active ? t('course.activeOn') : t('course.activeOff')}
+            icon={deck.active ? 'check' : 'pause'}
             variant="secondary"
             onPress={() => changeDeck({ active: !deck.active })}
           />

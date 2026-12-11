@@ -25,6 +25,14 @@ const rrect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} ` +
   `H${x + r} Q${x} ${y + h} ${x} ${y + h - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`;
 
+/** A five-pointed star, shared by the star and its outline. */
+const STAR =
+  'M24 6.5 L28.8 18.9 L42.1 19.6 L31.8 28 L35.2 40.9 L24 33.7 L12.8 40.9 L16.2 28 L5.9 19.6 L19.2 18.9 Z';
+/** A raised open hand (fingers, palm and thumb as one shape), tilted to wave. */
+const HAND =
+  'M14 13 A3 3 0 0 1 20 13 V32 H14 Z M20.5 9 A3 3 0 0 1 26.5 9 V32 H20.5 Z M27 11 A3 3 0 0 1 33 11 V32 H27 Z M33.5 15.8 A2.8 2.8 0 0 1 39 15.8 V32 H33.5 Z M14 24 H39 V34 Q39 43 30 43 H23 Q14 43 14 34 Z M13.4 26.6 A4.4 9.5 -45 1 1 7.2 32.8 A4.4 9.5 -45 1 1 13.4 26.6 Z';
+const WAVE = 'rotate(-12 26 28)';
+
 /**
  * The shapes, set "C" of docs/design/icon-shapes.html (simple geometry, each
  * shape with a lit and a shaded half), with the flashcards of set "A".
@@ -100,6 +108,30 @@ const SHAPES: Record<AppIconName, Part[]> = {
     ['wline', 'M15.5 28 A9 9 0 0 0 32 29'],
     ['wline', 'M33 14.5 V20.5 H27'],
     ['wline', 'M15 33.5 V27.5 H21'],
+  ],
+  star: [
+    ['body', STAR],
+    ['shade', 'M24 6.5 L28.8 18.9 L42.1 19.6 L31.8 28 L35.2 40.9 L24 33.7 Z'],
+  ],
+  starOutline: [['line', STAR]],
+  check: [
+    ['body', circle(24, 24, 19)],
+    ['shade', 'M24 5 A19 19 0 0 1 24 43 Z'],
+    ['wline', 'M15 25 L21.5 31.5 L33.5 18'],
+  ],
+  pause: [
+    ['body', circle(24, 24, 19)],
+    ['wline', 'M19.5 17 V31'],
+    ['wline', 'M28.5 17 V31'],
+  ],
+  wave: [
+    ['body', HAND, WAVE],
+    ['shade', rrect(19.6, 18, 1.3, 13, 0.6), WAVE],
+    ['shade', rrect(26.1, 18, 1.3, 13, 0.6), WAVE],
+    ['shade', rrect(32.6, 20, 1.3, 11, 0.6), WAVE],
+    ['light', circle(22, 36, 2.6), WAVE],
+    ['line', 'M40 4.5 Q44.5 7.5 45 12.5'],
+    ['line', 'M37.5 9 Q40 10.5 40.5 13.5'],
   ],
 };
 

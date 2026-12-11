@@ -2,6 +2,7 @@ import { Link, router } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { CourseCarousel } from '@/components/course-carousel';
 import { Screen } from '@/components/screen';
@@ -109,7 +110,7 @@ export default function CoursesScreen() {
               accessibilityState={{ checked: deck.priority }}
               accessibilityLabel={t('deck.priority')}
               hitSlop={Spacing.two}>
-              <ThemedText style={styles.switchIcon}>{deck.priority ? '⭐' : '☆'}</ThemedText>
+              <AppIcon name={deck.priority ? 'star' : 'starOutline'} size={28} />
             </Pressable>
             <Pressable
               onPress={() => changeDeck(deck.id, { active: !deck.active })}
@@ -117,7 +118,7 @@ export default function CoursesScreen() {
               accessibilityState={{ checked: deck.active }}
               accessibilityLabel={t('deck.active')}
               hitSlop={Spacing.two}>
-              <ThemedText style={styles.switchIcon}>{deck.active ? '✅' : '⏸️'}</ThemedText>
+              <AppIcon name={deck.active ? 'check' : 'pause'} size={28} />
             </Pressable>
           </ThemedView>
         ))}
@@ -172,5 +173,4 @@ const styles = StyleSheet.create({
   },
   rowTitle: { fontSize: 16, lineHeight: 24, fontWeight: 700, flexShrink: 1 },
   paused: { opacity: 0.55 },
-  switchIcon: { fontSize: 22, lineHeight: 30 },
 });

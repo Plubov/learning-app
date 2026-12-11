@@ -142,6 +142,11 @@ export const ICON_COLORS = {
   stats: { fill: '#B7E3F5', vivid: '#3AA5D6', deep: '#1F6F94' },
   shop: { fill: '#F8C8E4', vivid: '#E05BB0', deep: '#A32D78' },
   review: { fill: '#D9CFF7', vivid: '#8C74E0', deep: '#5B47A8' },
+  star: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
+  starOutline: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
+  check: { fill: '#A3E8CD', vivid: '#2FBF86', deep: '#1E7A58' },
+  pause: { fill: '#D5DCE3', vivid: '#8A9BAD', deep: '#4E5D6C' },
+  wave: { fill: '#FCD9B6', vivid: '#F2A65A', deep: '#B8682A' },
 } as const;
 
 /** Mixes two "#rrggbb" colours: t = 0 gives a, t = 1 gives b. */

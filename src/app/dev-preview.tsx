@@ -62,7 +62,22 @@ function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void })
 }
 
 const ICONS: AppIconName[] = [
-  'ruby', 'streak', 'cards', 'lesson', 'daily', 'goal', 'challenge', 'focus', 'stats', 'shop', 'review',
+  'ruby',
+  'streak',
+  'cards',
+  'lesson',
+  'daily',
+  'goal',
+  'challenge',
+  'focus',
+  'stats',
+  'shop',
+  'review',
+  'star',
+  'starOutline',
+  'check',
+  'pause',
+  'wave',
 ];
 
 function Preview() {

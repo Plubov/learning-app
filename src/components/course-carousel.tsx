@@ -173,10 +173,14 @@ function Slide({ course }: { course: HomeCourse }) {
           onPress={() => router.push(start ? start.href : `/courses/${course.id}`)}
         />
       }>
-      <CardText kind="label" numberOfLines={1}>
-        {course.priority ? '⭐ ' : ''}
-        {course.title}
-      </CardText>
+      <View style={styles.labelRow}>
+        {course.priority && <AppIcon name="star" size={18} />}
+        <View style={styles.shrink}>
+          <CardText kind="label" numberOfLines={1}>
+            {course.title}
+          </CardText>
+        </View>
+      </View>
       {course.planned && (review || next) && <AppIcon name={review ? 'review' : 'lesson'} size={36} />}
       <CardText kind="headline" numberOfLines={3}>
         {headline}
@@ -197,6 +201,8 @@ function Slide({ course }: { course: HomeCourse }) {
 const styles = StyleSheet.create({
   slide: { minHeight: 260 },
   grow: { flexGrow: 1 },
+  shrink: { flexShrink: 1 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.two, marginTop: Spacing.three },
   dot: { width: 8, height: 8, borderRadius: 4 },

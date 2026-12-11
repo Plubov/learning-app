@@ -103,7 +103,7 @@ slide after scrolling, since the web ignores `snapToInterval`.
 The app's own things have drawn icons instead of emoji
 (`src/components/app-icon.tsx`, `<AppIcon name="ruby" size={24} />`):
 ruby, streak, cards, lesson, daily, goal, challenge, focus, stats, shop,
-review. They use the "soft gradient" style chosen in
+review, star (and starOutline), check, pause, wave. They use the "soft gradient" style chosen in
 `docs/design/icon-shapes.html` (set C, with the flashcards of set A):
 simple shapes with a gentle light-to-deeper gradient, a shaded half or
 deeper details, and a faint shadow below (a shifted copy, stronger in dark
@@ -111,6 +111,7 @@ mode). Their colours are `ICON_COLORS` in `theme.ts`, the same in both
 modes. `IconTile` takes `icon` for one of them, or `label` for a letter,
 a sign or an emoji where no icon fits. The tab bar keeps its thin outline
 icons; feedback marks (✓, ✕), the speaker and other emoji stay as they are.
+`Button` takes `icon` to show one in front of its title.
 
 ## 7-day trends
 
