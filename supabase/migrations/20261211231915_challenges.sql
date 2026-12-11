@@ -4,7 +4,9 @@
 -- challenge is a target over a period (today, or this week from Monday),
 -- such as "review 20 flashcards today" or "reach the daily goal on 5 days
 -- this week". Its progress is derived from what is already recorded
--- (daily_activity and focus_time), never sent by the app. Once the target
+-- (daily_activity and focus_time), never sent by the app. (Those rows are
+-- still writable by their owner, because count_activity runs as the
+-- caller; locking them down is a separate change, needed before the shop.) Once the target
 -- is reached the learner claims the reward; the claim is stored in
 -- challenge_claims, at most once per challenge and period.
 --
@@ -130,7 +132,8 @@ alter table public.challenge_claims enable row level security;
 -------------------------------------------------------------------------------
 -- challenge_claimable: whether a claim is allowed: a known challenge, its
 -- current period, the right reward and the target reached. Used by the
--- insert policy below, so even a hand-made request cannot add rubies.
+-- insert policy below, so a hand-made request cannot claim a reward that
+-- the recorded activity does not cover.
 -------------------------------------------------------------------------------
 create function public.challenge_claimable(p_challenge text, p_period_start date, p_rubies int)
 returns boolean

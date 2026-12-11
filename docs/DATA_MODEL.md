@@ -332,7 +332,9 @@ derived from `daily_activity` and `focus_time`, never sent by the app.
 Unique per (user_id, challenge, period_start), so each reward is collected
 once per period. Read and insert only; the insert policy accepts a row only
 when `challenge_claimable` says it is the current period, the right reward
-and the target is reached, so the app cannot add rubies on its own.
+and the target is reached by the recorded activity. (`daily_activity` is
+still writable by its owner, since `count_activity` runs as the caller;
+locking it down is a separate change, needed before the shop.)
 
 Functions:
 - `challenge_defs()`: the one place that lists the challenges (key, period
