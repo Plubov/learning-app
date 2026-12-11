@@ -2,6 +2,7 @@ import type { Exercise } from '../exercises';
 import {
   buildFlow,
   drillsFromExamples,
+  exampleSpeech,
   explanationSteps,
   speechForPage,
   type FlowItem,
@@ -253,5 +254,40 @@ describe('speechForPage', () => {
     expect(speechForPage(page, 'en', null)).toEqual([
       { text: 'Inertia: Resistance to change.', lang: 'en' },
     ]);
+  });
+});
+
+describe('introduction pages', () => {
+  const example = { text: '물 주세요.', note: 'Water, please.' };
+  const word: FlowPage = {
+    kind: 'teach',
+    unit: { itemId: 'w', term: '물', meaning: 'water', style: 'word', title: '', parts: [], example },
+  };
+  const idea: FlowPage = {
+    kind: 'teach',
+    unit: {
+      itemId: 'i',
+      term: '-요',
+      meaning: 'polite ending',
+      style: 'idea',
+      title: 'Polite endings',
+      parts: [{ text: 'Add 요 to be polite.', target: false }],
+      example,
+    },
+  };
+
+  test('read without their example: the learner taps it to hear it', () => {
+    expect(speechForPage(word, 'en', 'ko')).toEqual([{ text: '물', lang: 'ko' }]);
+    const spoken = speechForPage(idea, 'en', 'ko').map((segment) => segment.text).join(' ');
+    expect(spoken).toContain('Polite endings');
+    expect(spoken).not.toContain('주세요');
+  });
+
+  test('a tapped example is read in the voice of the language being learned', () => {
+    expect(exampleSpeech(example, 'en', 'ko')).toEqual([{ text: '물 주세요.', lang: 'ko' }]);
+  });
+
+  test('outside language courses the example is read with what it shows', () => {
+    expect(exampleSpeech({ text: 'F = 2 kg · 3 m/s²', note: 'six newtons' }, 'en', null)).toHaveLength(1);
   });
 });

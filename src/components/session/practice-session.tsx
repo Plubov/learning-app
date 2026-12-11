@@ -24,7 +24,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
 import { filledGap, praise, typedRight, type Exercise, type MatchPair } from '@/lib/exercises';
 import { useT } from '@/lib/i18n';
-import { speechForPage, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
+import { exampleSpeech, speechForPage, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
 import { playSound } from '@/lib/sounds';
 import { speakSegments, stopSpeaking } from '@/lib/speech';
 import { targetSpeech } from '@/lib/speech-text';
@@ -161,7 +161,20 @@ export function PracticeSession({
   }
 
   /** What a lesson page says (cards, items, recap), each stretch in its language's voice. */
-  function speakPage() {
+  /** The example of an introduction page, when the learner taps it. */
+  function speakExample(unit: TeachUnit) {
+    if (!unit.example) return;
+    stopSpeaking();
+    speakSegments(
+      exampleSpeech(unit.example, lang, targetLang).map((segment) => ({
+        ...segment,
+        slow: segment.lang === targetLang,
+        calm,
+      })),
+    );
+  }
+
+    function speakPage() {
     speakSegments(
       speechForPage(page, lang, targetLang).map((segment) => ({
         ...segment,
@@ -542,7 +555,15 @@ export function PracticeSession({
         <Appear key={pageKey} style={styles.page}>
           {page.kind === 'phase' && <PhaseCard phase={page.phase} />}
           {page.kind === 'teach' && (
-            <TeachCard unit={page.unit} onListen={hasSound ? speakPage : undefined} />
+            <TeachCard
+              unit={page.unit}
+              onListen={hasSound ? speakPage : undefined}
+              onExample={
+                page.unit.example && exampleSpeech(page.unit.example, lang, targetLang).length > 0
+                  ? () => speakExample(page.unit)
+                  : undefined
+              }
+            />
           )}
 
           {page.kind === 'words' && (

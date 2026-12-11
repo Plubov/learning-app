@@ -493,7 +493,7 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
         },
       ],
       schema: lessonContentSchema(subject),
-      // Units, exercises, test and conversation: a long answer.
+      // Units and all exercises: a long answer.
       maxTokens: 16_000,
     },
     (value) => validateLessonContent(value, subject, existingTerms),
@@ -507,25 +507,15 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
   });
   if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
 
-  // The conversation's turns point at items, which have ids now.
-  if (content.conversation) {
-    const ids = must(
-      await ctx.supabase.from('items').select('id, term').eq('lesson_id', lesson.id),
-      'items',
-    ) as { id: string; term: string }[];
-    const idOf = new Map(ids.map((row) => [row.term, row.id]));
-    const conversation: StoredConversation = {
-      ...content.conversation,
-      turns: content.conversation.turns.flatMap(({ item, ...turn }) => {
-        const id = idOf.get(content.items[item].term);
-        return id ? [{ ...turn, item_id: id }] : [];
-      }),
-    };
-    const stored = await ctx.supabase
-      .from('lessons')
-      .update({ conversation, conversation_at: new Date().toISOString() })
-      .eq('id', lesson.id);
-    if (stored.error) throw new AiError(`Database error (conversation): ${stored.error.message}`, 500);
+  // Language courses: the conversation for the repetition, written by a call
+  // of its own (in one schema with the lesson it is too large for the AI
+  // service). The lesson works without it, so a failure here is only logged.
+  if (subject === 'language' && targetLang !== '') {
+    try {
+      await prepareConversation(ctx, body);
+    } catch (error) {
+      console.error(`conversation for a new lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
   }
 }
 

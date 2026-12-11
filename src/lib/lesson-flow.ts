@@ -267,22 +267,20 @@ export function speechForPage(
       }
     };
     if (page.kind === 'teach') {
-      const { style, term, title, parts, example } = page.unit;
+      const { style, term, title, parts } = page.unit;
+      // The example is not read: the learner taps it to hear it (exampleSpeech).
       if (style === 'word') {
-        // The word, then the example; their translations are on screen.
+        // The word; its translation is on screen.
         const word = targetSpeech(term, targetLang);
         if (word !== '') segments.push({ text: word, lang: targetLang });
-        if (example) add(example.text, targetLang);
         return segments;
       }
       if (targetLang === 'ko') {
         if (title) explain(sentence(title));
         explain(parts.map((part) => part.text).join(''));
-        if (example) explain(example.text);
       } else {
         if (title) add(sentence(title), lang);
         for (const part of parts) add(part.text, part.target ? targetLang : lang);
-        if (example) add(example.text, targetLang);
       }
     } else if (page.kind === 'step') {
       const { title, parts, example } = page.step;
@@ -307,11 +305,10 @@ export function speechForPage(
     return segments;
   }
   if (page.kind === 'teach') {
-    const { style, term, meaning, title, parts, example } = page.unit;
+    const { style, term, meaning, title, parts } = page.unit;
     if (style === 'word') add(`${term}: ${meaning}`, lang);
     else if (title) add(sentence(title), lang);
     for (const part of parts) add(part.text, lang);
-    if (example) add(example.note === '' ? example.text : `${sentence(example.text)} ${example.note}`, lang);
   } else if (page.kind === 'step') {
     const { title, parts, example } = page.step;
     if (title) add(sentence(title), lang);
@@ -324,4 +321,18 @@ export function speechForPage(
     for (const point of page.keyPoints) add(point, lang);
   }
   return segments;
+}
+
+/**
+ * What is read when the learner taps the example of an introduction page:
+ * the sentence in the voice of the language being learned (in other
+ * subjects, the example and what it shows). Read the same way as an
+ * example on an older lesson's step.
+ */
+export function exampleSpeech(
+  example: NonNullable<TeachUnit['example']>,
+  lang: string | null,
+  targetLang: string | null,
+): SpeechSegment[] {
+  return speechForPage({ kind: 'step', step: { title: '', parts: [], example } }, lang, targetLang);
 }

@@ -160,8 +160,6 @@ export type LessonContent = {
   review: Question[];
   /** The final test. */
   test: Question[];
-  /** Language courses: a conversation used in the repetition; null otherwise. */
-  conversation: Conversation | null;
 };
 
 /** A unit as stored on the lesson: it names its item by the term (items get ids only when saved). */
@@ -395,9 +393,23 @@ const CONVERSATION_OBJECT = object({
   },
 });
 
-/** The lesson as the model writes it; the kinds of exercise depend on the subject. */
+/** Where an exercise of a lesson belongs (see LessonContent). */
+export type ExercisePart = 'unit' | 'review' | 'test';
+export const EXERCISE_PARTS: readonly ExercisePart[] = ['unit', 'review', 'test'];
+
+/**
+ * The lesson as the model writes it; the kinds of exercise depend on the
+ * subject. All exercises are one flat list, each marked with its part: the
+ * service compiles the schema into a grammar with a size limit, and a
+ * question object nested in units, review and test three times exceeds it.
+ * validateLessonContent sorts them into place. For the same reason the
+ * conversation is written by a call of its own (CONVERSATION_SCHEMA).
+ */
 export function lessonContentSchema(subject: Subject) {
-  const question = questionSchema(ACTIVE_KINDS[subject]);
+  const exercise = object({
+    part: { type: 'string', enum: EXERCISE_PARTS },
+    ...questionSchema(ACTIVE_KINDS[subject]).properties,
+  });
   return object({
     lang: text,
     items: {
@@ -417,13 +429,9 @@ export function lessonContentSchema(subject: Subject) {
         title: text,
         parts: { type: 'array', items: object({ text, target: { type: 'boolean' } }) },
         example: object({ text, note: text }),
-        exercises: { type: 'array', items: question },
       }),
     },
-    review: { type: 'array', items: question },
-    test: { type: 'array', items: question },
-    // Outside languages the model leaves it empty (scenario '', no turns).
-    conversation: CONVERSATION_OBJECT,
+    exercises: { type: 'array', items: exercise },
   });
 }
 
@@ -613,11 +621,20 @@ export function validateLessonContent(
     });
     const lang = str(content.lang, 'lang', 8).toLowerCase();
     if (!/^[a-z]{2,3}$/.test(lang)) throw new Invalid('lang is not a language code');
+    // One flat list, each exercise marked with its part (see lessonContentSchema).
     const kinds = ACTIVE_KINDS[subject];
-    const questions = (entries: unknown, where: string, min: number, max: number) =>
-      list(entries, where, min, max).map((entry, i) =>
-        validateQuestion(entry, `${where}[${i}]`, items.length, subject, kinds),
-      );
+    const most = items.length * LIMITS.unitExercises + LIMITS.reviewExercises + LIMITS.testExercises;
+    const byPart: Record<ExercisePart, Question[]> = { unit: [], review: [], test: [] };
+    list(content.exercises, 'exercises', 1, most).forEach((entry, i) => {
+      const where = `exercises[${i}]`;
+      const part = oneOf(record(entry, where).part, `${where}.part`, EXERCISE_PARTS);
+      byPart[part].push(validateQuestion(entry, where, items.length, subject, kinds));
+    });
+    const count = (part: ExercisePart, min: number, max: number) => {
+      const n = byPart[part].length;
+      if (n < min || n > max) throw new Invalid(`exercises: ${min} to ${max} with part "${part}" are needed, not ${n}`);
+      return byPart[part];
+    };
 
     const taught = new Set<number>();
     const units = list(content.units, 'units', items.length, items.length).map((entry, i) => {
@@ -628,9 +645,12 @@ export function validateLessonContent(
       taught.add(item);
       const style = oneOf(unit.style, `${where}.style`, UNIT_STYLES);
       const example = record(unit.example, `${where}.example`);
-      const exercises = questions(unit.exercises, `${where}.exercises`, 1, LIMITS.unitExercises);
-      if (exercises.some((exercise) => exercise.item !== item)) {
-        throw new Invalid(`${where}.exercises must practise the unit's own item (${item})`);
+      // The unit's exercises: those with part "unit" about its item, in the order written.
+      const exercises = byPart.unit.filter((exercise) => exercise.item === item);
+      if (exercises.length < 1 || exercises.length > LIMITS.unitExercises) {
+        throw new Invalid(
+          `item ${item} needs 1 to ${LIMITS.unitExercises} exercises with part "unit", not ${exercises.length}`,
+        );
       }
       return {
         item,
@@ -646,17 +666,12 @@ export function validateLessonContent(
       };
     });
 
-    let conversation: Conversation | null = null;
-    if (subject === 'language') {
-      conversation = conversationValue(content.conversation, items.length);
-    }
     return {
       lang,
       items,
       units,
-      review: questions(content.review, 'review', 3, LIMITS.reviewExercises),
-      test: questions(content.test, 'test', 3, LIMITS.testExercises),
-      conversation,
+      review: count('review', 3, LIMITS.reviewExercises),
+      test: count('test', 3, LIMITS.testExercises),
     };
   });
 }

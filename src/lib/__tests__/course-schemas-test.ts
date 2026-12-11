@@ -3,10 +3,31 @@ import {
   validateCoursePlan,
   validateHomeworkCheck,
   validateMaterialReading,
+  lessonContentSchema,
   validateLessonContent,
   validatePractice,
   validateTutorReply,
 } from '../../../supabase/functions/_shared/course-schemas';
+
+/**
+ * A lesson written in the nested form (exercises inside units, review, test)
+ * as the AI writes it: one flat list of exercises, each with its part.
+ */
+function asWritten({ units, review, test, ...rest }: Record<string, unknown>): Record<string, unknown> {
+  type Nested = { exercises?: unknown[] } & Record<string, unknown>;
+  const mark = (part: string, list: unknown) =>
+    ((list as Record<string, unknown>[] | undefined) ?? []).map((exercise) => ({ part, ...exercise }));
+  return {
+    ...rest,
+    units: (units as Nested[]).map(({ exercises: _exercises, ...unit }) => unit),
+    exercises: [
+      ...(units as Nested[]).flatMap((unit) => mark('unit', unit.exercises)),
+      ...mark('review', review),
+      ...mark('test', test),
+    ],
+  };
+}
+
 
 function plan(overrides: Record<string, unknown> = {}) {
   return {
@@ -118,13 +139,6 @@ describe('validateLessonContent', () => {
     translation: '',
     explanation: '',
   });
-  const turn = {
-    item: 0,
-    partner: '안녕하세요!',
-    partner_translation: 'Hello!',
-    answers: ['안녕하세요'],
-    hint: 'Greet back politely.',
-  };
   const content = {
     lang: 'EN',
     items: [
@@ -155,18 +169,16 @@ describe('validateLessonContent', () => {
     ],
     review: [gap(0), translate(1), gap(1)],
     test: [translate(0), gap(1), translate(1)],
-    conversation: { scenario: 'You meet your teacher.', partner: 'Teacher', turns: [turn, turn, turn] },
   };
 
   it('accepts a good lesson', () => {
-    const result = validateLessonContent(content, 'language');
+    const result = validateLessonContent(asWritten(content), 'language');
     expect(result.ok && result.value.items).toHaveLength(2);
     expect(result.ok && result.value.units.map((unit) => unit.style)).toEqual(['word', 'idea']);
-    expect(result.ok && result.value.conversation?.turns).toHaveLength(3);
   });
 
   it('keeps the spaces inside parts and cleans the rest', () => {
-    const result = validateLessonContent(content, 'language');
+    const result = validateLessonContent(asWritten(content), 'language');
     expect(result.ok && result.value.lang).toBe('en');
     expect(result.ok && result.value.units[1].title).toBe('Polite endings');
     expect(result.ok && result.value.units[1].parts[2]).toEqual({ text: ' to be polite.', target: false });
@@ -174,17 +186,17 @@ describe('validateLessonContent', () => {
   });
 
   it('gives a word no headline: the word is its own', () => {
-    const result = validateLessonContent(content, 'language');
+    const result = validateLessonContent(asWritten(content), 'language');
     expect(result.ok && result.value.units[0].title).toBe('');
   });
 
   it('writes the gap the same way every time and keeps other right answers', () => {
-    const result = validateLessonContent(content, 'language');
+    const result = validateLessonContent(asWritten(content), 'language');
     expect(result.ok && result.value.units[0].exercises[0].prompt).toBe('선생님, ___!');
     expect(result.ok && result.value.units[1].exercises[0].alternatives).toEqual(['안녕하세요, 선생님!']);
   });
 
-  it('has no conversation and no target text outside language courses', () => {
+  it('marks no text as the language being learned outside language courses', () => {
     const typed = (item: number) => ({ item, kind: 'typed', prompt: 'Which law?', options: [], answer: 'Inertia', explanation: '' });
     const science = {
       ...content,
@@ -198,10 +210,8 @@ describe('validateLessonContent', () => {
       ],
       review: [typed(0), typed(1), typed(0)],
       test: [typed(1), typed(0), typed(1)],
-      conversation: { scenario: '', partner: '', turns: [] },
     };
-    const result = validateLessonContent(science, 'science');
-    expect(result.ok && result.value.conversation).toBeNull();
+    const result = validateLessonContent(asWritten(science), 'science');
     expect(result.ok && result.value.units[1].parts.some((part) => part.target)).toBe(false);
   });
 
@@ -220,27 +230,42 @@ describe('validateLessonContent', () => {
     ['a gap without its gap', { review: [...content.review, { ...gap(0), prompt: '선생님, 안녕하세요!' }] }],
     ['too short a review', { review: [gap(0)] }],
     ['too short a test', { test: [gap(0), gap(1)] }],
-    ['a language course without a conversation', { conversation: { scenario: '', partner: '', turns: [] } }],
     ['a language name instead of a code', { lang: 'English' }],
   ])('rejects %s', (_name, overrides) => {
-    expect(validateLessonContent({ ...content, ...overrides }, 'language').ok).toBe(false);
+    expect(validateLessonContent(asWritten({ ...content, ...overrides }), 'language').ok).toBe(false);
+  });
+
+  it('rejects an exercise without its part', () => {
+    const written = asWritten(content) as { exercises: Record<string, unknown>[] };
+    const [first, ...rest] = written.exercises;
+    const { part: _part, ...unmarked } = first;
+    expect(validateLessonContent({ ...written, exercises: [unmarked, ...rest] }, 'language').ok).toBe(false);
+  });
+
+  it('keeps the schema small: the exercise object appears once', () => {
+    // The AI service compiles the schema into a grammar with a size limit; nesting
+    // the exercise object in units, review and test exceeded it (2026-12-11).
+    for (const subject of ['language', 'science', 'general'] as const) {
+      const schema = JSON.stringify(lessonContentSchema(subject));
+      expect(schema.match(/"explanation":/g)).toHaveLength(1);
+    }
   });
 
   it('rejects item kinds that do not fit the subject', () => {
-    expect(validateLessonContent(content, 'science').ok).toBe(false);
+    expect(validateLessonContent(asWritten(content), 'science').ok).toBe(false);
   });
 
   it('rejects a term the deck already has, whatever its encoding or case', () => {
-    expect(validateLessonContent(content, 'language', ['안녕하세요'.normalize('NFD')]).ok).toBe(false);
+    expect(validateLessonContent(asWritten(content), 'language', ['안녕하세요'.normalize('NFD')]).ok).toBe(false);
   });
 
   it('rejects the same term twice in one lesson', () => {
     const twice = { ...content, items: [content.items[0], content.items[0]] };
-    expect(validateLessonContent(twice, 'language').ok).toBe(false);
+    expect(validateLessonContent(asWritten(twice), 'language').ok).toBe(false);
   });
 
   it('rejects a lesson without items', () => {
-    expect(validateLessonContent({ ...content, items: [], units: [] }, 'language').ok).toBe(false);
+    expect(validateLessonContent(asWritten({ ...content, items: [], units: [] }), 'language').ok).toBe(false);
   });
 });
 

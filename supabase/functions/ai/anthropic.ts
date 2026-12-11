@@ -156,6 +156,9 @@ function toAiError(error: unknown): AiError {
     return new AiError('The configured AI model does not exist.', 503);
   }
   if (error instanceof Anthropic.BadRequestError) {
+    // The service's reason (about the request's form, e.g. its schema), so
+    // a rejection can be traced in the function logs. No request content.
+    console.error(`AI request rejected (400): ${error.message}`);
     // With files this is nearly always the file itself: too large, too many
     // pages, damaged or password-protected.
     return new AiError('The AI service could not accept this request. If it has a file, try a smaller or clearer one.', 400);
