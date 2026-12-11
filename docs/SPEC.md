@@ -239,8 +239,13 @@ The app has four tabs at the bottom, from left to right; it opens on Home:
 Every tab has the same header: a settings button (gear) at the top left
 that opens the settings, the
 tab's title, and below them today's goal as a slim bar (points and reviews;
-the bar fills with whichever is further along; tapping it opens Stats). The
-header stays in place while the tab scrolls.
+the bar fills with whichever is further along). Tapping the bar unfolds the
+points of the last 7 days as a line, with the daily goal as a dashed line,
+the streak and a link to Stats. The header stays in place while the tab
+scrolls.
+
+The floating tab bar stays on every screen opened from a tab; it is hidden
+only during lessons, reviews and the focus timer.
 
 Flashcards are colour coded violet wherever they are offered.
 
@@ -436,7 +441,13 @@ the time the learner works on their courses and on plain projects.
 - Projects. Every course is also a project for the timer. A plain project is
   only a name ("Work", "Thesis"), created in the Focus tab; it has no plan,
   lessons or cards and does not appear in the Courses tab.
-  A plain project can be renamed and deleted (with its time).
+  A plain project can be renamed and deleted (with its time). Every course
+  and project is a coloured card with ▶ to start the timer; holding the
+  card (right click on a computer) opens its settings, where a plain
+  project can be deleted. Learning courses are removed in the Courses tab.
+- Last 7 days. A banner at the top shows the focus time of the last 7 days
+  (a rolling week, unlike the Monday-to-Sunday goals) and today's; tapping
+  it unfolds the trend as a line chart.
 - Goals. Each course or project can have a weekly goal (30-minute steps).
   Today's goal follows from it: what was still open of the week at the start
   of today, divided by the days left (today included). Weeks start on

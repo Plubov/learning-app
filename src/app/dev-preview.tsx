@@ -12,13 +12,18 @@ import { OptionCard } from '@/components/session/option-card';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
+import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { TrendChart } from '@/components/trend-chart';
+import { UnfoldCard } from '@/components/unfold-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
 import { SAMPLE_LESSON } from '@/lib/sample-lesson';
+import { toIsoDate } from '@/lib/streak';
+import { lastDays } from '@/lib/trend';
 
 /**
  * Design preview, only in development (`npx expo start`, then open
@@ -128,6 +133,37 @@ function Preview() {
       <Button title="Primary" onPress={noop} />
       <Button title="Secondary" variant="secondary" onPress={noop} />
       <Button title="Flashcards" tone="flashcards" onPress={noop} />
+      <ThemedText type="smallBold">Course and project cards (Courses and Focus tabs)</ThemedText>
+      {SAMPLE_CARDS.map((card) => (
+        <ColorCard
+          key={card.id}
+          id={card.id}
+          onPress={noop}
+          onLongPress={noop}
+          action={<PlayButton label="Start" onPress={noop} />}>
+          <CardText numberOfLines={2}>{card.title}</CardText>
+          <View style={styles.tiles}>
+            <CardChip label={card.chip} />
+          </View>
+          <CardProgress value={card.progress} />
+          <CardText kind="soft">{card.status}</CardText>
+        </ColorCard>
+      ))}
+      <ThemedText type="smallBold">7-day trend (tap to unfold)</ThemedText>
+      <ThemedView type="backgroundElement" style={styles.hero}>
+        <UnfoldCard
+          hint="Shows the last 7 days"
+          header={
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                ⏱️ Focus time, last 7 days
+              </ThemedText>
+              <ThemedText style={styles.heroTitle}>4 h 05 min</ThemedText>
+            </>
+          }>
+          <TrendChart values={[30, 55, 0, 80, 45, 20, 15]} days={WEEK} goal={50} format={(n) => `${n} min`} />
+        </UnfoldCard>
+      </ThemedView>
       <ResultSummary
         perfect
         title="Lesson done!"
@@ -143,6 +179,28 @@ function Preview() {
     </SessionLayout>
   );
 }
+
+const WEEK = lastDays(toIsoDate(new Date()));
+
+/** Ids picked so the four cards get different colours and doodles. */
+const SAMPLE_CARDS = [
+  {
+    id: 'a1',
+    title: 'Korean for everyday life',
+    chip: '3 / 12 lessons',
+    progress: 0.25,
+    status: 'Next: Lesson 4 · Ordering food',
+  },
+  {
+    id: 'b2',
+    title: 'Physics: motion and forces',
+    chip: '1 / 8 lessons',
+    progress: 0.12,
+    status: 'Next: Lesson 2 · Newton',
+  },
+  { id: 'c3', title: 'Thesis', chip: '💼 Project', progress: 0.6, status: 'Today 30 min of 50 min' },
+  { id: 'd5', title: 'Reading', chip: '💼 Project', progress: 1, status: 'This week 3 h' },
+];
 
 const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

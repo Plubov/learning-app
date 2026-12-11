@@ -69,6 +69,25 @@ A tone sets the page, card, selected, border and patch colours; text and
 the green buttons stay the same. Both rows are shown in Settings; the row
 for the mode not in use is dimmed but can still be chosen.
 
+## Course and project cards
+
+Courses (Courses tab) and courses and projects (Focus tab) are bright
+cards (`src/components/color-card.tsx`): one of six pastels
+(`CARD_COLORS` in `theme.ts`, chosen from the id with `cardColorOf`, so a
+card keeps its colour), a line doodle in the colour's deeper shade at the
+top right, dark ink text (`CardInk`, at least 4.5:1 on every pastel,
+checked by a test), white chips, an ink progress line and a round dark ▶
+at the bottom right. The pastels are the same in dark mode, where they
+stand out against the dark page.
+
+## 7-day trends
+
+`TrendChart` (`src/components/trend-chart.tsx`) draws the last 7 days as a
+soft curved line in `tint` with a fading fill, a dot per day (today's
+larger, with its value), weekday names and an optional dashed goal line.
+`UnfoldCard` shows it below a banner when tapped. Used by the goal bar
+(points) and the Focus tab (focus time).
+
 ## Tab bar
 
 A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`):

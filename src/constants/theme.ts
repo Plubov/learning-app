@@ -107,6 +107,40 @@ export const DARK_TONE_NAMES = Object.keys(DARK_TONES) as DarkTone[];
 export const DEFAULT_DARK_TONE: DarkTone = 'forest';
 
 /**
+ * Colours of the course and project cards (Courses and Focus tabs): bright
+ * pastels with dark ink, the same in light and dark mode (they stand out on
+ * the dark backgrounds too). `deep` draws the doodle on the card. Which
+ * colour a card gets follows from its id (cardColorOf), so it stays the same.
+ */
+export const CARD_COLORS = {
+  pink: { fill: '#F8C8E4', deep: '#E77FBF' },
+  mint: { fill: '#A3E8CD', deep: '#3FBF8E' },
+  sky: { fill: '#B7E3F5', deep: '#4FAFD9' },
+  lilac: { fill: '#D9CFF7', deep: '#8F7BDB' },
+  peach: { fill: '#FBD5B8', deep: '#EE9158' },
+  lemon: { fill: '#F3E6A4', deep: '#D2B12C' },
+} as const;
+
+export type CardColor = keyof typeof CARD_COLORS;
+export const CARD_COLOR_NAMES = Object.keys(CARD_COLORS) as CardColor[];
+
+/** Text, chips and the round play button on a coloured card. */
+export const CardInk = {
+  text: '#17171A',
+  soft: '#3E3E46',
+  chip: 'rgba(255, 255, 255, 0.55)',
+  button: '#17171A',
+  onButton: '#FFFFFF',
+} as const;
+
+/** A card colour for an id: always the same one for the same id. */
+export function cardColorOf(id: string): CardColor {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return CARD_COLOR_NAMES[hash % CARD_COLOR_NAMES.length];
+}
+
+/**
  * Values tried out in the design panel (development only), laid over the
  * theme: corner radii, shadow strength and colours.
  */

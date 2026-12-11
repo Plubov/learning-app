@@ -1,4 +1,8 @@
 import {
+  CARD_COLORS,
+  CARD_COLOR_NAMES,
+  cardColorOf,
+  CardInk,
   Colors,
   designTokens,
   overridesSnippet,
@@ -80,5 +84,31 @@ describe('dark tones', () => {
 
   it('light mode starts with Vanilla', () => {
     expect(DEFAULT_PASTEL).toBe('butter');
+  });
+});
+
+/** WCAG contrast ratio of two "#RRGGBB" colours. */
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe('card colours', () => {
+  it.each(CARD_COLOR_NAMES)('%s keeps text and secondary text readable', (name) => {
+    expect(contrast(CARD_COLORS[name].fill, CardInk.text)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(CARD_COLORS[name].fill, CardInk.soft)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('gives the same id the same colour, and spreads ids over the colours', () => {
+    expect(cardColorOf('abc')).toBe(cardColorOf('abc'));
+    const ids = Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+    expect(new Set(ids.map(cardColorOf)).size).toBe(CARD_COLOR_NAMES.length);
   });
 });

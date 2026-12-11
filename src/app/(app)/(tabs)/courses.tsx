@@ -3,7 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { ProgressBar } from '@/components/progress-bar';
+import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -156,7 +156,12 @@ function Section({
   );
 }
 
-/** A course: its progress, and its own way into the next lesson. */
+/**
+ * A course as a bright card (colour and doodle follow from its id): the
+ * title, chips with its progress, what comes next, and a round ▶ that
+ * starts it (the review stop, if one is due, else the next lesson). The
+ * card itself opens the course.
+ */
 function CourseCard({ course }: { course: HomeCourse }) {
   const { t } = useT();
   const next = course.next;
@@ -166,42 +171,32 @@ function CourseCard({ course }: { course: HomeCourse }) {
     if (review) status = `🔁 ${t('stop.title')}: ${t('stop.lessons', { n: review.afterPosition })}`;
     else status = next ? t('home.next', { n: next.position, title: next.title }) : t('home.allDone');
   }
+  const play =
+    !course.planned
+      ? null
+      : review
+        ? { label: t('stop.start'), href: `/courses/${course.id}/review/${review.afterId}` as const }
+        : next
+          ? { label: t(stepLabel(next.step)), href: `/courses/${course.id}/lessons/${next.id}` as const }
+          : null;
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <Link href={`/courses/${course.id}`} asChild>
-        <Pressable accessibilityRole="button" style={styles.courseHead}>
-          <View style={styles.spread}>
-            <ThemedText style={[styles.rowTitle, styles.grow]} numberOfLines={2}>
-              {course.priority ? '⭐ ' : ''}
-              {course.title}
-            </ThemedText>
-            {course.planned && (
-              <ThemedText type="small" themeColor="textSecondary">
-                {course.done} / {course.total} ›
-              </ThemedText>
-            )}
-          </View>
-          {course.planned && <ProgressBar value={course.done / Math.max(1, course.total)} />}
-          <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-            {status}
-          </ThemedText>
-        </Pressable>
-      </Link>
-      {course.planned && review && (
-        <Button
-          title={`${t('stop.start')} ›`}
-          variant="secondary"
-          onPress={() => router.push(`/courses/${course.id}/review/${review.afterId}`)}
-        />
+    <ColorCard
+      id={course.id}
+      onPress={() => router.push(`/courses/${course.id}`)}
+      accessibilityLabel={course.title}
+      action={play && <PlayButton label={play.label} onPress={() => router.push(play.href)} />}>
+      <CardText numberOfLines={2}>{course.title}</CardText>
+      {course.planned && (
+        <View style={styles.chips}>
+          <CardChip label={t('course.lessonsDone', { done: course.done, total: course.total })} />
+          {course.priority && <CardChip label={`⭐ ${t('deck.priority')}`} />}
+        </View>
       )}
-      {course.planned && !review && next && (
-        <Button
-          title={`${t(stepLabel(next.step))} ›`}
-          variant="secondary"
-          onPress={() => router.push(`/courses/${course.id}/lessons/${next.id}`)}
-        />
-      )}
-    </ThemedView>
+      {course.planned && <CardProgress value={course.done / Math.max(1, course.total)} />}
+      <CardText kind="soft" numberOfLines={2}>
+        {status}
+      </CardText>
+    </ColorCard>
   );
 }
 
@@ -210,7 +205,7 @@ const styles = StyleSheet.create({
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   cardTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
-  courseHead: { gap: Spacing.two },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   section: { gap: Spacing.two },
   sectionTitle: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
   row: {
