@@ -7,8 +7,8 @@ import { useAppearance } from '@/lib/appearance';
  * colours being tried out in the design panel (development only).
  */
 export function useTheme() {
-  const { scheme, pastel, overrides } = useAppearance();
-  return themeColors(scheme, pastel, overrides);
+  const { scheme, pastel, darkTone, overrides } = useAppearance();
+  return themeColors(scheme, pastel, overrides, darkTone);
 }
 
 /**

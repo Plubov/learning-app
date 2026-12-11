@@ -32,7 +32,7 @@ change in that file changes every screen.
 | Font | Poppins Medium / SemiBold | Poppins 400 / 500 / 600 / 700 | `@expo-google-fonts/poppins`; Korean letters fall back to the system font |
 | Field, chip radius | 11 / 10 | `Radius.control` 12 | |
 | Card radius | 15 | `Radius.card` 16 | answer cards, rows, stat boxes |
-| Large card radius | 24 | `Radius.sheet` 24 | header card, feedback panel, tab bar corners |
+| Large card radius | 24 | `Radius.sheet` 24 | header card, feedback panel |
 | Buttons | radius 14, 52 high, glow | `Radius.button` 14, `glow()` | 0 gives square buttons |
 | Card shadow | `0 4 32 #0000000a` | `CardShadow` `0 4 24` at 7 % | a bit stronger, so white cards stay visible on the light page; every `backgroundElement` view gets it |
 | Icon tiles | 34 px, radius 9, soft colour | `IconTile` | |
@@ -61,6 +61,23 @@ stronger colour for the soft patches; buttons and links stay sage green in
 all of them, and green text stays above 4.5:1 contrast on each. The choice
 is stored on the device only (`src/lib/appearance.tsx`), so phone and
 computer can differ. `useTheme()` returns the colours for the current choice.
+
+The default is "like the device", with Vanilla in light mode. Dark mode has
+its own choice of six backgrounds (`DARK_TONES` in `theme.ts`: forest,
+midnight, plum, cocoa, slate, black; default forest, which is `Colors.dark`).
+A tone sets the page, card, selected, border and patch colours; text and
+the green buttons stay the same. Both rows are shown in Settings; the row
+for the mode not in use is dimmed but can still be chosen.
+
+## Tab bar
+
+A floating pill above the bottom edge (`(tabs)/_layout.tsx`): card colour,
+thin border, the card shadow, fully rounded ends. Thin outline icons
+without labels (`src/components/tab-icon.tsx`, drawn with
+react-native-svg); the open tab gets a soft round highlight in `tintSoft`.
+Screen readers still read the tab names. The page runs on underneath the
+bar; `Screen` adds room at the end of every tab page (`TabBarSpace`), so
+the last card can be scrolled above it.
 
 ## Design panel (development only)
 

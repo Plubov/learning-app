@@ -84,6 +84,27 @@ export const PASTELS = {
 
 export type Pastel = keyof typeof PASTELS;
 export const PASTEL_NAMES = Object.keys(PASTELS) as Pastel[];
+/** Light mode's background until the learner picks another ("Vanilla"). */
+export const DEFAULT_PASTEL: Pastel = 'butter';
+
+/**
+ * Background colours the learner can choose for dark mode. Each tints the
+ * page, the cards (element), a selected row and the borders in one hue, and
+ * has a colour for the soft patches; text, buttons and links stay as in
+ * Colors.dark, and all keep their contrast on these.
+ */
+export const DARK_TONES = {
+  forest: { background: '#131716', element: '#222826', selected: '#2C3532', border: '#3A4240', accent: '#355E55' },
+  midnight: { background: '#111522', element: '#1D2333', selected: '#272F44', border: '#343D55', accent: '#3A4F86' },
+  plum: { background: '#18131D', element: '#251E2D', selected: '#30273A', border: '#3E3449', accent: '#5E4785' },
+  cocoa: { background: '#19140F', element: '#27201A', selected: '#322A22', border: '#42382F', accent: '#7A5A3A' },
+  slate: { background: '#141618', element: '#22252A', selected: '#2C3036', border: '#3A3F46', accent: '#4F5B6B' },
+  black: { background: '#000000', element: '#141414', selected: '#1E1E1E', border: '#2A2A2A', accent: '#2E3B37' },
+} as const;
+
+export type DarkTone = keyof typeof DARK_TONES;
+export const DARK_TONE_NAMES = Object.keys(DARK_TONES) as DarkTone[];
+export const DEFAULT_DARK_TONE: DarkTone = 'forest';
 
 /**
  * Values tried out in the design panel (development only), laid over the
@@ -136,15 +157,24 @@ export function resolveScheme(mode: AppearanceMode, device: ColorScheme | null |
   return mode;
 }
 
-/** All theme colours for a scheme; in light mode with the chosen pastel background. */
+/** All theme colours for a scheme, with the background chosen for it (a pastel, or a dark tone). */
 export function themeColors(
   scheme: ColorScheme,
   pastel: Pastel,
   overrides: DesignOverrides = {},
+  darkTone: DarkTone = DEFAULT_DARK_TONE,
 ): Record<ThemeColor, string> {
+  const tone = DARK_TONES[darkTone];
   const base: Record<ThemeColor, string> =
     scheme === 'dark'
-      ? Colors.dark
+      ? {
+          ...Colors.dark,
+          background: tone.background,
+          backgroundElement: tone.element,
+          backgroundSelected: tone.selected,
+          border: tone.border,
+          backgroundAccent: tone.accent,
+        }
       : { ...Colors.light, background: PASTELS[pastel].background, backgroundAccent: PASTELS[pastel].accent };
   // Only valid colours from the design panel are used.
   const extra = Object.fromEntries(

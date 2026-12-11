@@ -11,7 +11,7 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { themeColors, type ColorScheme, type Pastel } from '@/constants/theme';
+import { themeColors, type ColorScheme, type DarkTone, type Pastel } from '@/constants/theme';
 import { AppearanceProvider, useAppearance } from '@/lib/appearance';
 
 import { LanguageProvider } from '@/lib/i18n';
@@ -30,9 +30,9 @@ export default function RootLayout() {
 }
 
 function ThemedRoot() {
-  const { scheme, pastel } = useAppearance();
+  const { scheme, pastel, darkTone } = useAppearance();
   return (
-    <ThemeProvider value={navigationTheme(scheme, pastel)}>
+    <ThemeProvider value={navigationTheme(scheme, pastel, darkTone)}>
       <LanguageProvider>
         <SessionProvider>
           <RootNavigator />
@@ -46,9 +46,9 @@ function ThemedRoot() {
  * Colours for the parts drawn by the navigation library (screen headers,
  * the page behind each screen, the tab bar), taken from the app's theme.
  */
-function navigationTheme(scheme: ColorScheme, pastel: Pastel) {
+function navigationTheme(scheme: ColorScheme, pastel: Pastel, darkTone: DarkTone) {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const c = themeColors(scheme, pastel);
+  const c = themeColors(scheme, pastel, {}, darkTone);
   return {
     ...base,
     colors: {
