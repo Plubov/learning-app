@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Minimal soft 3D icon styles: pick one</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #17171a; --soft: #5a5a5a; --tint: #467268; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Poppins, system-ui, sans-serif; background: #fcf8e8; color: var(--ink); }
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  .lead { color: var(--soft); margin: 0 0 28px; }
+  .style { background: #fff; border-radius: 24px; padding: 24px; margin-bottom: 28px; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  .style h2 { margin: 0; font-size: 22px; }
+  .style h2 span { display: inline-block; background: #e8f1ee; color: var(--tint); border-radius: 999px; padding: 2px 12px; font-size: 14px; margin-right: 8px; vertical-align: 3px; }
+  .style p { color: var(--soft); margin: 6px 0 18px; font-size: 14px; }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .panes { grid-template-columns: 1fr; } }
+  .pane { border-radius: 18px; padding: 18px; }
+  .pane.light { background: #fcf8e8; }
+  .pane.dark { background: #131716; color: #f2f2f2; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 6px; }
+  .cell { text-align: center; font-size: 11px; color: inherit; opacity: .8; }
+  .cell svg { display: block; margin: 0 auto 4px; width: 56px; height: 56px; overflow: visible; }
+  .context { margin-top: 18px; display: grid; gap: 10px; }
+  .bar { display: flex; align-items: center; gap: 10px; border-radius: 14px; padding: 10px 14px; font-weight: 600; font-size: 15px; }
+  .light .bar { background: #e8f1ee; }
+  .dark .bar { background: #22332f; }
+  .bar svg { width: 28px; height: 28px; overflow: visible; flex: none; }
+  .bar .grow { flex: 1; }
+  .challenge { display: flex; align-items: center; gap: 12px; border-radius: 16px; padding: 12px 14px; }
+  .light .challenge { background: #fff; box-shadow: 0 4px 24px rgba(0,0,0,.07); }
+  .dark .challenge { background: #222826; }
+  .challenge svg { width: 44px; height: 44px; flex: none; overflow: visible; }
+  .challenge b { display: block; font-size: 15px; }
+  .challenge small { opacity: .7; }
+  .reward { margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 700; white-space: nowrap; }
+  .reward svg { width: 22px; height: 22px; }
+  .track { height: 6px; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .light .track { background: #e2e8e6; } .dark .track { background: #2c3532; }
+  .track i { display: block; height: 100%; width: 60%; border-radius: 3px; background: var(--tint); }
+  .dark .track i { background: #8dbdb1; }
+  .bigruby { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 30px; font-weight: 700; margin-top: 6px; }
+  .bigruby svg { width: 64px; height: 64px; overflow: visible; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Minimal soft 3D: five variations</h1>
+  <p class="lead">The same ten icons in five quieter soft 3D styles, drawn in the app's colours (sage green, soft pastels, Poppins), on the light (Vanilla) and dark (Forest) background. Below each set: the ruby counter, the goal bar and a challenge card as they could look in the app.</p>
+  <div id="styles"></div>
+</main>
+<script>
+/*
+ * Every icon is drawn once on a 48 × 48 grid, in parts:
+ *   body   the main shapes (closed)
+ *   inner  shapes on top of the body (closed)
+ *   line   strokes (open)
+ * Each style paints the same parts differently, so the four sets match.
+ */
+const ICONS = {
+  ruby: {
+    label: 'Ruby', c: { fill: '#F6A3B7', deep: '#B5244B', vivid: '#E23A62' },
+    body: ['M14 9 H34 L43 20 L24 41 L5 20 Z'],
+    inner: ['M14 9 L19 20 H29 L34 9 Z'],
+    line: ['M5 20 H43', 'M19 20 L24 41 L29 20', 'M19 20 L24 9 L29 20'],
+  },
+  streak: {
+    label: 'Streak', c: { fill: '#FBC9A4', deep: '#C2561F', vivid: '#F07A2E' },
+    body: ['M24 5 C31 13 39 19 39 29 A15 15 0 0 1 9 29 C9 22 14 17 16 11 C19 16 21 18 23 18 C25 13 24 9 24 5 Z'],
+    inner: ['M24 41 A7 7 0 0 1 17 34 C17 30 21 27 23 23 C26 27 31 30 31 34 A7 7 0 0 1 24 41 Z'],
+    line: [],
+  },
+  cards: {
+    label: 'Flashcards', c: { fill: '#D9CFF7', deep: '#5B47A8', vivid: '#8C74E0' },
+    body: ['M8 15 L26 9 L33 33 L15 39 Z', 'M19 12 H36 A3 3 0 0 1 39 15 V38 A3 3 0 0 1 36 41 H19 A3 3 0 0 1 16 38 V15 A3 3 0 0 1 19 12 Z'],
+    inner: ['M27.5 19 L29.6 23.3 L34.3 24 L30.9 27.3 L31.7 32 L27.5 29.8 L23.3 32 L24.1 27.3 L20.7 24 L25.4 23.3 Z'],
+    line: [],
+  },
+  lesson: {
+    label: 'Lesson', c: { fill: '#B7E3F5', deep: '#1F6F94', vivid: '#3AA5D6' },
+    body: ['M5 12 C11 9 18 9 24 13 V41 C18 37 11 37 5 39 Z', 'M43 12 C37 9 30 9 24 13 V41 C30 37 37 37 43 39 Z'],
+    inner: [],
+    line: ['M10 19 C13 18 16 18 19 20', 'M10 25 C13 24 16 24 19 26', 'M29 20 C32 18 35 18 38 19', 'M29 26 C32 24 35 24 38 25'],
+  },
+  daily: {
+    label: 'Daily session', c: { fill: '#F3E6A4', deep: '#9A7A12', vivid: '#F2C230' },
+    body: ['M14 24 A10 10 0 1 0 34 24 A10 10 0 1 0 14 24 Z'],
+    inner: [],
+    line: ['M24 4 V9', 'M24 39 V44', 'M4 24 H9', 'M39 24 H44', 'M9.9 9.9 L13.4 13.4', 'M34.6 34.6 L38.1 38.1', 'M9.9 38.1 L13.4 34.6', 'M34.6 13.4 L38.1 9.9'],
+  },
+  goal: {
+    label: 'Daily goal', c: { fill: '#A3E8CD', deep: '#1E7A58', vivid: '#2FBF86' },
+    body: ['M6 26 A18 18 0 1 0 42 26 A18 18 0 1 0 6 26 Z'],
+    inner: ['M14 26 A10 10 0 1 0 34 26 A10 10 0 1 0 14 26 Z'],
+    line: ['M24 26 L38 12', 'M33 7 L38 12 L43 9', 'M38 12 L39 17'],
+  },
+  challenge: {
+    label: 'Challenge', c: { fill: '#F3E6A4', deep: '#8A6A0A', vivid: '#F2B92E' },
+    body: ['M14 7 H34 V18 A10 10 0 0 1 14 18 Z', 'M16 38 H32 A2 2 0 0 1 34 40 V43 H14 V40 A2 2 0 0 1 16 38 Z'],
+    inner: ['M22 28 H26 V38 H22 Z'],
+    line: ['M14 11 H9 A6 6 0 0 0 15 22', 'M34 11 H39 A6 6 0 0 1 33 22'],
+  },
+  focus: {
+    label: 'Focus', c: { fill: '#C7E3DA', deep: '#355E55', vivid: '#55847A' },
+    body: ['M9 27 A15 15 0 1 0 39 27 A15 15 0 1 0 9 27 Z'],
+    inner: [],
+    line: ['M24 27 V19', 'M24 27 L30 31', 'M19 5 H29', 'M24 5 V12', 'M37 11 L40 8'],
+  },
+  stats: {
+    label: 'Stats', c: { fill: '#B7E3F5', deep: '#1F6F94', vivid: '#3AA5D6' },
+    body: ['M8 30 H16 V42 H8 Z', 'M20 20 H28 V42 H20 Z', 'M32 9 H40 V42 H32 Z'],
+    inner: [],
+    line: ['M5 43 H43'],
+  },
+  shop: {
+    label: 'Shop', c: { fill: '#F8C8E4', deep: '#A32D78', vivid: '#E05BB0' },
+    body: ['M9 21 H39 V40 A2 2 0 0 1 37 42 H11 A2 2 0 0 1 9 40 Z', 'M6 14 H42 V21 H6 Z'],
+    inner: ['M21 14 H27 V42 H21 Z'],
+    line: ['M24 14 C19 4 10 7 16 13', 'M24 14 C29 4 38 7 32 13'],
+  },
+};
+
+let uid = 0;
+const path = (d, attrs) => `<path d="${d}" ${attrs}/>`;
+
+const STYLES = [
+  {
+    name: 'Soft gradient',
+    note: 'One colour per icon, going gently from light at the top to a little deeper at the bottom, with a faint shadow. No shine, no outlines: just enough depth to feel soft.',
+    draw(icon) {
+      const id = `g${uid++}`;
+      return (
+        `<defs>
+          <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(icon.c.fill, '#ffffff', 0.15)}"/><stop offset="1" stop-color="${mix(icon.c.fill, icon.c.vivid, 0.5)}"/></linearGradient>
+          <filter id="${id}f" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="${icon.c.deep}" flood-opacity=".18"/></filter>
+        </defs><g filter="url(#${id}f)">` +
+        icon.body.map((d) => path(d, `fill="url(#${id}b)"`)).join('') +
+        icon.inner.map((d) => path(d, `fill="${mix(icon.c.vivid, icon.c.deep, 0.3)}"`)).join('') +
+        icon.line.map((d) => path(d, `fill="none" stroke="${mix(icon.c.vivid, icon.c.deep, 0.3)}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"`)).join('') +
+        '</g>'
+      );
+    },
+  },
+  {
+    name: 'Monotone',
+    note: 'Each icon in shades of a single colour: a pale body, a slightly darker lower edge and details in the middle shade. Very quiet; the colour does the work.',
+    draw(icon) {
+      const id = `g${uid++}`;
+      const mid = mix(icon.c.fill, icon.c.vivid, 0.65);
+      // The shape in a deeper shade, then the pale shape moved up a little and
+      // cut to the outline: a soft darker band remains along the lower edge.
+      return (
+        `<defs><clipPath id="${id}c">${icon.body.map((d) => path(d, '')).join('')}</clipPath></defs>` +
+        icon.body.map((d) => path(d, `fill="${mix(icon.c.fill, icon.c.vivid, 0.4)}"`)).join('') +
+        `<g clip-path="url(#${id}c)">${icon.body.map((d) => path(d, `fill="${icon.c.fill}" transform="translate(0 -2.5)"`)).join('')}</g>` +
+        icon.inner.map((d) => path(d, `fill="${mid}"`)).join('') +
+        icon.line.map((d) => path(d, `fill="none" stroke="${mid}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`)).join('')
+      );
+    },
+  },
+  {
+    name: 'Flat with an edge',
+    note: 'Flat pastel shapes standing on a thin, darker edge (like a key on a keyboard). The smallest possible hint of 3D; very clean at small sizes.',
+    draw(icon) {
+      const edge = mix(icon.c.fill, icon.c.deep, 0.45);
+      return (
+        icon.body.map((d) => path(d, `fill="${edge}" transform="translate(0 2)"`)).join('') +
+        icon.line.map((d) => path(d, `fill="none" stroke="${edge}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 1.5)"`)).join('') +
+        icon.body.map((d) => path(d, `fill="${icon.c.fill}"`)).join('') +
+        icon.inner.map((d) => path(d, `fill="${mix(icon.c.vivid, icon.c.deep, 0.35)}"`)).join('') +
+        icon.line.map((d) => path(d, `fill="none" stroke="${mix(icon.c.vivid, icon.c.deep, 0.35)}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`)).join('')
+      );
+    },
+  },
+  {
+    name: 'Tile',
+    note: 'A simple white shape on a soft, rounded pastel tile with a gentle gradient, like an app icon. Calm and uniform: every icon has the same frame.',
+    draw(icon, dark) {
+      const id = `g${uid++}`;
+      return (
+        `<defs>
+          <linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(icon.c.fill, icon.c.vivid, 0.35)}"/><stop offset="1" stop-color="${mix(icon.c.vivid, icon.c.deep, 0.15)}"/></linearGradient>
+          <filter id="${id}f" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="${icon.c.deep}" flood-opacity="${dark ? 0.4 : 0.22}"/></filter>
+        </defs>` +
+        `<rect x="1" y="1" width="46" height="46" rx="14" fill="url(#${id}t)" filter="url(#${id}f)"/>` +
+        `<g transform="translate(9 9) scale(0.625)">` +
+        icon.body.map((d) => path(d, `fill="#fff"`)).join('') +
+        icon.inner.map((d) => path(d, `fill="${mix(icon.c.vivid, icon.c.deep, 0.2)}" fill-opacity=".55"`)).join('') +
+        icon.line.map((d) => path(d, `fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"`)).join('') +
+        '</g>'
+      );
+    },
+  },
+  {
+    name: 'Soft pebble',
+    note: 'Rounded shapes with one soft light spot near the top and no other effects, like smooth pebbles. A minimal take on the puffy style.',
+    draw(icon) {
+      const id = `g${uid++}`;
+      return (
+        `<defs>
+          <radialGradient id="${id}b" cx="0.35" cy="0.25" r="0.85"><stop offset="0" stop-color="${mix(icon.c.fill, '#ffffff', 0.35)}"/><stop offset="1" stop-color="${mix(icon.c.fill, icon.c.vivid, 0.6)}"/></radialGradient>
+          <filter id="${id}f" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#000" flood-opacity=".12"/></filter>
+        </defs><g filter="url(#${id}f)">` +
+        icon.body.map((d) => path(d, `fill="url(#${id}b)"`)).join('') +
+        icon.inner.map((d) => path(d, `fill="${mix(icon.c.vivid, icon.c.deep, 0.45)}"`)).join('') +
+        icon.line.map((d) => path(d, `fill="none" stroke="${mix(icon.c.vivid, icon.c.deep, 0.45)}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`)).join('') +
+        '</g>'
+      );
+    },
+  },
+];
+
+/** Mixes two "#rrggbb" colours; t = 0 gives a, 1 gives b. */
+function mix(a, b, t) {
+  const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const [x, y] = [p(a), p(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+const svg = (style, name, dark) => `<svg viewBox="0 0 48 48" aria-hidden="true">${style.draw(ICONS[name], dark)}</svg>`;
+
+function pane(style, dark) {
+  const cells = Object.entries(ICONS)
+    .map(([name, icon]) => `<div class="cell">${svg(style, name, dark)}${icon.label}</div>`)
+    .join('');
+  return `<div class="pane ${dark ? 'dark' : 'light'}">
+    <div class="grid">${cells}</div>
+    <div class="context">
+      <div class="bigruby">${svg(style, 'ruby', dark)} 388</div>
+      <div class="bar">${svg(style, 'goal', dark)}<span class="grow">${svg(style, 'ruby', dark).replace('<svg', '<svg style="width:20px;height:20px;vertical-align:-4px"')} 88 / 100 rubies</span>${svg(style, 'streak', dark)} 12</div>
+      <div class="challenge">${svg(style, 'challenge', dark)}<div><b>Three daily sessions in a row</b><small>2 of 3 days</small><div class="track"><i></i></div></div><span class="reward">+30 ${svg(style, 'ruby', dark)}</span></div>
+    </div>
+  </div>`;
+}
+
+document.getElementById('styles').innerHTML = STYLES.map(
+  (style, i) => `<section class="style">
+    <h2><span>${String.fromCharCode(65 + i)}</span>${style.name}</h2>
+    <p>${style.note}</p>
+    <div class="panes">${pane(style, false)}${pane(style, true)}</div>
+  </section>`,
+).join('');
+</script>
+</body>
+</html>
