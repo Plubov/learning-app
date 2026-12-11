@@ -234,7 +234,7 @@ The app has four tabs at the bottom, from left to right; it opens on Home:
 
 - Stats has the statistics and the daily goals.
 - Home is for getting started quickly. It greets the learner with their
-  total points and streak. The main button is the daily session (see
+  total rubies and streak. The main button is the daily session (see
   "Daily session"), with its length and what is in it; below it, smaller,
   the flashcards on their own (violet).
 - Courses & decks (labelled "Courses" in the tab bar) shows every course as
@@ -330,7 +330,9 @@ letting users pick their model needs no change to screens or prompts.
 
 ## Gamification
 
-- Points: every answer earns points by how hard its kind of exercise is,
+- Rubies: the app's currency. The app calls them rubies; the database and
+  the code still call them points (`points`, `event_points`), so nothing
+  had to be migrated. Every answer earns rubies (points) by how hard its kind of exercise is,
   and a wrong answer earns none. A matched pair 2; a multiple choice, a
   listening choice or a flashcard that is only looked at (recognition,
   listening) 5; a typed answer
@@ -343,7 +345,7 @@ letting users pick their model needs no change to screens or prompts.
   number of reviews (default 20) or a number of points (default 100), both
   changeable on the statistics screen. Flashcard reviews earn points too,
   so the points goal can be reached by reviews, by practice, or by a mix.
-  Reaching the day's goal shows a short celebration (🔥 with the streak, a
+  Reaching the day's goal shows a short celebration (the flame icon with the streak, a
   short vibration), in a review or a practice session.
 - Daily streak: days in a row with the goal reached. Today only breaks it
   once the day is over. Changing the goal never changes past days.
