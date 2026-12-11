@@ -354,6 +354,10 @@ letting users pick their model needs no change to screens or prompts.
   (+40). Progress is worked out by the database from what was recorded;
   a reached challenge is collected with a tap, once per day or week. The
   list is in the database (`challenge_defs`, see DATA_MODEL.md).
+  Home shows the three closest to done (ready ones first) with a link to
+  the Challenges screen, which lists today's and this week's. A reached
+  challenge has a "Collect +N" button; collecting pops up a ruby with the
+  reward. The ruby total on Home and Stats includes collected rewards.
 - Shop (later): spend rubies on decorations; the balance is what was earned
   minus what was spent.
 - Reminder notifications at a user-chosen time.

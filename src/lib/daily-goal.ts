@@ -14,7 +14,7 @@ export type GoalStatus = {
   /** Points per day that count as the day's goal instead of the reviews. */
   pointsGoal: number;
   todayPoints: number;
-  /** All points ever earned. */
+  /** All rubies (points) ever earned: by answers plus collected challenge rewards. */
   totalPoints: number;
   /** Either goal reached today (reviews or points). */
   metToday: boolean;
@@ -33,15 +33,16 @@ export const MAX_DAILY_POINTS = 2000;
 const HISTORY_DAYS = 1000;
 
 export async function loadGoalStatus(): Promise<GoalStatus> {
-  const [profile, days] = await Promise.all([
+  const [profile, days, claims] = await Promise.all([
     supabase.from('profiles').select('daily_goal, daily_points').single(),
     supabase
       .from('daily_activity')
       .select('local_date, reviews, points, goal_met_at')
       .order('local_date', { ascending: false })
       .limit(HISTORY_DAYS),
+    supabase.from('challenge_claims').select('rubies'),
   ]);
-  const failed = profile.error ?? days.error;
+  const failed = profile.error ?? days.error ?? claims.error;
   if (failed) throw new Error(failed.message);
   if (!profile.data) throw new Error('Profile not found');
 
@@ -56,7 +57,8 @@ export async function loadGoalStatus(): Promise<GoalStatus> {
     todayReviews: todayRow?.reviews ?? 0,
     pointsGoal: profile.data.daily_points,
     todayPoints: todayRow?.points ?? 0,
-    totalPoints: rows.reduce((sum, r) => sum + r.points, 0),
+    totalPoints:
+      rows.reduce((sum, r) => sum + r.points, 0) + (claims.data ?? []).reduce((sum, c) => sum + c.rubies, 0),
     metToday: todayRow?.goal_met_at != null,
     streak: currentStreak(metDates, today),
     longest: longestStreak(metDates),

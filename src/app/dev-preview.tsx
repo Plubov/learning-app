@@ -13,6 +13,7 @@ import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
 import { DailyTile } from '@/components/daily-tile';
@@ -23,6 +24,7 @@ import { TrendChart } from '@/components/trend-chart';
 import { UnfoldCard } from '@/components/unfold-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { Challenge } from '@/lib/challenges';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
 import type { HomeCourse } from '@/lib/courses';
 import { SAMPLE_LESSON } from '@/lib/sample-lesson';
@@ -60,6 +62,12 @@ function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void })
     />
   );
 }
+
+const SAMPLE_CHALLENGES: Challenge[] = [
+  { key: 'day_cards', period: 'day', target: 20, rubies: 5, periodStart: '', progress: 20, claimed: false },
+  { key: 'week_rubies', period: 'week', target: 500, rubies: 30, periodStart: '', progress: 320, claimed: false },
+  { key: 'day_focus', period: 'day', target: 25, rubies: 10, periodStart: '', progress: 25, claimed: true },
+];
 
 const ICONS: AppIconName[] = [
   'ruby',
@@ -133,6 +141,11 @@ function Preview() {
           </View>
         ))}
       </View>
+
+      <ThemedText type="subtitle">Challenges</ThemedText>
+      {SAMPLE_CHALLENGES.map((c) => (
+        <ChallengeRow key={c.key} challenge={c} busy={false} onCollect={noop} />
+      ))}
 
       <ThemedText type="subtitle">Home parts</ThemedText>
       <View style={[styles.hero, { backgroundColor: theme.hero }]}>

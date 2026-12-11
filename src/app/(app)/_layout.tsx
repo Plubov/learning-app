@@ -21,6 +21,7 @@ export default function AppLayout() {
       {/* The daily session: a header during the flashcards; the lesson part hides it (full screen). */}
       <Stack.Screen name="daily" options={{ title: t('daily.title') }} />
         <Stack.Screen name="voices" options={{ title: '' }} />
+        <Stack.Screen name="challenges" options={{ title: t('challenge.title') }} />
         <Stack.Screen name="decks/new" options={{ title: t('title.newDeck') }} />
         <Stack.Screen name="decks/[deckId]/index" options={{ title: '' }} />
         <Stack.Screen name="decks/[deckId]/import" options={{ title: t('title.import') }} />

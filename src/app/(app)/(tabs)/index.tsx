@@ -1,9 +1,10 @@
 import { Link, router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
+import { ChallengeList } from '@/components/challenge-list';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { Screen } from '@/components/screen';
@@ -34,6 +35,7 @@ function settled<T>(promise: Promise<T>) {
  *   2. the daily session: due flashcards and the next lesson in one study
  *      block of about 10 to 15 minutes (daily-session.ts), the main button
  *   3. the flashcards on their own, smaller (violet, the colour of flashcards)
+ *   4. the challenges closest to done, with a link to all of them
  * Today's goal is in the bar at the top of every tab (goal-bar.tsx); every
  * course with its next lesson is in the "Courses & decks" tab.
  */
@@ -62,10 +64,14 @@ export default function HomeScreen() {
   const loadDue = useCallback(() => settled(loadSessionCards(0)), []);
   const { data: today } = useFocusQuery(loadDue);
 
+  // A collected challenge reward changes the ruby total: a new version reloads it.
+  const [goalVersion, setGoalVersion] = useState(0);
   const loadGoal = useCallback(() => {
     syncTimeZone().catch(() => {}); // see syncTimeZone: retried on the next visit
     return settled(loadGoalStatus());
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goalVersion]);
+  const reloadGoal = useCallback(() => setGoalVersion((v) => v + 1), []);
   const { data: goal } = useFocusQuery(loadGoal);
 
   const dueCount = today?.cards.length ?? 0;
@@ -166,6 +172,19 @@ export default function HomeScreen() {
         )}
       </ThemedView>
 
+      <View style={styles.sectionHead}>
+        <AppIcon name="challenge" size={24} />
+        <ThemedText style={[styles.cardTitle, styles.grow]}>{t('challenge.title')}</ThemedText>
+        <Link href="/challenges" asChild>
+          <Pressable accessibilityRole="link" hitSlop={Spacing.two}>
+            <ThemedText type="smallBold" style={{ color: theme.tint }}>
+              {t('challenge.all')} ›
+            </ThemedText>
+          </Pressable>
+        </Link>
+      </View>
+      <ChallengeList limit={3} onCollected={reloadGoal} />
+
       {courses?.length === 0 && (
         <ThemedView type="backgroundElement" style={styles.card}>
           <View style={styles.cardHead}>
@@ -187,6 +206,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
 
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   greeting: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
   badges: { flexDirection: 'row', gap: Spacing.two },
