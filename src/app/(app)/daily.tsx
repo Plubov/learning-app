@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -165,51 +165,60 @@ export default function DailySessionScreen() {
     return <FlashcardSession limit={plan.limit} onDone={cardsDone} label={t('daily.partCards')} />;
   }
 
+  // The lesson part is full screen, like a lesson on its own (it has its own ✕).
+  const fullScreen = <Stack.Screen options={{ headerShown: false }} />;
   if (phase === 'between' || part.status !== 'ready') {
     return (
-      <Between
-        plan={plan}
-        part={part}
-        cards={cards}
-        onStart={() => setPhase('lesson')}
-        onRetry={() => {
-          setPart({ status: 'loading' });
-          setAttempt((n) => n + 1);
-        }}
-      />
+      <>
+        {fullScreen}
+        <Between
+          plan={plan}
+          part={part}
+          cards={cards}
+          onStart={() => setPhase('lesson')}
+          onRetry={() => {
+            setPart({ status: 'loading' });
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </>
     );
   }
 
   const ready = part.part;
   return (
-    <PracticeSession
-      pages={ready.pages}
-      lessonOf={ready.lessonOf}
-      lang={ready.lang}
-      targetLang={ready.targetLang}
-      calm={ready.calm}
-      teachFor={ready.teachFor}
-      resultTitle={t('daily.done')}
-      resultText={
-        cards.done > 0
-          ? t('daily.doneCards', { n: cards.done, points: cards.points })
-          : t('session.inReviews')
-      }
-      onFinished={() => {
-        ready
-          .finish()
-          .catch((reason: unknown) =>
-            setSaveError(reason instanceof Error ? reason.message : String(reason)),
-          );
-      }}
-      resultFooter={
-        <>
-          {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
-          <Button title={t('common.continue')} tone="success" onPress={() => router.back()} />
-        </>
-      }
-      onClose={() => router.back()}
-    />
+    <>
+      {fullScreen}
+      <PracticeSession
+        pages={ready.pages}
+        lessonOf={ready.lessonOf}
+        lang={ready.lang}
+        targetLang={ready.targetLang}
+        calm={ready.calm}
+        teachFor={ready.teachFor}
+        resultTitle={t('daily.done')}
+        resultText={t('session.inReviews')}
+        onFinished={() => {
+          ready
+            .finish()
+            .catch((reason: unknown) =>
+              setSaveError(reason instanceof Error ? reason.message : String(reason)),
+            );
+        }}
+        resultFooter={
+          <>
+            {cards.done > 0 && (
+              <ThemedText themeColor="textSecondary" style={styles.note}>
+                🃏 {t('daily.doneCards', { n: cards.done, points: cards.points })}
+              </ThemedText>
+            )}
+            {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
+            <Button title={t('common.continue')} tone="success" onPress={() => router.back()} />
+          </>
+        }
+        onClose={() => router.back()}
+      />
+    </>
   );
 }
 

@@ -109,7 +109,8 @@ export default function HomeScreen() {
         <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
       )}
 
-      {plan !== undefined && (courses?.length ?? 0) > 0 && <DailyTile plan={plan} />}
+      {/* Shown when there is something to do, or to say so once courses exist. */}
+      {plan !== undefined && (plan !== null || (courses?.length ?? 0) > 0) && <DailyTile plan={plan} />}
 
       <ThemedView type="backgroundElement" style={styles.card}>
         <View style={styles.cardHead}>
