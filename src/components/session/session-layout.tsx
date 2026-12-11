@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CornerCircles } from '@/components/decoration';
+import { AppBackground } from '@/components/app-background';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -43,7 +43,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
 
   return (
     <ThemedView style={styles.fill}>
-      <CornerCircles />
+      <AppBackground />
       <SafeAreaView style={styles.fill}>
         <View style={styles.row}>
           <View style={styles.topBar}>

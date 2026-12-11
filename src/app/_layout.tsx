@@ -10,6 +10,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { Colors } from '@/constants/theme';
+
 import { LanguageProvider } from '@/lib/i18n';
 import { SessionProvider, useSession } from '@/lib/session';
 
@@ -20,7 +22,7 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navigationTheme(colorScheme === 'dark' ? 'dark' : 'light')}>
       <LanguageProvider>
         <SessionProvider>
           <RootNavigator />
@@ -28,6 +30,27 @@ export default function RootLayout() {
       </LanguageProvider>
     </ThemeProvider>
   );
+}
+
+/**
+ * Colours for the parts drawn by the navigation library (screen headers,
+ * the page behind each screen, the tab bar), taken from the app's theme.
+ */
+function navigationTheme(scheme: 'light' | 'dark') {
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const c = Colors[scheme];
+  return {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: c.tint,
+      background: c.background,
+      card: c.background,
+      text: c.text,
+      border: c.border,
+      notification: c.danger,
+    },
+  };
 }
 
 function RootNavigator() {

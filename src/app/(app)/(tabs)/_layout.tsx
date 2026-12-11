@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GoalBar } from '@/components/goal-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
@@ -43,10 +43,9 @@ function SettingsButton() {
  * the tab's content scrolls.
  */
 function TabHeader({ title }: { title: string }) {
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <ThemedView style={[styles.header, { paddingTop: insets.top, borderBottomColor: theme.border }]}>
+    <ThemedView style={{ paddingTop: insets.top }}>
       <View style={styles.headerRow}>
         <SettingsButton />
         <ThemedText style={styles.title} numberOfLines={1}>
@@ -67,10 +66,22 @@ function TabHeader({ title }: { title: string }) {
 export default function TabsLayout() {
   const theme = useTheme();
   const { t } = useT();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         tabBarActiveTintColor: theme.tint,
+        tabBarInactiveTintColor: theme.textSecondary,
+        // A soft green bar with rounded top corners, as in the design template.
+        tabBarStyle: {
+          backgroundColor: theme.tintSoft,
+          borderTopWidth: 0,
+          borderTopLeftRadius: Radius.sheet,
+          borderTopRightRadius: Radius.sheet,
+          height: 64 + insets.bottom,
+          paddingTop: Spacing.two,
+        },
+        tabBarLabelStyle: { fontFamily: FontFamily.medium, fontSize: 11 },
         header: ({ options }) => <TabHeader title={options.title ?? ''} />,
       }}>
       <Tabs.Screen
@@ -110,7 +121,6 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   icon: { fontSize: 22, lineHeight: 28 },
   faded: { opacity: 0.45 },
-  header: { borderBottomWidth: StyleSheet.hairlineWidth },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',

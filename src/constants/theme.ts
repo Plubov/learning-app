@@ -14,14 +14,15 @@ import { Platform } from 'react-native';
 export const Colors = {
   light: {
     text: '#000000',
-    background: '#EDEDED',
+    // Near white with a breath of green; AppBackground adds soft sage patches.
+    background: '#F6F8F7',
     backgroundElement: '#FFFFFF',
     backgroundSelected: '#E2E8E6',
     textSecondary: '#5A5A5A',
     // Sage green, a little darker than the template's #55847A so white text
     // on buttons and green text on grey stay easy to read.
     tint: '#467268',
-    tintSoft: '#DCE7E4',
+    tintSoft: '#E8F1EE',
     // Large coloured areas (header of home and course screens, decoration):
     // the template's #55847A, a shade darker so small white text on it is readable.
     hero: '#4D7A70',
@@ -36,11 +37,11 @@ export const Colors = {
     // Flashcards are colour coded violet wherever they are offered.
     flashcards: '#6B4F9E',
     flashcardsSoft: '#ECE6F4',
-    border: '#D6D6D6',
+    border: '#E1E6E4',
   },
   dark: {
     text: '#F2F2F2',
-    background: '#161A19',
+    background: '#131716',
     backgroundElement: '#222826',
     backgroundSelected: '#2C3532',
     textSecondary: '#A7B0AC',

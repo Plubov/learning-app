@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppBackground } from '@/components/app-background';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 
@@ -12,6 +13,7 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <ThemedView style={styles.fill}>
+      <AppBackground />
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.fill}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>{children}</View>
