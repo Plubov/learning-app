@@ -317,6 +317,39 @@ The streak is computed in the app (`src/lib/streak.ts`): days in a row with
 `goal_met_at` set, ending today, or ending yesterday while today's goal is
 not met yet.
 
+### challenge_claims (append-only)
+Rewards collected for challenges. A challenge is a target over a period
+(today, or this week from Monday, in `profiles.timezone`); its progress is
+derived from `daily_activity` and `focus_time`, never sent by the app.
+
+| column | type | note |
+|---|---|---|
+| challenge | text | key from `challenge_defs()`, e.g. `day_cards` |
+| period_start | date | first day of the period it was reached in |
+| rubies | int | the reward |
+| claimed_at | timestamptz | |
+
+Unique per (user_id, challenge, period_start), so each reward is collected
+once per period. Read and insert only; the insert policy accepts a row only
+when `challenge_claimable` says it is the current period, the right reward
+and the target is reached, so the app cannot add rubies on its own.
+
+Functions:
+- `challenge_defs()`: the one place that lists the challenges (key, period
+  `day`/`week`, target, rubies). Day: `day_goal` (reach the daily goal,
+  +10), `day_cards` (20 flashcard reviews, +5), `day_focus` (25 minutes of
+  focus, +10). Week: `week_goals` (daily goal on 5 days, +40),
+  `week_rubies` (500 rubies earned, +30), `week_focus` (2 hours of focus,
+  +30).
+- `challenges()`: every challenge with its current `period_start`,
+  `progress` and whether it is `claimed`; what the app shows.
+- `claim_challenge(challenge)`: collects a reached reward and returns the
+  rubies; fails with "challenge not reached" or "already claimed".
+
+Rubies are what the app calls points. The balance is the sum of
+`daily_activity.points` plus the sum of `challenge_claims.rubies` (later
+minus what is spent in the shop).
+
 ## AI
 
 ### ai_connections

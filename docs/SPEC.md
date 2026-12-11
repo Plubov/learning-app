@@ -349,6 +349,13 @@ letting users pick their model needs no change to screens or prompts.
   short vibration), in a review or a practice session.
 - Daily streak: days in a row with the goal reached. Today only breaks it
   once the day is over. Changing the goal never changes past days.
+- Challenges: targets for the day and the week that give extra rubies,
+  e.g. 20 flashcards today (+5) or the daily goal on 5 days this week
+  (+40). Progress is worked out by the database from what was recorded;
+  a reached challenge is collected with a tap, once per day or week. The
+  list is in the database (`challenge_defs`, see DATA_MODEL.md).
+- Shop (later): spend rubies on decorations; the balance is what was earned
+  minus what was spent.
 - Reminder notifications at a user-chosen time.
 - Later: share card through the system share menu; accountability partners
   or small groups with shared streaks.

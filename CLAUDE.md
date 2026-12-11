@@ -106,7 +106,7 @@ guidance (always read the versioned Expo docs, not memory).
 - List applied migrations: `npx supabase migration list --remote`
 - Database security checks (run after every migration):
   `npx supabase db query --remote -f supabase/tests/rls_m1.sql` and the same
-  with `supabase/tests/rls_courses.sql` (each runs in a transaction that is
+  with `supabase/tests/rls_courses.sql` and `supabase/tests/rls_challenges.sql` (each runs in a transaction that is
   rolled back and prints "all ... checks passed"), then
   `npx supabase db advisors --remote`
 - Edge Function (`supabase/functions/ai/`, runs on Deno, not checked by
