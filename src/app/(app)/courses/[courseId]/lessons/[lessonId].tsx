@@ -7,9 +7,10 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { PracticeSession } from '@/components/session/practice-session';
 import { TalkSession } from '@/components/session/talk-session';
+import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { CardShadow, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { generatePractice, prepareConversation, prepareLesson } from '@/lib/ai';
@@ -401,10 +402,12 @@ function ActionCard({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.action,
-        { backgroundColor: theme.backgroundElement, borderColor: highlighted ? theme.tint : theme.border },
+        CardShadow,
+        // The suggested next step has a green edge.
+        { backgroundColor: theme.backgroundElement, borderColor: highlighted ? theme.tint : 'transparent' },
         (pressed || (disabled && !busy)) && styles.dimmed,
       ]}>
-      <ThemedText style={styles.actionIcon}>{icon}</ThemedText>
+      <IconTile label={icon} size={48} background={highlighted ? 'tintSoft' : 'backgroundSelected'} />
       <View style={styles.grow}>
         <ThemedText style={styles.actionTitle}>{title}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -424,8 +427,8 @@ function ActionCard({
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.two },
-  box: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
-  item: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
+  box: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.one },
+  item: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.two },
   itemTerm: { flex: 1, fontSize: 18, lineHeight: 26, fontWeight: 700 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
   grow: { flex: 1 },
@@ -434,12 +437,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     borderWidth: 2,
-    borderBottomWidth: 4,
   },
-  actionIcon: { fontSize: 32, lineHeight: 40 },
-  actionTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  actionTitle: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
   chevron: { fontSize: 28, lineHeight: 32 },
   dimmed: { opacity: 0.6 },
 });
