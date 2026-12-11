@@ -1,5 +1,11 @@
 # Setting up a new machine
 
+**Usual way of working:** the project lives in one place, the VPS
+(`learning-dev`, folder `/home/carlos/learning-app`). Claude Code works
+there (Claude app on the phone, or a terminal in VS Code), and every device
+connects to it; see "Working on the VPS" at the end. The steps below are
+only needed for a full local copy on a computer.
+
 Steps to get the project running on a second computer (e.g. the laptop).
 Written for Windows. Takes about 30 minutes.
 When done, tick "pulled successfully on the second machine" in `ROADMAP.md`.
@@ -138,3 +144,30 @@ no setup; see `.claude/skills/README.md`.
 - Migrations: only ever create them in the repo and apply with
   `npx supabase db push --remote`; both machines talk to the same cloud
   database.
+
+## Working on the VPS (recommended)
+
+One copy of the project, on the VPS, so devices never get out of step.
+
+**Editing from VS Code (PC, laptop) or a browser (phone, iPad):**
+
+1. VS Code: install the extension "Remote - Tunnels" (Microsoft).
+2. Green `><` button at the bottom left → "Connect to Tunnel…" → sign in
+   with GitHub → `learning-dev`. In a browser: https://vscode.dev/tunnel/learning-dev
+3. File → Open Folder → `/home/carlos/learning-app`.
+
+VS Code reopens that window, connected, the next time it starts.
+
+**On the VPS** (already set up):
+
+- VS Code command-line tool in `~/.local/bin/code`, signed in with GitHub.
+- The tunnel runs in a `tmux` session called `tunnel` (tmux keeps programs
+  running after everyone disconnects). `~/.local/bin/ensure-tunnel`, called
+  from `~/.bashrc` and `~/.profile`, starts it again if it is not running,
+  e.g. after a restart of the machine. Look at it: `tmux attach -t tunnel`
+  (leave again with Ctrl+B, then D).
+- The app server runs in the tmux session `expo`:
+  `tmux new -d -s expo 'cd ~/learning-app && npx expo start --tunnel'`.
+  `--tunnel` gives addresses that work from anywhere: an `exps://…` one
+  for Expo Go ("Enter URL manually") and an `https://…` one for a browser.
+  See them with `tmux attach -t expo`.
