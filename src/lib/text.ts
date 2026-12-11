@@ -74,6 +74,67 @@ export function typedMatches(typed: string, answers: readonly string[]): boolean
   );
 }
 
+/**
+ * An answer as compared leniently: no case, spaces, punctuation, symbols or
+ * blanks ("___", "~"), and Korean split into its letters (jamo, NFD), so a
+ * typo in one letter of a syllable is one difference, not a whole syllable.
+ */
+function looseKey(text: string): string {
+  return cleanText(text)
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/[\p{P}\p{S}\s]/gu, '')
+    .normalize('NFD');
+}
+
+/** How many single letters must be added, removed or changed to turn `a` into `b`. */
+export function editDistance(a: string, b: string): number {
+  const x = [...a];
+  const y = [...b];
+  let previous = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= y.length; j++) {
+      row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    }
+    previous = row;
+  }
+  return previous[y.length];
+}
+
+/**
+ * Typos forgiven in an answer of `length` letters (Korean counted in jamo):
+ * none up to 3, then one for every 6 letters, at most 3. "물" must be exact;
+ * in "이에요" (6 jamo) one letter may be off.
+ */
+export function allowedTypos(length: number): number {
+  if (length <= 3) return 0;
+  return Math.min(3, Math.max(1, Math.floor(length / 6)));
+}
+
+export type Closeness = 'exact' | 'close' | 'wrong';
+
+/**
+ * How close a typed flashcard answer is, for the flashcard review, where
+ * small slips should not count against the learner:
+ *   exact  matches as answersMatch does (alternatives, optional brackets)
+ *   close  matches once spaces, punctuation and blanks are set aside, with
+ *          a few typos forgiven (allowedTypos); any one alternative or all
+ *          of them together count
+ *   wrong  otherwise
+ */
+export function answerCloseness(typed: string, expected: string): Closeness {
+  if (answersMatch(typed, expected)) return 'exact';
+  const key = looseKey(typed);
+  if (key === '') return 'wrong';
+  const candidates = new Set([looseKey(expected), ...acceptedAnswers(expected).map(looseKey)]);
+  candidates.delete('');
+  for (const candidate of candidates) {
+    if (editDistance(key, candidate) <= allowedTypos([...candidate].length)) return 'close';
+  }
+  return 'wrong';
+}
+
 /** Like cleanText, but an empty result becomes null (for optional fields). */
 export function cleanOptionalText(value: string): string | null {
   const cleaned = cleanText(value);

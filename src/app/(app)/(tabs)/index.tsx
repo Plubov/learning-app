@@ -121,15 +121,15 @@ export default function HomeScreen() {
               {dueCount > 0 ? t('home.review.due') : t('home.review.none')}
             </ThemedText>
           </View>
-          <Button
-            title={reviewTitle}
-            tone="flashcards"
-            variant="secondary"
-            size="small"
-            onPress={() => router.push('/review')}
-            disabled={!canReview}
-          />
         </View>
+        {/* Below the text, so the title and the note keep the whole width. */}
+        <Button
+          title={reviewTitle}
+          tone="flashcards"
+          variant="secondary"
+          onPress={() => router.push('/review')}
+          disabled={!canReview}
+        />
         {goal?.metToday && decks && decks.length > 0 && (
           // The day's goal is reached (by reviews of all active decks
           // together, or by points); the learner picks what to go on with.

@@ -1,4 +1,13 @@
-import { acceptedAnswers, answersMatch, cleanOptionalText, cleanText, typedMatches } from '@/lib/text';
+import {
+  acceptedAnswers,
+  allowedTypos,
+  answerCloseness,
+  answersMatch,
+  cleanOptionalText,
+  cleanText,
+  editDistance,
+  typedMatches,
+} from '@/lib/text';
 
 // 사과 (apple) written as separate jamo letters (NFD) instead of syllables (NFC).
 const APPLE_NFC = '사과';
@@ -134,5 +143,46 @@ describe('typedMatches', () => {
 
   test('does not accept a near miss: the learner can overrule it', () => {
     expect(typedMatches('저는 물을 마서요.', answers)).toBe(false);
+  });
+});
+
+describe('answerCloseness', () => {
+  test('an exact answer is exact', () => {
+    expect(answerCloseness('사과', '사과')).toBe('exact');
+    expect(answerCloseness('정말', '정말 / 진짜')).toBe('exact');
+  });
+
+  test('blanks, spaces and slashes do not matter', () => {
+    expect(answerCloseness('이에요/ 예요', '___이에요 / ___예요')).toBe('close');
+    expect(answerCloseness('이에요', '___이에요 / ___예요')).toBe('close');
+    expect(answerCloseness('~예요', '___이에요 / ___예요')).toBe('close');
+    expect(answerCloseness('만나서반가워요!', '만나서 반가워요')).toBe('close');
+  });
+
+  test('forgives a small typo in a longer answer', () => {
+    expect(answerCloseness('반가워오', '반가워요')).toBe('close'); // one jamo off
+    expect(answerCloseness('restaurnt', 'restaurant')).toBe('close');
+  });
+
+  test('a short answer must be right', () => {
+    expect(answerCloseness('불', '물')).toBe('wrong');
+    expect(answerCloseness('cat', 'car')).toBe('wrong');
+  });
+
+  test('a different word is wrong', () => {
+    expect(answerCloseness('고맙습니다', '안녕하세요')).toBe('wrong');
+    expect(answerCloseness('', '사과')).toBe('wrong');
+    expect(answerCloseness('___', '사과')).toBe('wrong');
+  });
+});
+
+describe('editDistance and allowedTypos', () => {
+  test('count single-letter changes', () => {
+    expect(editDistance('kitten', 'sitting')).toBe(3);
+    expect(editDistance('', 'abc')).toBe(3);
+  });
+
+  test('allow more typos in longer answers', () => {
+    expect([3, 4, 6, 12, 30].map(allowedTypos)).toEqual([0, 1, 1, 2, 3]);
   });
 });

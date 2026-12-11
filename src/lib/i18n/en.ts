@@ -442,6 +442,7 @@ export const en = {
   'review.autoOff': 'Auto sound: off',
   'review.listenButton': 'Listen',
   'review.correct': 'Correct',
+  'review.close': 'Close enough ✓ (you typed: {value})',
   'review.youTyped': 'You typed: {value}',
   'review.dontKnow': 'I don’t know',
   'review.notKnown': 'Not known yet. The card comes back soon.',

@@ -440,6 +440,7 @@ export const es: Record<TextKey, string> = {
   'review.autoOff': 'Sonido automático: no',
   'review.listenButton': 'Escuchar',
   'review.correct': 'Correcto',
+  'review.close': 'Casi exacto ✓ (escribiste: {value})',
   'review.youTyped': 'Escribiste: {value}',
   'review.dontKnow': 'No lo sé',
   'review.notKnown': 'Todavía no. La tarjeta vuelve pronto.',

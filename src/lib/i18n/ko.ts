@@ -440,6 +440,7 @@ export const ko: Record<TextKey, string> = {
   'review.autoOff': '자동 소리: 꺼짐',
   'review.listenButton': '듣기',
   'review.correct': '정답',
+  'review.close': '거의 맞았어요 ✓ (입력한 답: {value})',
   'review.youTyped': '입력한 답: {value}',
   'review.dontKnow': '모르겠어요',
   'review.notKnown': '아직 몰라요. 이 카드는 곧 다시 나와요.',
