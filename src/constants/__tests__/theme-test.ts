@@ -3,6 +3,8 @@ import {
   designTokens,
   overridesSnippet,
   PASTELS,
+  DARK_TONES,
+  DEFAULT_PASTEL,
   Radius,
   resolveScheme,
   themeColors,
@@ -55,5 +57,28 @@ describe('design overrides', () => {
     expect(text).toContain('Radius.card: 4');
     expect(text).toContain('Card shadow: 12 %');
     expect(text).toContain('Colors.light.tint: #112233');
+  });
+});
+
+describe('dark tones', () => {
+  it('colour the page, cards, rows and borders in dark mode, and keep text and buttons', () => {
+    const colors = themeColors('dark', DEFAULT_PASTEL, {}, 'midnight');
+    expect(colors.background).toBe(DARK_TONES.midnight.background);
+    expect(colors.backgroundElement).toBe(DARK_TONES.midnight.element);
+    expect(colors.border).toBe(DARK_TONES.midnight.border);
+    expect(colors.tint).toBe(Colors.dark.tint);
+    expect(colors.text).toBe(Colors.dark.text);
+  });
+
+  it('are ignored in light mode', () => {
+    expect(themeColors('light', 'sage', {}, 'plum').background).toBe(PASTELS.sage.background);
+  });
+
+  it('start with the dark colours the app always had', () => {
+    expect(themeColors('dark', 'sage')).toEqual(Colors.dark);
+  });
+
+  it('light mode starts with Vanilla', () => {
+    expect(DEFAULT_PASTEL).toBe('butter');
   });
 });
