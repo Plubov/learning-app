@@ -61,3 +61,14 @@ stronger colour for the soft patches; buttons and links stay sage green in
 all of them, and green text stays above 4.5:1 contrast on each. The choice
 is stored on the device only (`src/lib/appearance.tsx`), so phone and
 computer can differ. `useTheme()` returns the colours for the current choice.
+
+## Design panel (development only)
+
+In Settings and on `/dev-preview`, only while running `npx expo start`:
+corner radii, card shadow strength and the main colours can be changed
+while the app runs. The values stay on the device (`design_overrides`) and
+never reach the published app. "Send values" shares the changed ones as
+text; paste it into the Claude app to have them written into `theme.ts`.
+Live are the shared parts (buttons, answer cards, word tiles, white cards,
+feedback panel, result boxes) and every colour; screens with their own
+corner radius follow once the value is in the theme.

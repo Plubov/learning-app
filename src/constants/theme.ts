@@ -85,6 +85,51 @@ export const PASTELS = {
 export type Pastel = keyof typeof PASTELS;
 export const PASTEL_NAMES = Object.keys(PASTELS) as Pastel[];
 
+/**
+ * Values tried out in the design panel (development only), laid over the
+ * theme: corner radii, shadow strength and colours.
+ */
+export type DesignOverrides = {
+  radius?: Partial<Record<keyof typeof Radius, number>>;
+  shadow?: number;
+  colors?: Partial<Record<ThemeColor, string>>;
+};
+
+/** Radius and card shadow with the overrides applied. */
+export function designTokens(overrides: DesignOverrides) {
+  const shadow = overrides.shadow ?? DEFAULT_SHADOW;
+  return {
+    radius: { ...Radius, ...overrides.radius },
+    shadow,
+    cardShadow: cardShadow(shadow),
+  };
+}
+
+/**
+ * The changed values as text to paste back to Claude, which writes them
+ * into this file. Only values that differ from the theme are listed.
+ */
+export function overridesSnippet(overrides: DesignOverrides, scheme: ColorScheme): string {
+  const lines: string[] = [];
+  for (const [key, value] of Object.entries(overrides.radius ?? {})) {
+    if (value !== Radius[key as keyof typeof Radius]) lines.push(`Radius.${key}: ${value}`);
+  }
+  if (overrides.shadow !== undefined && overrides.shadow !== DEFAULT_SHADOW) {
+    lines.push(`Card shadow: ${overrides.shadow} %`);
+  }
+  for (const [key, value] of Object.entries(overrides.colors ?? {})) {
+    if (value && value.toUpperCase() !== Colors[scheme][key as ThemeColor].toUpperCase()) {
+      lines.push(`Colors.${scheme}.${key}: ${value}`);
+    }
+  }
+  return lines.length ? ['Design panel values:', ...lines].join('\n') : '';
+}
+
+/** A colour written as #RGB or #RRGGBB. */
+export function isHexColor(value: string): boolean {
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value.trim());
+}
+
 /** The colour scheme that applies: the chosen one, or the device's in "system" mode. */
 export function resolveScheme(mode: AppearanceMode, device: ColorScheme | null | undefined): ColorScheme {
   if (mode === 'system') return device === 'dark' ? 'dark' : 'light';
@@ -92,10 +137,20 @@ export function resolveScheme(mode: AppearanceMode, device: ColorScheme | null |
 }
 
 /** All theme colours for a scheme; in light mode with the chosen pastel background. */
-export function themeColors(scheme: ColorScheme, pastel: Pastel): Record<ThemeColor, string> {
-  if (scheme === 'dark') return Colors.dark;
-  const { background, accent } = PASTELS[pastel];
-  return { ...Colors.light, background, backgroundAccent: accent };
+export function themeColors(
+  scheme: ColorScheme,
+  pastel: Pastel,
+  overrides: DesignOverrides = {},
+): Record<ThemeColor, string> {
+  const base: Record<ThemeColor, string> =
+    scheme === 'dark'
+      ? Colors.dark
+      : { ...Colors.light, background: PASTELS[pastel].background, backgroundAccent: PASTELS[pastel].accent };
+  // Only valid colours from the design panel are used.
+  const extra = Object.fromEntries(
+    Object.entries(overrides.colors ?? {}).filter(([, value]) => value !== undefined && isHexColor(value)),
+  );
+  return { ...base, ...extra };
 }
 
 export const Fonts = Platform.select({
@@ -164,9 +219,12 @@ export const Radius = {
  * The soft, wide shadow that lifts white cards off the light background;
  * cards have no border.
  */
-export const CardShadow = {
-  boxShadow: '0px 4px 24px rgba(0, 0, 0, 0.07)',
-} as const;
+export function cardShadow(percent: number) {
+  return { boxShadow: `0px 4px 24px rgba(0, 0, 0, ${Math.max(0, percent) / 100})` } as const;
+}
+/** Strength of the card shadow in percent (the shadow's opacity). */
+export const DEFAULT_SHADOW = 7;
+export const CardShadow = cardShadow(DEFAULT_SHADOW);
 
 /** A coloured glow under a main button, in the button's own colour. */
 export function glow(color: string) {

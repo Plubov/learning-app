@@ -4,8 +4,8 @@ import { Button } from '@/components/button';
 import { IconTile } from '@/components/icon-tile';
 import { Appear } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { CardShadow, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 type Props = {
@@ -26,12 +26,13 @@ type Props = {
  */
 export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue }: Props) {
   const theme = useTheme();
+  const { radius, cardShadow } = useTokens();
   const { t } = useT();
   const color = correct ? theme.success : theme.danger;
   return (
     <Appear>
       <View
-        style={[styles.panel, CardShadow, { backgroundColor: theme.backgroundElement }]}
+        style={[styles.panel, cardShadow, { backgroundColor: theme.backgroundElement, borderRadius: radius.sheet }]}
         accessibilityLiveRegion="polite">
         <View style={styles.head}>
           <IconTile

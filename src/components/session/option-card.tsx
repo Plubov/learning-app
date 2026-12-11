@@ -4,8 +4,8 @@ import { Animated, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 
 import { IconTile } from '@/components/icon-tile';
 import { usePop, useShake } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { CardShadow, glow, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { glow, Radius, Spacing } from '@/constants/theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong' | 'done';
 
@@ -32,6 +32,7 @@ type Props = {
  */
 export function OptionCard({ label, state, onPress, disabled, compact, marker, style }: Props) {
   const theme = useTheme();
+  const { radius, cardShadow } = useTokens();
   const { scale, pop } = usePop();
   const { offset, shake } = useShake();
 
@@ -43,7 +44,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, s
   }, [state]);
 
   const colors = {
-    idle: [{ borderColor: 'transparent', backgroundColor: theme.backgroundElement }, CardShadow],
+    idle: [{ borderColor: 'transparent', backgroundColor: theme.backgroundElement }, cardShadow],
     // Filled: "my choice". It never looks like "right" (light with a green edge).
     selected: [{ borderColor: theme.tint, backgroundColor: theme.tint }, glow(theme.tint)],
     correct: { borderColor: theme.success, backgroundColor: theme.successSoft },
@@ -67,6 +68,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, s
         accessibilityState={{ selected: state === 'selected', disabled }}
         style={({ pressed }) => [
           compact ? styles.tile : styles.card,
+          { borderRadius: compact ? radius.control : radius.card },
           colors,
           state === 'done' && styles.faded,
           pressed && styles.pressed,

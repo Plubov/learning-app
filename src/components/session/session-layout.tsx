@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppBackground } from '@/components/app-background';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { CardShadow, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 type Props = {
@@ -29,6 +29,7 @@ type Props = {
  */
 export function SessionLayout({ progress, sound, onToggleSound, onClose, footer, children }: Props) {
   const theme = useTheme();
+  const { cardShadow } = useTokens();
   const { t } = useT();
   // The bar glides to its new length instead of jumping.
   const [shown] = useState(() => new Animated.Value(0));
@@ -52,7 +53,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
               hitSlop={Spacing.two}
-              style={[styles.round, CardShadow, { backgroundColor: theme.backgroundElement }]}>
+              style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText style={styles.icon} themeColor="textSecondary">
                 ✕
               </ThemedText>
@@ -67,7 +68,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
                 accessibilityState={{ checked: sound }}
                 accessibilityLabel={t('common.sound')}
                 hitSlop={Spacing.two}
-                style={[styles.round, CardShadow, { backgroundColor: theme.backgroundElement }]}>
+                style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText style={styles.soundIcon}>{sound ? '🔊' : '🔇'}</ThemedText>
               </Pressable>
             )}

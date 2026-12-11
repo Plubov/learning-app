@@ -6,12 +6,14 @@ import {
   resolveScheme,
   type AppearanceMode,
   type ColorScheme,
+  type DesignOverrides,
   type Pastel,
 } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const MODE_KEY = 'appearance_mode';
 const PASTEL_KEY = 'appearance_pastel';
+const OVERRIDES_KEY = 'design_overrides';
 
 type Appearance = {
   /** What the learner chose: system, light or dark. */
@@ -24,6 +26,9 @@ type Appearance = {
   loaded: boolean;
   setMode: (mode: AppearanceMode) => void;
   setPastel: (pastel: Pastel) => void;
+  /** Values from the design panel; always empty outside development. */
+  overrides: DesignOverrides;
+  setOverrides: (overrides: DesignOverrides) => void;
 };
 
 const AppearanceContext = createContext<Appearance | null>(null);
@@ -38,12 +43,21 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [mode, setModeState] = useState<AppearanceMode>('system');
   const [pastel, setPastelState] = useState<Pastel>('sage');
   const [loaded, setLoaded] = useState(false);
+  const [overrides, setOverridesState] = useState<DesignOverrides>({});
 
   useEffect(() => {
-    AsyncStorage.multiGet([MODE_KEY, PASTEL_KEY])
-      .then(([[, storedMode], [, storedPastel]]) => {
+    AsyncStorage.multiGet([MODE_KEY, PASTEL_KEY, OVERRIDES_KEY])
+      .then(([[, storedMode], [, storedPastel], [, storedOverrides]]) => {
         if (storedMode === 'light' || storedMode === 'dark' || storedMode === 'system') setModeState(storedMode);
         if (PASTEL_NAMES.includes(storedPastel as Pastel)) setPastelState(storedPastel as Pastel);
+        // The design panel exists only in development; the published app ignores old values.
+        if (__DEV__ && storedOverrides) {
+          try {
+            setOverridesState(JSON.parse(storedOverrides) as DesignOverrides);
+          } catch {
+            // unreadable: start without overrides
+          }
+        }
       })
       .catch(() => {}) // the defaults stay
       .finally(() => setLoaded(true));
@@ -59,6 +73,12 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     AsyncStorage.setItem(PASTEL_KEY, next).catch(() => {});
   }
 
+  function setOverrides(next: DesignOverrides) {
+    if (!__DEV__) return;
+    setOverridesState(next);
+    AsyncStorage.setItem(OVERRIDES_KEY, JSON.stringify(next)).catch(() => {});
+  }
+
   const value: Appearance = {
     mode,
     pastel,
@@ -66,6 +86,8 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     loaded,
     setMode,
     setPastel,
+    overrides: __DEV__ ? overrides : {},
+    setOverrides,
   };
   return <AppearanceContext.Provider value={value}>{children}</AppearanceContext.Provider>;
 }

@@ -2,7 +2,7 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { glow, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 
 type ButtonProps = {
   title: string;
@@ -27,6 +27,7 @@ export function Button({
   busy,
 }: ButtonProps) {
   const theme = useTheme();
+  const { radius } = useTokens();
   const primary = variant === 'primary';
   const inactive = disabled || busy;
   const color = tone === 'default' ? theme.tint : theme[tone];
@@ -38,6 +39,7 @@ export function Button({
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
+        { borderRadius: radius.button },
         primary
           ? [{ backgroundColor: color }, !inactive && glow(color)]
           : { backgroundColor: theme.tintSoft },
