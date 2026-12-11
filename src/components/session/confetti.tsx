@@ -3,7 +3,8 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 
 import { useNativeDriver } from '@/components/session/motion';
 
-const COLORS = ['#208AEF', '#2A9D46', '#F5A623', '#E5484D', '#8E4EC6', '#12A594'];
+// Sage greens from the theme plus the warm colours of the template's figures.
+const COLORS = ['#55847A', '#8DBDB1', '#F2C14E', '#E8A0B4', '#467268', '#F4E3C1'];
 const PIECES = 36;
 const FALL_MS = 2200;
 

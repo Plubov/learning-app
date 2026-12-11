@@ -2,7 +2,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { CardShadow, Radius, Spacing } from '@/constants/theme';
 
 /**
  * The rewarding end of a session (lesson, practice, review, conversation):
@@ -52,6 +52,13 @@ const styles = StyleSheet.create({
   trophy: { fontSize: 88, lineHeight: 104 },
   center: { textAlign: 'center' },
   stats: { flexDirection: 'row', gap: Spacing.two, alignSelf: 'stretch' },
-  stat: { flex: 1, alignItems: 'center', padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
-  statValue: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+    padding: Spacing.three,
+    borderRadius: Radius.card,
+    gap: Spacing.one,
+    ...CardShadow,
+  },
+  statValue: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
 });

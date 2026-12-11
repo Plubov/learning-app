@@ -185,7 +185,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
     <ThemedView type="backgroundElement" style={styles.step}>
       <View style={styles.stepHead}>
         <View style={[styles.badge, { backgroundColor: theme.tint }]}>
-          <ThemedText style={styles.badgeText}>{number}</ThemedText>
+          <ThemedText style={[styles.badgeText, { color: theme.onTint }]}>{number}</ThemedText>
         </View>
         <ThemedText style={styles.stepTitle}>{title}</ThemedText>
       </View>
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   step: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.three },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#ffffff', fontWeight: 700, fontSize: 15, lineHeight: 20 },
+  badgeText: { fontWeight: 700, fontSize: 15, lineHeight: 20 },
   stepTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
   taskField: { minHeight: 90 },
   pair: { flexDirection: 'row', gap: Spacing.two },

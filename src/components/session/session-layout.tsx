@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CornerCircles } from '@/components/decoration';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -42,6 +43,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
 
   return (
     <ThemedView style={styles.fill}>
+      <CornerCircles />
       <SafeAreaView style={styles.fill}>
         <View style={styles.row}>
           <View style={styles.topBar}>
@@ -54,8 +56,8 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
                 ✕
               </ThemedText>
             </Pressable>
-            <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
-              <Animated.View style={[styles.bar, { backgroundColor: theme.success, width }]} />
+            <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
+              <Animated.View style={[styles.bar, { backgroundColor: theme.tint, width }]} />
             </View>
             {sound !== null && (
               <Pressable
@@ -100,8 +102,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   icon: { fontSize: 20, lineHeight: 28 },
-  track: { flex: 1, height: 12, borderRadius: 6, overflow: 'hidden' },
-  bar: { height: '100%', borderRadius: 6 },
+  track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: 5 },
   // The page is centred in the space between the bars when it is short.
   scroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three },
   content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },

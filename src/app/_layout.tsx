@@ -1,3 +1,10 @@
+import {
+  Poppins_400Regular,
+  Poppins_500Medium,
+  Poppins_600SemiBold,
+  Poppins_700Bold,
+  useFonts,
+} from '@expo-google-fonts/poppins';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -25,12 +32,23 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { session, isLoading } = useSession();
+  // The app's font (see FontFamily in constants/theme.ts). If it fails to
+  // load, the app goes on with the system font instead of hanging.
+  const [fontsLoaded, fontError] = useFonts({
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
+  });
+  const ready = !isLoading && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    if (!isLoading) {
+    if (ready) {
       SplashScreen.hide();
     }
-  }, [isLoading]);
+  }, [ready]);
+
+  if (!ready) return null;
 
   // Stack.Protected: a screen is reachable only while its guard is true.
   // When the session changes, Expo Router moves to the screen that is allowed.
@@ -42,6 +60,8 @@ function RootNavigator() {
       <Stack.Protected guard={!session}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
+      {/* Design preview without sign-in; redirects away outside development. */}
+      <Stack.Screen name="dev-preview" />
     </Stack>
   );
 }

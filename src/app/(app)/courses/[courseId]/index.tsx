@@ -156,10 +156,10 @@ export default function CourseScreen() {
 
       <View style={[styles.hero, { backgroundColor: theme.hero }]}>
         <View style={styles.spread}>
-          <ThemedText style={[styles.heroCount, styles.onHero]}>
+          <ThemedText style={[styles.heroCount, { color: theme.onHero }]}>
             {done} / {lessons.length}
           </ThemedText>
-          <ThemedText type="small" style={styles.onHero}>
+          <ThemedText type="small" style={{ color: theme.onHero }}>
             {course.scheduled ? `${t('course.week', { week, total: totalWeeks })} · ` : ''}
             {t('course.lessonsDoneLabel')}
           </ThemedText>
@@ -170,13 +170,13 @@ export default function CourseScreen() {
           />
         </View>
         {course.scheduled && next && (
-          <ThemedText type="small" style={styles.onHero}>
+          <ThemedText type="small" style={{ color: theme.onHero }}>
             {behind > 0 ? t('course.behind', { n: behind }) : t('course.onSchedule')}
           </ThemedText>
         )}
         {due ? (
           <>
-            <ThemedText style={[styles.heroNext, styles.onHero]} numberOfLines={2}>
+            <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
               🔁 {t('stop.title')}: {t('stop.lessons', { n: due.afterPosition })}
             </ThemedText>
             <Pressable
@@ -190,7 +190,7 @@ export default function CourseScreen() {
           </>
         ) : next ? (
           <>
-            <ThemedText style={[styles.heroNext, styles.onHero]} numberOfLines={2}>
+            <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
               {t('common.lessonTitle', { n: next.position, title: next.title })}
             </ThemedText>
             <Pressable
@@ -203,7 +203,7 @@ export default function CourseScreen() {
             </Pressable>
           </>
         ) : (
-          <ThemedText style={[styles.heroNext, styles.onHero]}>
+          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>
             {t('course.allDone')}
           </ThemedText>
         )}
@@ -350,10 +350,9 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
 
   hero: { padding: Spacing.four, borderRadius: Spacing.four, gap: Spacing.two },
-  onHero: { color: '#ffffff' },
   heroCount: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
   heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.3)', overflow: 'hidden' },
-  heroBar: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
+  heroBar: { height: '100%', borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.95)' },
   heroNext: { fontSize: 18, lineHeight: 26, fontWeight: 700, marginTop: Spacing.two },
   heroButton: {
     backgroundColor: '#ffffff',

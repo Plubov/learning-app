@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Appear } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
@@ -56,6 +56,6 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
 }
 
 const styles = StyleSheet.create({
-  panel: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
-  title: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  panel: { padding: Spacing.three + Spacing.one, borderRadius: Radius.sheet, gap: Spacing.two },
+  title: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
 });

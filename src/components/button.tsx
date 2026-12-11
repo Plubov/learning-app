@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ButtonProps = {
@@ -39,13 +39,15 @@ export function Button({
         styles.button,
         primary
           ? { backgroundColor: tone === 'default' ? theme.tint : theme[tone] }
-          : { borderWidth: 1, borderColor: theme.border },
+          : { borderWidth: 1.5, borderColor: theme.border, backgroundColor: theme.backgroundElement },
         (inactive || pressed) && styles.dimmed,
       ]}>
       {busy ? (
-        <ActivityIndicator color={primary ? '#ffffff' : theme.text} />
+        <ActivityIndicator color={primary ? theme.onTint : theme.text} />
       ) : (
-        <ThemedText style={primary ? styles.primaryText : undefined}>{title}</ThemedText>
+        <ThemedText style={primary ? [styles.primaryText, { color: theme.onTint }] : styles.secondaryText}>
+          {title}
+        </ThemedText>
       )}
     </Pressable>
   );
@@ -53,11 +55,12 @@ export function Button({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: Spacing.two,
+    borderRadius: Radius.button,
     paddingVertical: Spacing.two + Spacing.one,
     paddingHorizontal: Spacing.four,
     alignItems: 'center',
   },
-  primaryText: { color: '#ffffff', fontWeight: 600 },
+  primaryText: { fontWeight: 500 },
+  secondaryText: { fontWeight: 500 },
   dimmed: { opacity: 0.5 },
 });

@@ -62,6 +62,9 @@ works; do not add libraries or infrastructure without saying why.
   end. Build them from the session parts in `src/components/session/`
   (layout, option cards, feedback panel, confetti) so they look and behave
   alike.
+- Colours, font, corner radius and shadow come from `src/constants/theme.ts`
+  (see `docs/DESIGN.md`); never hard-code them in a screen. Check visual
+  changes on `/dev-preview` (development only, no sign-in).
 
 ## Commands
 

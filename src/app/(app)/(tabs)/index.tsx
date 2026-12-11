@@ -146,10 +146,10 @@ export default function HomeScreen() {
 
       {current && (current.review || current.next) && (
         <View style={[styles.hero, { backgroundColor: theme.hero }]}>
-          <ThemedText style={[styles.heroLabel, styles.onTint]} numberOfLines={1}>
+          <ThemedText style={[styles.heroLabel, { color: theme.onHero }]} numberOfLines={1}>
             {current.title}
           </ThemedText>
-          <ThemedText style={[styles.heroTitle, styles.onTint]}>
+          <ThemedText style={[styles.heroTitle, { color: theme.onHero }]}>
             {current.review
               ? `🔁 ${t('stop.title')}: ${t('stop.lessons', { n: current.review.afterPosition })}`
               : current.next && t('common.lessonTitle', { n: current.next.position, title: current.next.title })}
@@ -162,7 +162,7 @@ export default function HomeScreen() {
               ]}
             />
           </View>
-          <ThemedText type="small" style={styles.onTint}>
+          <ThemedText type="small" style={{ color: theme.onHero }}>
             {t('common.lessonsDone', { done: current.done, total: current.total })}
           </ThemedText>
           <Pressable
@@ -181,7 +181,7 @@ export default function HomeScreen() {
           </Pressable>
           <Link href={`/courses/${current.id}`} asChild>
             <Pressable accessibilityRole="link" hitSlop={Spacing.two} style={styles.heroLink}>
-              <ThemedText type="small" style={styles.onTint}>
+              <ThemedText type="small" style={{ color: theme.onHero }}>
                 {t('home.courseOverview')}
               </ThemedText>
             </Pressable>
@@ -213,11 +213,10 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
 
   hero: { padding: Spacing.four, borderRadius: Spacing.four, gap: Spacing.two },
-  onTint: { color: '#ffffff' },
   heroLabel: { fontSize: 13, lineHeight: 18, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.9 },
   heroTitle: { fontSize: 24, lineHeight: 32, fontWeight: 700 },
   heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.3)', overflow: 'hidden', marginTop: Spacing.two },
-  heroBar: { height: '100%', borderRadius: 4, backgroundColor: '#ffffff' },
+  heroBar: { height: '100%', borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.95)' },
   heroButton: {
     marginTop: Spacing.two,
     backgroundColor: '#ffffff',
