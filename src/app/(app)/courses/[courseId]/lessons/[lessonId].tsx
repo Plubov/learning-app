@@ -10,11 +10,17 @@ import { glow, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { generatePractice, prepareConversation, prepareLesson } from '@/lib/ai';
-import { isLessonRun } from '@/lib/course-content';
 import { loadLessonDetail, markLessonCompleted, type LessonDetail } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
-import { explanationSteps, type FlowPage } from '@/lib/lesson-flow';
-import { buildLessonRun, extraPracticeRun, teachUnits, type RunMode } from '@/lib/lesson-run';
+import type { FlowPage } from '@/lib/lesson-flow';
+import {
+  buildLessonRun,
+  extraPracticeRun,
+  lessonLang,
+  startMode,
+  teachUnits,
+  type RunMode,
+} from '@/lib/lesson-run';
 
 /** What runs: the lesson ('full' or 'practice'), its introduction only ('teach'), or extra practice. */
 type RunKind = RunMode | 'extra';
@@ -86,8 +92,8 @@ export default function LessonScreen() {
   async function start(from: LessonDetail) {
     setAiError(null);
     if (from.started) {
-      // An older lesson whose guided run was finished continues with practice.
-      const run: RunMode = from.completed || from.learned ? 'practice' : 'full';
+      // A lesson whose guided run was finished continues with practice.
+      const run = startMode(from);
       // An older lesson without practice written yet gets it from AI first.
       if (!open(from, run)) await extra(from);
       return;
@@ -139,11 +145,7 @@ export default function LessonScreen() {
   }
 
   if (view.kind === 'run') {
-    const lang = !lesson.explanation
-      ? null
-      : isLessonRun(lesson.explanation)
-        ? lesson.explanation.lang
-        : explanationSteps(lesson.explanation).lang;
+    const lang = lessonLang(lesson.explanation);
     const taught = lesson.explanation ? teachUnits({ ...lesson, explanation: lesson.explanation }) : null;
     // The run that completes the lesson: the whole lesson, or practising it again.
     const completes = view.run === 'full' || view.run === 'practice';

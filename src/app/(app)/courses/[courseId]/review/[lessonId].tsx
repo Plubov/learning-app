@@ -7,9 +7,9 @@ import { PracticeSession } from '@/components/session/practice-session';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { loadReviewData, markReviewDone, type ReviewData } from '@/lib/courses';
-import { buildReviewExercises, REVIEW_ITEMS } from '@/lib/exercises';
 import { useT } from '@/lib/i18n';
 import type { FlowPage } from '@/lib/lesson-flow';
+import { reviewStopRun } from '@/lib/lesson-run';
 
 type Session = { data: ReviewData; pages: FlowPage[]; lessonOf: Map<string, string> };
 
@@ -31,20 +31,7 @@ export default function ReviewStopScreen() {
     loadReviewData(courseId, lessonId).then(
       (data) => {
         if (!active) return;
-        const exercises = buildReviewExercises(data.items, data.questions, data.targetLang);
-        // The words being reviewed, weakest first, as a look back before the exercises.
-        const words = [...data.items].sort((a, b) => a.proficiency - b.proficiency).slice(0, REVIEW_ITEMS);
-        setSession({
-          data,
-          pages:
-            exercises.length === 0
-              ? []
-              : [
-                  { kind: 'words', words: words.map(({ id, term, meaning }) => ({ id, term, meaning })) },
-                  ...exercises.map((exercise) => ({ kind: 'exercise' as const, exercise, retry: false })),
-                ],
-          lessonOf: new Map(data.items.map((item) => [item.id, item.lessonId])),
-        });
+        setSession({ data, ...reviewStopRun(data) });
       },
       (reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : String(reason));

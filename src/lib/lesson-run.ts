@@ -27,8 +27,16 @@ import {
   type StoredConversation,
   type StoredPractice,
 } from '@/lib/course-content';
-import { buildExercises, exerciseFor, type Exercise, type PracticeItem } from '@/lib/exercises';
-import { buildFlow, type FlowItem, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
+import {
+  buildExercises,
+  buildReviewExercises,
+  exerciseFor,
+  REVIEW_ITEMS,
+  type Exercise,
+  type PracticeItem,
+} from '@/lib/exercises';
+import { buildFlow, explanationSteps, type FlowItem, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
+import type { ReviewData } from '@/lib/courses';
 
 export type RunMode = 'full' | 'practice' | 'teach';
 
@@ -224,4 +232,41 @@ export function extraPracticeRun(source: RunSource, random: () => number = Math.
   return [...exercises.slice(0, middle), ...talk, ...exercises.slice(middle)].map((exercise) =>
     page(exercise),
   );
+}
+
+/**
+ * How "Start lesson" runs a lesson: the whole lesson the first time (and
+ * until its guided part was finished), afterwards practising it again.
+ */
+export function startMode(lesson: { started: boolean; learned: boolean; completed: boolean }): RunMode {
+  return lesson.started && (lesson.completed || lesson.learned) ? 'practice' : 'full';
+}
+
+/** The language of a lesson's own text (the learner's), for reading it aloud; null when unknown. */
+export function lessonLang(explanation: LessonExplanation | null): string | null {
+  if (!explanation) return null;
+  return isLessonRun(explanation) ? explanation.lang : explanationSteps(explanation).lang;
+}
+
+/**
+ * A review stop as a session: the words being reviewed (weakest first) as
+ * a look back, then the exercises. Empty when there is nothing to review.
+ * `lessonOf` tells which lesson each item's answers count for.
+ */
+export function reviewStopRun(
+  data: Pick<ReviewData, 'items' | 'questions' | 'targetLang'>,
+  random: () => number = Math.random,
+): { pages: FlowPage[]; lessonOf: Map<string, string> } {
+  const exercises = buildReviewExercises(data.items, data.questions, data.targetLang, random);
+  const words = [...data.items].sort((a, b) => a.proficiency - b.proficiency).slice(0, REVIEW_ITEMS);
+  return {
+    pages:
+      exercises.length === 0
+        ? []
+        : [
+            { kind: 'words', words: words.map(({ id, term, meaning }) => ({ id, term, meaning })) },
+            ...exercises.map((exercise) => page(exercise)),
+          ],
+    lessonOf: new Map(data.items.map((item) => [item.id, item.lessonId])),
+  };
 }
