@@ -62,6 +62,13 @@ Card types:
   then "Show answer" (Korean and meaning) and rate it, like recognition.
   It is not typed: typing what is heard would repeat the production
   card, which is the only flashcard with a typed answer.
+- Typed flashcard answers are checked leniently (`answerCloseness` in
+  `text.ts`): case, spaces, punctuation and blanks ("___", "~") do not
+  matter, one alternative of "A / B" or both together count, and small
+  typos are forgiven (none up to 3 letters, then one per 6 letters, at most
+  3; Korean counted in jamo). Such an answer counts as right and shows
+  "Close enough" with the exact form on the card. Lesson exercises stay
+  strict about words and endings.
   "Can't listen right now" on a listening card takes all listening cards out
   of the current session without recording anything, so they stay due and
   come back in the next session ("I can listen now" at the end of the

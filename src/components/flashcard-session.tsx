@@ -30,7 +30,7 @@ import {
 import { loadSessionCards, type SessionCard } from '@/lib/session-cards';
 import { getAutoplay, setAutoplay, speakKorean, stopSpeaking } from '@/lib/speech';
 import { supabase } from '@/lib/supabase';
-import { answersMatch, cleanText } from '@/lib/text';
+import { answerCloseness, cleanText } from '@/lib/text';
 import { deviceTimeZone } from '@/lib/time-zone';
 
 const RATING_LABELS: Record<ReviewRating, TextKey> = {
@@ -49,9 +49,10 @@ type Revealed = {
   intervals: Record<ReviewRating, number>;
   /**
    * Production cards only: what was typed and whether it matched.
-   * `dontKnow`: "I don't know" was pressed instead of typing.
+   * `dontKnow`: "I don't know" was pressed instead of typing. `close`: right,
+   * but not written exactly (a typo, missing blanks or spaces; see answerCloseness).
    */
-  typed: { value: string; correct: boolean; dontKnow: boolean } | null;
+  typed: { value: string; correct: boolean; close: boolean; dontKnow: boolean } | null;
 };
 
 /** What record_review returns (see count_activity in the points migration). */
@@ -324,8 +325,8 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
       intervals: previewIntervals(schedulerFor(card), card, new Date()),
       typed: typesAnswer
         ? dontKnow
-          ? { value: '', correct: false, dontKnow: true }
-          : { value: cleanText(answer), correct: answersMatch(answer, card.item.term), dontKnow: false }
+          ? { value: '', correct: false, close: false, dontKnow: true }
+          : closenessOf(cleanText(answer), card.item.term)
         : null,
     });
   }
@@ -416,8 +417,10 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
                   style={{ color: revealed.typed.correct ? theme.tint : theme.danger }}>
                   {revealed.typed.dontKnow
                     ? t('review.notKnown')
-                    : revealed.typed.correct
-                      ? t('review.correct')
+                    : revealed.typed.close
+                      ? t('review.close', { value: revealed.typed.value })
+                      : revealed.typed.correct
+                        ? t('review.correct')
                       : t('review.youTyped', {
                           value: revealed.typed.value === '' ? t('ex.nothing') : revealed.typed.value,
                         })}
@@ -492,6 +495,16 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
       {overlay}
     </View>
   );
+}
+
+/**
+ * A typed answer judged leniently: small typos and missing blanks or spaces
+ * still count as right (recorded as correct), so the learner is not held up
+ * by details; they see the exact form on the card.
+ */
+function closenessOf(value: string, term: string) {
+  const closeness = answerCloseness(value, term);
+  return { value, correct: closeness !== 'wrong', close: closeness === 'close', dontKnow: false };
 }
 
 /** Reports the end once, after the last card (a celebration may still be showing). */
