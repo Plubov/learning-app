@@ -6,9 +6,9 @@
 -- this week". Its progress is derived from what is already recorded
 -- (daily_activity and focus_time), never sent by the app. (Those rows are
 -- still writable by their owner, because count_activity runs as the
--- caller; locking them down is a separate change, needed before the shop.) Once the target
--- is reached the learner claims the reward; the claim is stored in
--- challenge_claims, at most once per challenge and period.
+-- caller; locking them down is a separate change, needed before the shop.)
+-- Once the target is reached the learner claims the reward; the claim is
+-- stored in challenge_claims, at most once per challenge and period.
 --
 -- The balance of rubies is the sum of daily_activity.points plus the sum of
 -- challenge_claims.rubies (later minus what was spent in the shop).
