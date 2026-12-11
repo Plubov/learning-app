@@ -53,6 +53,27 @@ export function answersMatch(typed: string, expected: string): boolean {
   return acceptedAnswers(expected).some((accepted) => matchesWithPlaceholders(answer, accepted));
 }
 
+/** A typed sentence as compared: no case, punctuation or spaces (Korean spacing varies). */
+function sentenceKey(text: string): string {
+  return cleanText(text).toLowerCase().replace(/[\p{P}\s]/gu, '');
+}
+
+/**
+ * Whether a typed answer is one of the right ones. Each is compared like
+ * answersMatch (alternatives with " / ", optional brackets) and also with
+ * case, punctuation and spaces set aside, so "저는 학생이에요" matches
+ * "저는학생이에요." Words and endings must still be right: a wrong particle
+ * is wrong.
+ */
+export function typedMatches(typed: string, answers: readonly string[]): boolean {
+  const key = sentenceKey(typed);
+  if (key === '') return false;
+  return answers.some(
+    (answer) =>
+      answersMatch(typed, answer) || acceptedAnswers(answer).some((accepted) => sentenceKey(accepted) === key),
+  );
+}
+
 /** Like cleanText, but an empty result becomes null (for optional fields). */
 export function cleanOptionalText(value: string): string | null {
   const cleaned = cleanText(value);

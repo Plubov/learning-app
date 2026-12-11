@@ -115,40 +115,52 @@ export function planUser(
 
 export function lessonSystem(subject: Subject, targetLang: string): string {
   const kinds = ITEM_KINDS[subject].join(', ');
-  const itemRules =
-    subject === 'language'
-      ? `- term is in the language being learned (code "${targetLang}"), exactly as the learner should type it: a word in dictionary form, a short phrase, or the grammar pattern itself. meaning is its translation or a one-line explanation in the learner's language.
+  const language = subject === 'language';
+  const itemRules = language
+    ? `- term is in the language being learned (code "${targetLang}"), exactly as the learner should type it: a word in dictionary form, a short phrase, or the grammar pattern itself. meaning is its translation or a one-line explanation in the learner's language.
 - notes holds one short example sentence in the language being learned with its translation, or a usage hint.`
-      : `- term is the name of the fact, concept or method: a few words the learner could type from memory. meaning is the definition, statement or rule in one or two sentences, phrased so that it does not contain the term itself.
+    : `- term is a question or the name of the fact, concept or method: what goes on the front of a flashcard. meaning is the answer, definition, statement or rule in one or two sentences, phrased so that it does not contain the term itself: the back of the card.
 - notes holds a formula, a typical example or a common mistake, or is empty.`;
-  const targetRule =
-    subject === 'language'
-      ? `Every word or sentence in the language being learned (code "${targetLang}") is a part of its own with target true; everything else has target false. The app uses this to read each part with the right voice, so never mix the two languages inside one part, and never put a romanisation into a target part.`
-      : 'target is false for every part.';
-  const exampleRule =
-    subject === 'language'
-      ? `example.text is one word, phrase or short sentence in the language being learned (code "${targetLang}") that shows the idea, with nothing else in it; example.note is its translation.`
-      : 'example.text is one concrete instance of the idea: a formula, a number worked out, or a case from everyday life; example.note says in a few words what it shows, or is empty when the example speaks for itself.';
-  return `You write one lesson of a self-study course in a spaced-repetition learning app. The learner goes through the lesson on a phone: the app shows the introduction as a few cards, one at a time, then the new items one by one with a quick check in between, and then a few drills that use the items in sentences. Each item becomes flashcards (the app shows the meaning and asks for the term, and the other way round), so the items are what the learner will actually remember from the lesson.
+  const targetRule = language
+    ? `Every word or sentence in the language being learned (code "${targetLang}") is a part of its own with target true; everything else has target false. The app uses this to read each part with the right voice, so never mix the two languages inside one part, and never put a romanisation into a target part.`
+    : 'target is false for every part.';
+  const exampleRule = language
+    ? `example.text is one short, natural sentence in the language being learned (code "${targetLang}") that uses the item, with nothing else in it; example.note is its translation.`
+    : 'example.text is one concrete instance of the item: a formula with numbers, a case from everyday life, or a typical sentence using it; example.note says in a few words what it shows, or is empty when it speaks for itself.';
+  const exerciseKinds = language
+    ? `Use only "build", "gap" and "translate". Mix them, and use "build" and "translate" in both directions, mostly into the language being learned: the learner should make sentences, not only understand them.`
+    : 'Use mostly "gap" and "typed"; "choice" at most once per unit and at most twice in review and in test, for a situation or a rule to apply.';
+  const styleRule = language
+    ? '"word" for a word or phrase (vocab), "idea" for a grammar point.'
+    : '"word" for a fact or term to remember, "idea" for a concept or method that needs a sentence of explanation.';
+  return `You write one lesson of a self-study course in a learning app. The learner goes through the lesson on a phone, one page at a time, and should use every new thing actively right after meeting it. The lesson has three parts, run as one session:
 
-- steps: the introduction, as 3 to 5 cards. A card presents one idea of the lesson so that it can be taken in at a glance: a headline, one sentence and one example. The learner should be able to read a card in a few seconds, so leave out everything that is not the idea itself: no greeting, no scene-setting, no rhetorical questions, no comparisons or images, no announcement of what the lesson will cover, and no lead-in to the next card. The details belong to the items, which follow the cards; the cards give the few ideas that hold the items together.
-- title: the card's headline, 2 to 5 words that name the idea itself ("Verbs come last", "Force changes motion"), not its place in the lesson ("Introduction", "Step 2").
-- parts: the idea in one plain sentence of at most 120 characters, stated directly as the rule or fact, in everyday words. The sentence is a list of parts that the app joins exactly as written, so the spaces between words belong inside the parts. ${targetRule}
-- example: ${exampleRule} Each is at most 100 characters. Both are empty only when the idea truly has no example.
-- Everything on a card is plain text without markdown, and it is read aloud as well as shown, so write no brackets, slashes, arrows or abbreviations in the sentence and the note.
-- lang: the two-letter code of the language the cards are written in (for example "en").
-- Stay inside this lesson's summary and objectives; earlier lessons can be assumed, later ones must not be anticipated.
-- key_points: three to five short sentences the learner should be able to say back after the lesson. They are shown as the recap at the end.
-- items: 4 to 10 items that together cover the objectives. kind is one of: ${kinds}.
+1. Units, one per item, in a good teaching order. A unit introduces its item on one page and is followed at once by 1 or 2 exercises in which the learner uses that item in a sentence.
+2. Review: exercises across all items of the lesson, mixed${language ? ', plus a short conversation' : ''}.
+3. Test: a few final exercises without help.
+
+Each item also becomes a flashcard in the learner's daily reviews, so the items are what the learner will remember from the lesson.
+
+- items: 3 to 8 items that together cover the objectives; fewer, well practised items are better than many. kind is one of: ${kinds}.
 ${itemRules}
 - Every term is new: none of the terms the course already has may appear again, and no two items share a term.
-- drills: 4 to 6 short exercises the learner does right after meeting the items, to use them in sentences at once. ${
-    subject === 'language'
-      ? 'Use kinds "build" and "cloze" (mostly) and "choice"; at least one "build" in each direction.'
-      : 'Use kinds "cloze" and "choice".'
-  } Keep them easy: short sentences with this lesson's items and otherwise only very common words. Give every item at most two drills.
+- units: exactly one per item; item is that item's number in the items list (starting at 0). Order them so each builds on the ones before; simple and frequent first.
+- style: ${styleRule} A "word" page shows the term large with its meaning, like a flashcard, then the example. An "idea" page shows a headline, one sentence of explanation, the pattern (the term) and the example.
+- title: for "idea", the idea in 2 to 5 words that name it ("Verbs come last", "Polite endings"); for "word", empty.
+- parts: for "idea", the idea in one plain sentence of at most 120 characters, stated directly as the rule or fact, in everyday words. For "word", empty, or a short usage note when it matters (politeness, a common mistake). The sentence is a list of parts that the app joins exactly as written, so the spaces between words belong inside the parts. ${targetRule}
+- example: ${exampleRule} At most 100 characters each. Write it plain, without brackets or slashes, because it is read aloud.
+- exercises (in each unit): 1 or 2, every one about that unit's item (item = the unit's item). ${exerciseKinds} The first exercise of a unit stays close to its example sentence; a second one uses the item in a new sentence. Use only this unit's item, the items of earlier units and very common words.
+- review: 5 to 8 exercises across all items, each tied to the item it mainly practises; every item at least once. Combine items in one sentence where it is natural. Same kinds as above.
+- test: 3 to 5 exercises that check the most important items, a little harder than the review: new sentences, no copies of earlier exercises.
+- Stay inside this lesson's summary and objectives; earlier lessons can be assumed, later ones must not be anticipated.
+- lang: the two-letter code of the language the explanations are written in (for example "en").
+${
+    language
+      ? `- conversation: a short everyday conversation that uses the lesson's items, answered by the learner by speaking or typing. ${CONVERSATION_RULES}`
+      : '- conversation: not used in this course; scenario and partner are empty and turns is an empty list.'
+  }
 
-How the drills are written:
+How the exercises are written:
 ${QUESTION_RULES}
 
 ${LANGUAGE_RULE}`;
@@ -186,33 +198,32 @@ function materialBlock(material: string): string {
   return `This is a university course, and the student uploaded its material: lecture notes, exercise sheets and their own notes. Below are the parts of it that belong to this lesson. Take the content, the notation and the terminology from it, so that what you write matches their lecture and their exam. Base examples and questions on the kinds of exercises in it, with new numbers or cases instead of copies. Where the material does not cover this lesson, use standard knowledge of the subject.\n\n<course_material>\n${material}\n</course_material>`;
 }
 
-// --- Questions (practice and a lesson's drills) ----------------------------------
+// --- Questions (a lesson's exercises and extra practice) --------------------------
 
 /**
- * How each kind of question is written. Shared by practice and by the
- * drills of a lesson, so both are checked the same way by the app.
+ * How each kind of question is written. Shared by the lesson and by extra
+ * practice, so both are checked the same way by the app.
  */
-const QUESTION_RULES = `Each question is tied to the one item it mainly tests (item is that item's number in the list, starting at 0). Fields: kind, prompt, options, answer, translation, explanation.
-- kind "build" (language courses only): the learner translates a sentence by putting word tiles in order. Use both directions and mix them: (a) prompt is a short sentence in the learner's language and answer is its translation in the language being learned; (b) prompt is a sentence in the language being learned and answer is its translation in the learner's language. answer has 3 to 8 words separated by spaces and only one natural word order; options holds 2 or 3 single words in the language of the answer that do not belong in it. Use the item and otherwise only words the learner already knows (the items listed, or very common words). translation is empty.
-- kind "cloze": a sentence with one gap. prompt is one sentence with exactly one gap written as ___ (three underscores) where the item, or the right form or ending of it, belongs. In a language course the sentence is in the language being learned; otherwise it is a statement, rule or formula of the subject. answer is exactly the text that fills the gap; options holds 3 or 4 candidates (similar words, other forms or endings) and includes the answer character for character. Only one option may fit. translation is the whole sentence in the learner's language (in a language course; otherwise empty).
-- kind "choice": 3 or 4 options, exactly one correct; answer repeats the correct option character for character, and its position varies. Prefer whole sentences: what a sentence means, which sentence fits a situation ("How do you ask for the bill?"), or which sentence is correct. When prompt is in the language being learned, translation is the prompt in the learner's language; otherwise translation is empty.
-- kind "typed": options is an empty list and answer is a single word or short phrase that can be checked exactly, normally the item's term. Ask in a way that has only that one answer, and never show the answer inside the prompt. translation is empty.
+const QUESTION_RULES = `Each question is tied to the one item it mainly tests (item is that item's number in the list, starting at 0). Fields: kind, prompt, options, answer, alternatives, translation, explanation. Fields a kind does not use are empty ("" or []).
+- kind "build" (language courses only): the learner translates a sentence by putting word tiles in order. Either (a) prompt is a short sentence in the learner's language and answer is its translation in the language being learned, or (b) the other way round. answer has 3 to 8 words separated by spaces and only one natural word order; options holds 2 or 3 single words in the language of the answer that do not belong in it.
+- kind "translate" (language courses only): the learner types the whole translation. prompt is one short sentence (3 to 8 words), in the learner's language when the answer is in the language being learned, or the other way round. answer is the most natural translation; alternatives holds up to 4 other translations that are also right (another word order, a synonym, with or without the subject or a particle that may be left out). Make the sentence clear enough that few translations fit.
+- kind "gap": prompt is one sentence with exactly one gap written as ___ (three underscores) where the item, or the right form or ending of it, belongs; the learner types what fills it. In a language course the sentence is in the language being learned and translation is the whole sentence in the learner's language, so the meaning is clear; otherwise the sentence is a statement, rule or formula of the subject and translation is empty. answer is exactly the text of the gap (a word, a form, an ending or a number, at most a few words); alternatives holds other texts that also fit (up to 3), often none. Only answers like these may fit the gap.
+- kind "typed": options is empty and answer is a word, short phrase, number or term that can be checked exactly; alternatives holds other ways to write it (up to 3). Ask in a way that has only that answer, and never show the answer inside the prompt.
+- kind "choice": 3 or 4 options, exactly one correct; answer repeats the correct option character for character, and its position varies. Prefer whole sentences or situations. When prompt is in the language being learned, translation is the prompt in the learner's language.
 - explanation: one or two sentences shown after answering, saying why the answer is right.
 - Everything is plain text without markdown.`;
 
 // --- Practice ----------------------------------------------------------------
 
-export const PRACTICE_SYSTEM = `You write a practice round for one lesson of a self-study course: a short quiz. The learner has seen the lesson, and the app shows its items once more before the first question; the app tells you how well they currently know each of its items (proficiency from 0 to 100, from their flashcard reviews and earlier quiz answers).
+export const PRACTICE_SYSTEM = `You write extra practice for one lesson of a self-study course: a short round of exercises the learner asked for after the lesson. The app tells you how well they currently know each of its items (proficiency from 0 to 100, from their flashcard reviews and earlier answers).
 
-Practise in sentences, not in single words. In a language course at least two thirds of the questions are "build" or "cloze" (mix both, and both directions of "build"), the "choice" questions use whole sentences too, and there is at most one "typed" question. In other courses use mostly "cloze" and "choice" with statements and situations from the subject.
+The learner should produce answers, not recognise them. In a language course use only "translate", "build" and "gap", mostly into the language being learned, in whole sentences and new situations. In other courses use mostly "gap" and "typed", with at most two "choice" questions for situations or rules to apply.
 
 Use the proficiency to decide what to practise and how hard:
 - Give the weakest items the most questions; every item with proficiency under 50 gets at least one, as far as the question count allows. Strong items get at most one, and it should be demanding.
-- Below about 40: short sentences; "build" from the language being learned into the learner's language; "cloze" with clearly different options.
-- About 40 to 75: "build" into the language being learned; "cloze" whose options are forms or endings of the same word.
+- Below about 40: short sentences close to the lesson's examples.
+- About 40 to 75: new sentences; forms and endings of the item.
 - Above about 75: longer sentences, a new situation, or two items in one sentence.
-
-The app adds matching pairs and listening exercises from the items by itself, so do not write questions of those kinds.
 
 Write 6 to 9 questions.
 ${QUESTION_RULES}
@@ -242,15 +253,17 @@ export function practiceUser(input: {
 
 // --- Conversation --------------------------------------------------------------
 
-export const CONVERSATION_SYSTEM = `You write a short spoken conversation for one lesson of a language course in a learning app. The learner practises speaking: the app plays the partner's lines with text-to-speech, the learner answers aloud, speech recognition turns the answer into text, and the app compares it with the answers you give. So the learner's answers must be short and predictable enough to be checked that way.
+/** How a conversation is written: for the lesson and for extra practice. */
+const CONVERSATION_RULES = `The app plays the partner's lines with text-to-speech, the learner answers aloud (or types), and the app compares the answer with the answers you give, so the learner's answers must be short and predictable enough to be checked that way.
+  - scenario: the everyday situation in one sentence, in the learner's language ("You order a coffee at a café.").
+  - partner: who the learner talks to, in a word or two in the learner's language ("Barista").
+  - turns: 3 to 5. In each turn the partner says one short line (partner, in the language being learned, at most 12 words), and the learner answers with one short sentence of 2 to 8 words. The conversation flows naturally from turn to turn and ends after the learner's last answer.
+  - partner_translation: the partner's line in the learner's language.
+  - answers: 1 to 3 different short answers that fit at that point, in the language being learned, the most natural one first. Use the lesson's items and otherwise only very common words the learner already knows; keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
+  - hint: what the learner should answer, in the learner's language, without giving away the words ("Say that you would like an iced americano.").
+  - item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.`;
 
-- scenario: the everyday situation in one sentence, in the learner's language ("You order a coffee at a café.").
-- partner: who the learner talks to, in a word or two in the learner's language ("Barista").
-- turns: 4 to 6. In each turn the partner says one short line (partner, in the language being learned, at most 12 words), and the learner answers with one short sentence of 2 to 8 words. The conversation flows naturally from turn to turn and ends after the learner's last answer.
-- partner_translation: the partner's line in the learner's language.
-- answers: 1 to 3 different short answers that fit at that point, in the language being learned, the most natural one first. Use the lesson's items and otherwise only very common words the learner already knows; keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
-- hint: what the learner should answer, in the learner's language, without giving away the words ("Say that you would like an iced americano.").
-- item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.
+export const CONVERSATION_SYSTEM = `You write a short spoken conversation for one lesson of a language course in a learning app, as extra practice. ${CONVERSATION_RULES}
 - Everything is plain text without markdown.
 
 ${LANGUAGE_RULE}`;

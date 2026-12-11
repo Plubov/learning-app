@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -17,6 +18,8 @@ type Props = {
   explanation?: string;
   buttonTitle: string;
   onContinue: () => void;
+  /** Small links under the explanation ("My answer was right", "Teach me again"). */
+  extra?: ReactNode;
 };
 
 /**
@@ -24,7 +27,7 @@ type Props = {
  * rises from the bottom with the verdict, the right answer if needed, a
  * short explanation and the button to go on.
  */
-export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue }: Props) {
+export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue, extra }: Props) {
   const theme = useTheme();
   const { radius, cardShadow } = useTokens();
   const { t } = useT();
@@ -57,6 +60,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
             {explanation}
           </ThemedText>
         )}
+        {extra}
         <Button title={buttonTitle} tone={correct ? 'success' : 'danger'} onPress={onContinue} />
       </View>
     </Appear>

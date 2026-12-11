@@ -79,6 +79,11 @@ Project:
 - [x] Review stops after every third lesson, made without AI
 - [x] Conversations per lesson, answered by speaking (browser speech
       recognition on the web) or typing
+- [x] Lessons rebuilt as one session: each new item taught with an example
+      and used at once (typed gaps, translating, sentence building), then
+      repetition with the conversation, then a final test; lesson page with
+      only a title and one button, "Teach me again" and extra practice as
+      small extras
 - [ ] Speech recognition in the phone app (needs a development build)
 - [x] First real course tried end to end with an API key; prompts adjusted
 - [x] Remove a course or deck (hidden; the learning record stays)

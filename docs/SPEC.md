@@ -109,57 +109,74 @@ AI is used in three places, and only there:
    weeks: the lessons in order, at their own pace. It is made again only
    when the learner asks for a change. Lessons already started are kept; the rest is replaced.
 2. A lesson's content, once per lesson, with the small model, when the
-   learner presses "Start lesson": an introduction of 3 to 5 cards (each one
-   idea: a headline, one sentence and one example, to be taken in at a
-   glance; no running text), key points, 4 to 10 items and 4 to 6 drills
-   (short sentence exercises with the new items, done at the end of the
-   guided run). The items become cards and enter the normal daily reviews.
-3. Practice, on demand, with the small model: 6 to 9 questions, chosen
-   and graded in difficulty from the learner's proficiency per item, and
-   written as sentences rather than single words. In a language course at
-   least two thirds are sentence building (word tiles, in both directions:
-   into the language being learned and back into the learner's language)
-   or gaps (a sentence with one gap and 3 or 4 candidates, with its
-   translation); multiple choice uses whole sentences too, and there is at
-   most one typed answer. Other courses use mostly gaps (a statement,
-   rule or formula with a gap) and multiple choice.
+   learner first presses "Start lesson": 3 to 8 items, one unit per item
+   (how it is introduced, an example sentence and 1 or 2 exercises that use
+   it), 5 to 8 review exercises across the lesson, 3 to 5 test exercises
+   and, in language courses, a short conversation (3 to 5 turns). The items
+   become cards and enter the normal daily reviews.
+3. Extra practice, on demand, with the small model: 6 to 9 questions,
+   chosen and graded in difficulty from the learner's proficiency per item,
+   written as sentences, plus a new conversation in language courses.
 
-Everything else is fixed code. A lesson is always the same template (goals,
-Learn, Practise, the lesson's items); the model only fills the slots.
-Answers are checked in the app, not by AI.
+The exercises are active: the learner produces the answer instead of
+recognising it. Language courses use sentence building (word tiles, in
+both directions), gaps typed into a sentence (with its translation) and
+whole sentences translated by typing, mostly into the language being
+learned. Other courses use typed gaps in a statement, rule or formula,
+short typed answers and, at most once or twice, multiple choice for a
+situation to apply a rule to. A typed answer is right when it equals the
+answer or one of the alternatives the AI gave, ignoring case, spaces,
+punctuation and the Unicode form; a near miss is not accepted, but the
+learner can press "My answer was right" (a typo, another correct
+wording), which counts it as right.
 
-The lesson page is a short overview. Learning and practising each open as a
-full-screen session that shows one page at a time, with a progress bar, a
-close button and a sound switch on top and the action at the bottom.
+Everything else is fixed code; the model only fills the slots. Answers are
+checked in the app, not by AI.
 
-The guided run is played like a game, one thing at a time: the
-introduction cards, then the new items in pairs, each pair followed by a
-quick exercise per item, built in the app from the lesson's own items.
-Its kind changes in turn: pick the meaning, pick the meaning only by ear
-(language courses), pick the term for a meaning. Then come the lesson's
-drills (sentence building and gaps; lessons prepared before drills
-existed get sentence building from the examples of their cards), the key
-points as a recap, and a result page with points, the best streak and
-confetti, from which practice starts directly. Exercises get the same
-feedback as in practice (sound, animation, "3 in a row"), and a combo
-counter shows answers right in a row. Every answer in the run is stored
-like a practice answer: it earns points, counts for the daily goal and
-for proficiency. With "Auto sound" on, each page is read aloud by the
-device's text-to-speech, switching voice between the learner's language
-and the language being learned; a prompt in the language being learned
-is read too, a translation never.
+The lesson page shows only the lesson's number and title and one button:
+"Start lesson" (the first time: AI writes the lesson, then it runs),
+"Continue lesson" or, once done, "Practise again". Below it, small and
+only after the lesson was started: "Teach me again" (the introduction
+once more, no AI) and "Extra practice" (new exercises from AI). There is
+no description and no separate learn and practise part.
 
-A practice session opens with the lesson's items once more on one page
-(term and meaning; tap to hear), then goes straight to the exercises. The
-app adds its own exercises to the AI's questions, made from the lesson's
-items without AI: matching pairs (the four weakest items) and, in language
-courses, listening (hear the word, choose its meaning). After each answer a
-green or red panel gives the verdict, the right answer and the explanation,
-with a sound and a small animation. An exercise answered wrongly comes back
-once at the end. The session ends with a result page (right at the first
-try, best streak, points earned) and confetti. Every answer, including each
-attempt at a pair, is stored in `review_events` with the kind of exercise
-in `response.exercise`.
+A lesson is one full-screen session, one page at a time, with a progress
+bar, a close button and a sound switch on top and the action at the
+bottom (`src/lib/lesson-run.ts`):
+
+1. Introduction: each item on its own page, then at once 1 or 2
+   exercises that use it. A word or phrase looks like a flashcard (the
+   word large, its meaning, an example sentence); a grammar point or a
+   concept has a headline, one sentence, the pattern and an example.
+2. Repetition ("Now use it all"): the review exercises mixed, with the
+   conversation's turns in the middle (language courses). An exercise
+   answered wrongly here or in the introduction comes back once at the
+   end of this part.
+3. Final test: a few exercises without help; mistakes do not come back,
+   and the result page shows the test score.
+
+The result page has the score, the best streak, the points and confetti.
+Finishing the session marks the lesson done (closing early does not).
+"Practise again" runs the repetition (now with the introduction's
+exercises mixed in) and the test, without the introduction.
+
+Under an exercise, and in the red panel after a wrong answer, a small
+"Teach me again" link shows the item's introduction page again, then
+returns to the exercise (not in the test or the conversation).
+
+Feedback: after each answer a green or red panel gives the verdict, the
+right answer and the explanation, with a sound and a small animation; a
+combo counter shows answers right in a row ("3 in a row"). Every answer
+is stored in `review_events` with the kind of exercise in
+`response.exercise` and earns points; it counts for the daily goal and
+for proficiency. An answer is stored when the learner moves on, so "My
+answer was right" can still change it. With "Auto sound" on, each page is
+read aloud by the device's text-to-speech, switching voice between the
+learner's language and the language being learned; a prompt in the
+language being learned is read too, a translation never.
+
+Lessons prepared before 2026-12-11 keep their content: their old
+introduction cards and exercises run first, then their practice.
 
 Sound: one stored switch turns automatic reading aloud and the sound
 effects on or off, in reviews, lessons and practice. The effects are three
@@ -170,37 +187,32 @@ of the item's cards (how stable the memory is, reduced when long overdue)
 and the latest five quiz answers about it. A lesson's proficiency is the
 average of its items. Rules: `src/lib/proficiency.ts`.
 
-A lesson has two marks: learned (the guided run was finished once) and done
-(the first finished practice session). The next lesson of a course is the
-first one in order that is not done.
+A lesson is done once its session was finished. (Lessons from before
+2026-12-11 may also be marked learned but not done; they continue with
+practice.) The next lesson of a course is the first one in order that is
+not done.
 
 Review stops: after every third lesson the path has a review stop, which
 repeats everything learned so far (all lessons up to the stop). Its
 session is made without AI: the eight weakest items (by proficiency) get
-one exercise each, taken from the questions already written for their
-lessons (practice and drills; sentence building and gaps first), or made
-from the items when there is none (pick the meaning, by ear in language
-courses), plus one round of matching pairs. A stop can be done once its
-lessons are finished; until it is done it is the next step of the course
-(on the course screen, the home screen and the course list), before the
-next lesson, also when later lessons were done first. Its answers are
-stored like practice answers. Rules: `src/lib/review-stops.ts`.
+one exercise each, taken from the exercises already written for their
+lessons (translating, sentence building and gaps first), or made from the
+items when there is none (pick the meaning, by ear in language courses),
+plus one round of matching pairs. A stop can be done once its lessons are
+finished; until it is done it is the next step of the course (on the
+course screen, the home screen and the course list), before the next
+lesson, also when later lessons were done first. Its answers are stored
+like practice answers. Rules: `src/lib/review-stops.ts`.
 
-Conversations (language courses): the lesson page offers a conversation
-next to Learn and Practise. AI writes it once, on demand, with the small
-model (a fourth use, like practice): an everyday situation, who the
-learner talks to, and 4 to 6 turns, each with the partner's line, its
-translation, 1 to 3 short answers that fit and a hint in the learner's
-language. It is kept until the learner asks for a new one. In the
-session the partner's line is read aloud and shown (translation and hint
-on request); the learner answers by speaking or typing, and earlier turns
-stay on screen as chat bubbles. The app checks the answer itself
+Conversations (language courses) are part of the lesson's repetition.
+Each turn is one exercise: the scenario and the partner's line are shown
+and read aloud (translation and hint on request), and the learner answers
+by speaking or typing. The app checks the answer itself
 (`src/lib/talk.ts`): spaces and punctuation are ignored, Korean is
 compared letter by letter (jamo), and an answer at least 75 % like one of
-the answers counts as right, so a misheard sound does not fail it. A wrong
-answer may be tried once more; "I don't know" shows the answer. Answers
-are stored like practice answers (exercise "talk", `response.type`
-"speech" or "text") and earn 10 points.
+the answers counts as right, so a misheard sound does not fail it. Answers
+are stored like other answers (exercise "talk", `response.type` "speech"
+or "text") and earn 10 points.
 
 Speech recognition: Expo has no module for it and Expo Go cannot load
 one, so speaking works in the web version, with the browser's own
@@ -307,8 +319,9 @@ letting users pick their model needs no change to screens or prompts.
   and a wrong answer earns none. A matched pair 2; a multiple choice, a
   listening choice or a flashcard that is only looked at (recognition,
   listening) 5; a typed answer
-  (in practice or on a flashcard), a filled gap and an answer in a
-  conversation 10; a sentence built from word tiles 15.
+  (in practice or on a flashcard), a filled gap (picked or typed) and an
+  answer in a conversation 10; a sentence built from word tiles or
+  translated by typing 15.
   A flashcard earns its points unless it is rated "Again". The values live
   in one place, the database function `event_points`.
 - Daily goal: two goals, and reaching either one completes the day: a
@@ -461,7 +474,7 @@ Voice: study courses are read a little slower than guided courses.
 Only the speed changes, never the pitch, which makes natural voices
 sound strained.
 
-What is read aloud: explanations (lesson steps, recap) are read; translations
+What is read aloud: explanations (introduction pages, examples) are read; translations
 of words and of example sentences are not. In a Korean course the text is
 cut by its letters, so every stretch of Hangul gets the Korean voice and
 everything else the voice of the learner's language, whatever the AI

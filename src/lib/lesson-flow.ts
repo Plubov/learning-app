@@ -1,30 +1,62 @@
 /**
- * The guided run through a lesson: what is shown page by page, and what is
- * read aloud. Pure functions (randomness is a parameter), so they can be
- * tested; the session screen is src/components/session/practice-session.tsx,
- * which also runs practice and review sessions.
+ * The pages of a session and what is read aloud on them. Pure functions
+ * (randomness is a parameter), so they can be tested; the session screen is
+ * src/components/session/practice-session.tsx, which runs lessons, practice
+ * and reviews.
  *
- * Order of pages: the introduction cards one at a time, then the new items
- * in small groups, each group followed by a quick exercise per item (its
- * kind rotates: pick the meaning, pick the meaning only by ear, pick the
- * term for the meaning), then the lesson's sentence drills, and the key
- * points as a recap at the end.
+ * Lessons written since 2026-12-11 are put together in lesson-run.ts. This
+ * file also builds the run of older lessons (buildFlow): the introduction
+ * cards one at a time, then the new items in small groups, each group
+ * followed by a quick exercise per item (its kind rotates: pick the meaning,
+ * pick the meaning only by ear, pick the term for the meaning), then the
+ * lesson's sentence drills, and the key points as a recap at the end.
  */
-import { wordKey, type LessonExplanation, type LessonStep } from '@/lib/course-content';
+import {
+  wordKey,
+  type LessonExplanation,
+  type LessonRun,
+  type LessonStep,
+  type StepPart,
+  type UnitStyle,
+} from '@/lib/course-content';
 import { exerciseFor, tilesFor, type Exercise } from '@/lib/exercises';
 import { splitKorean, targetSpeech, textForSpeech } from '@/lib/speech-text';
 
 export type FlowItem = { id: string; term: string; meaning: string; notes: string | null };
 
+/** An explanation of a lesson prepared before 2026-12-11. */
+export type OldExplanation = Exclude<LessonExplanation, LessonRun>;
+
+/**
+ * A new item introduced on its own page: a word like a flashcard (the word,
+ * its meaning), an idea with a headline and one sentence; both with an
+ * example sentence.
+ */
+export type TeachUnit = {
+  itemId: string;
+  term: string;
+  meaning: string;
+  style: UnitStyle;
+  title: string;
+  parts: StepPart[];
+  example: { text: string; note: string } | null;
+};
+
 /** A page of a session: a lesson, a practice round or a review. */
 export type FlowPage =
+  | { kind: 'teach'; unit: TeachUnit }
+  /** The start of a part of the lesson: the repetition, or the final test. */
+  | { kind: 'phase'; phase: 'practice' | 'test' }
   | { kind: 'step'; step: LessonStep }
   | { kind: 'item'; item: FlowItem }
   | { kind: 'recap'; keyPoints: string[] }
   /** The items once more at a glance (start of a practice session). */
   | { kind: 'words'; words: Pick<FlowItem, 'id' | 'term' | 'meaning'>[] }
-  /** `retry`: asked a second time at the end, after a wrong answer. */
-  | { kind: 'exercise'; exercise: Exercise; retry: boolean };
+  /**
+   * `retry`: asked a second time at the end, after a wrong answer.
+   * `test`: part of the final test (a wrong answer does not come back).
+   */
+  | { kind: 'exercise'; exercise: Exercise; retry: boolean; test?: boolean };
 
 /** Items shown before the learner is asked about them. */
 const GROUP_SIZE = 2;
@@ -37,7 +69,7 @@ const OLD_STEP_LENGTH = 220;
  * prepared before steps existed has one text; it is cut into sentences and
  * its language is unknown (null), so only the items are read aloud.
  */
-export function explanationSteps(explanation: LessonExplanation): {
+export function explanationSteps(explanation: OldExplanation): {
   lang: string | null;
   steps: LessonStep[];
 } {
@@ -149,7 +181,7 @@ export function drillsFromExamples(
  *   (then there is no listening and no sentence building)
  */
 export function buildFlow(
-  explanation: LessonExplanation,
+  explanation: OldExplanation,
   items: readonly FlowItem[],
   targetLang: string | null,
   random: () => number = Math.random,
@@ -234,7 +266,25 @@ export function speechForPage(
         else if (piece.text !== '') segments.push({ ...piece });
       }
     };
-    if (page.kind === 'step') {
+    if (page.kind === 'teach') {
+      const { style, term, title, parts, example } = page.unit;
+      if (style === 'word') {
+        // The word, then the example; their translations are on screen.
+        const word = targetSpeech(term, targetLang);
+        if (word !== '') segments.push({ text: word, lang: targetLang });
+        if (example) add(example.text, targetLang);
+        return segments;
+      }
+      if (targetLang === 'ko') {
+        if (title) explain(sentence(title));
+        explain(parts.map((part) => part.text).join(''));
+        if (example) explain(example.text);
+      } else {
+        if (title) add(sentence(title), lang);
+        for (const part of parts) add(part.text, part.target ? targetLang : lang);
+        if (example) add(example.text, targetLang);
+      }
+    } else if (page.kind === 'step') {
       const { title, parts, example } = page.step;
       if (targetLang === 'ko') {
         if (title) explain(sentence(title));
@@ -256,7 +306,13 @@ export function speechForPage(
     }
     return segments;
   }
-  if (page.kind === 'step') {
+  if (page.kind === 'teach') {
+    const { style, term, meaning, title, parts, example } = page.unit;
+    if (style === 'word') add(`${term}: ${meaning}`, lang);
+    else if (title) add(sentence(title), lang);
+    for (const part of parts) add(part.text, lang);
+    if (example) add(example.note === '' ? example.text : `${sentence(example.text)} ${example.note}`, lang);
+  } else if (page.kind === 'step') {
     const { title, parts, example } = page.step;
     if (title) add(sentence(title), lang);
     for (const part of parts) add(part.text, lang);

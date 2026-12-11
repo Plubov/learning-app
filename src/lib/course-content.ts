@@ -6,9 +6,15 @@
 import type { StoredPractice } from '../../supabase/functions/_shared/course-schemas';
 
 export {
+  isLessonRun,
   LIMITS,
   wordKey,
+  type LessonDrill,
   type LessonExplanation,
+  type LessonRun,
+  type StepPart,
+  type StoredUnit,
+  type UnitStyle,
   type HomeworkMode,
   type HomeworkResult,
   type HomeworkVerdict,
