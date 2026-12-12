@@ -124,6 +124,38 @@ export const CARD_COLORS = {
 export type CardColor = keyof typeof CARD_COLORS;
 export const CARD_COLOR_NAMES = Object.keys(CARD_COLORS) as CardColor[];
 
+/**
+ * Colours of the app's icons (`src/components/app-icon.tsx`, the "soft
+ * gradient" style): `fill` is the light top of the gradient, `vivid` the
+ * colour it runs into, `deep` the shaded parts and details. The same in
+ * light and dark mode.
+ */
+export const ICON_COLORS = {
+  ruby: { fill: '#F6A3B7', vivid: '#E23A62', deep: '#B5244B' },
+  streak: { fill: '#FBC9A4', vivid: '#F07A2E', deep: '#C2561F' },
+  cards: { fill: '#D9CFF7', vivid: '#8C74E0', deep: '#5B47A8' },
+  lesson: { fill: '#B7E3F5', vivid: '#3AA5D6', deep: '#1F6F94' },
+  daily: { fill: '#F6E7A6', vivid: '#F2C230', deep: '#9A7A12' },
+  goal: { fill: '#A3E8CD', vivid: '#2FBF86', deep: '#1E7A58' },
+  challenge: { fill: '#F6E2A0', vivid: '#F2B92E', deep: '#8A6A0A' },
+  focus: { fill: '#C7E3DA', vivid: '#55847A', deep: '#355E55' },
+  stats: { fill: '#B7E3F5', vivid: '#3AA5D6', deep: '#1F6F94' },
+  shop: { fill: '#F8C8E4', vivid: '#E05BB0', deep: '#A32D78' },
+  review: { fill: '#D9CFF7', vivid: '#8C74E0', deep: '#5B47A8' },
+  star: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
+  starOutline: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
+  check: { fill: '#A3E8CD', vivid: '#2FBF86', deep: '#1E7A58' },
+  pause: { fill: '#D5DCE3', vivid: '#8A9BAD', deep: '#4E5D6C' },
+  wave: { fill: '#FCD9B6', vivid: '#F2A65A', deep: '#B8682A' },
+} as const;
+
+/** Mixes two "#rrggbb" colours: t = 0 gives a, t = 1 gives b. */
+export function mixColors(a: string, b: string, t: number): string {
+  const parts = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const [x, y] = [parts(a), parts(b)];
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
 /** Text, chips and the round play button on a coloured card. */
 export const CardInk = {
   text: '#17171A',

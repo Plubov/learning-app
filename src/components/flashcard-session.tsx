@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { GoalCelebration } from '@/components/goal-celebration';
@@ -378,9 +379,15 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
       <Screen>
         {label && <ThemedText type="smallBold">{label}</ThemedText>}
         <View style={styles.topRow}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('review.left', { n: queue.length })} · ⭐ {points}
-          </ThemedText>
+          <View style={styles.iconRow}>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('review.left', { n: queue.length })} ·
+            </ThemedText>
+            <AppIcon name="ruby" size={16} />
+            <ThemedText type="small" themeColor="textSecondary">
+              {points}
+            </ThemedText>
+          </View>
           {autoplay !== null && (
             <Pressable onPress={toggleAutoplay} accessibilityRole="button" hitSlop={Spacing.two}>
               <ThemedText type="small" themeColor="textSecondary">
@@ -525,6 +532,7 @@ function addCards(before: SessionCard[], more: SessionCard[]): SessionCard[] {
 }
 
 const styles = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   fill: { flex: 1 },
   card: {
     alignItems: 'center',

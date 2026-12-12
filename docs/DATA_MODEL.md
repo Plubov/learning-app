@@ -157,6 +157,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | scheduled | boolean | default true; false = no week schedule, lessons in order at the learner's pace |
 | planned_at | timestamptz null | null = no plan yet |
 | plan_model | text null | model that wrote the current plan |
+| content_lang | text null | language of the course's texts ('en', 'de', 'es', 'ko'); set from the app language by the first AI request (normally the plan) and then kept, so switching the app language does not mix languages in one course |
 | weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
 | focus_links | jsonb | focus timer: allowed links, `[{"label", "url"}]`, at most 20; opening one from the timer keeps it running |
 | removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
@@ -316,6 +317,41 @@ No delete policy: the history only disappears with the account.
 The streak is computed in the app (`src/lib/streak.ts`): days in a row with
 `goal_met_at` set, ending today, or ending yesterday while today's goal is
 not met yet.
+
+### challenge_claims (append-only)
+Rewards collected for challenges. A challenge is a target over a period
+(today, or this week from Monday, in `profiles.timezone`); its progress is
+derived from `daily_activity` and `focus_time`, never sent by the app.
+
+| column | type | note |
+|---|---|---|
+| challenge | text | key from `challenge_defs()`, e.g. `day_cards` |
+| period_start | date | first day of the period it was reached in |
+| rubies | int | the reward |
+| claimed_at | timestamptz | |
+
+Unique per (user_id, challenge, period_start), so each reward is collected
+once per period. Read and insert only; the insert policy accepts a row only
+when `challenge_claimable` says it is the current period, the right reward
+and the target is reached by the recorded activity. (`daily_activity` is
+still writable by its owner, since `count_activity` runs as the caller;
+locking it down is a separate change, needed before the shop.)
+
+Functions:
+- `challenge_defs()`: the one place that lists the challenges (key, period
+  `day`/`week`, target, rubies). Day: `day_goal` (reach the daily goal,
+  +10), `day_cards` (20 flashcard reviews, +5), `day_focus` (25 minutes of
+  focus, +10). Week: `week_goals` (daily goal on 5 days, +40),
+  `week_rubies` (500 rubies earned, +30), `week_focus` (2 hours of focus,
+  +30).
+- `challenges()`: every challenge with its current `period_start`,
+  `progress` and whether it is `claimed`; what the app shows.
+- `claim_challenge(challenge)`: collects a reached reward and returns the
+  rubies; fails with "challenge not reached" or "already claimed".
+
+Rubies are what the app calls points. The balance is the sum of
+`daily_activity.points` plus the sum of `challenge_claims.rubies` (later
+minus what is spent in the shop).
 
 ## AI
 

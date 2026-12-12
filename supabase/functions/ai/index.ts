@@ -98,6 +98,23 @@ function langOf(body: Body): AppLanguage | null {
   return APP_LANGUAGES.find((code) => code === body.lang) ?? null;
 }
 
+/**
+ * The language a course's texts are written in. It is fixed the first time
+ * (from the app language of that request), so switching the app language
+ * later does not give one course texts in two languages.
+ */
+async function courseLang(ctx: Context, course: CourseRow, body: Body): Promise<AppLanguage | null> {
+  const stored = APP_LANGUAGES.find((code) => code === course.content_lang);
+  if (stored) return stored;
+  const lang = langOf(body);
+  if (lang) {
+    const saved = await ctx.supabase.from('courses').update({ content_lang: lang }).eq('id', course.id);
+    if (saved.error) throw new AiError(`Database error (course language): ${saved.error.message}`, 500);
+    course.content_lang = lang;
+  }
+  return lang;
+}
+
 function uuid(value: unknown, name: string): string {
   if (typeof value !== 'string' || !/^[0-9a-f-]{36}$/i.test(value)) {
     throw new AiError(`${name} is missing`, 400);
@@ -252,13 +269,14 @@ type CourseRow = {
   roadmap: { title: string }[] | null;
   scheduled: boolean;
   planned_at: string | null;
+  content_lang: string | null;
 };
 
 async function loadCourse(ctx: Context, courseId: string): Promise<CourseRow> {
   return must(
     await ctx.supabase
       .from('courses')
-      .select('id, kind, goal, level, weeks, minutes_per_day, source_id, deck_id, title, summary, roadmap, scheduled, planned_at')
+      .select('id, kind, goal, level, weeks, minutes_per_day, source_id, deck_id, title, summary, roadmap, scheduled, planned_at, content_lang')
       .eq('id', courseId)
       .maybeSingle(),
     'Course',
@@ -390,6 +408,7 @@ async function planCourse(ctx: Context, body: Body): Promise<void> {
     throw new AiError('The daily limit for course plans is reached. Try again tomorrow.', 429);
   }
   const material = await courseMaterial(ctx, course);
+  const lang = await courseLang(ctx, course, body);
 
   const kept = course.planned_at
     ? outlineOf(await loadOutline(ctx, course.id)).filter((l) => l.started)
@@ -405,7 +424,7 @@ async function planCourse(ctx: Context, body: Body): Promise<void> {
     'plan_course',
     {
       tier: 'plan',
-      system: inLanguage(PLAN_SYSTEM, langOf(body)),
+      system: inLanguage(PLAN_SYSTEM, lang),
       messages: [
         {
           role: 'user',
@@ -470,13 +489,14 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
     'items',
   ) as { term: string }[];
   const existingTerms = terms.map((t) => t.term);
+  const lang = await courseLang(ctx, course, body);
 
   const { value: content } = await runAi(
     ctx,
     'prepare_lesson',
     {
       tier: 'light',
-      system: inLanguage(lessonSystem(subject, targetLang), langOf(body)),
+      system: inLanguage(lessonSystem(subject, targetLang), lang),
       messages: [
         {
           role: 'user',
@@ -488,7 +508,7 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
             lesson,
             existingTerms,
             // A study course is taught from the student's own material.
-            material: await lessonMaterial(ctx, course, lesson, langOf(body)),
+            material: await lessonMaterial(ctx, course, lesson, lang),
           }),
         },
       ],
@@ -547,12 +567,13 @@ async function generatePractice(ctx: Context, body: Body): Promise<void> {
     };
   });
 
+  const lang = await courseLang(ctx, course, body);
   const { value: practice } = await runAi(
     ctx,
     'generate_practice',
     {
       tier: 'light',
-      system: inLanguage(PRACTICE_SYSTEM, langOf(body)),
+      system: inLanguage(PRACTICE_SYSTEM, lang),
       messages: [
         {
           role: 'user',
@@ -561,7 +582,7 @@ async function generatePractice(ctx: Context, body: Body): Promise<void> {
             lesson,
             targetLang: subject === 'language' ? targetLang : '',
             items: withProficiency,
-            material: await lessonMaterial(ctx, course, lesson, langOf(body)),
+            material: await lessonMaterial(ctx, course, lesson, lang),
           }),
         },
       ],
@@ -626,7 +647,7 @@ async function chat(ctx: Context, body: Body): Promise<void> {
           scheduled: course.scheduled,
           outline: outlineOf(await loadOutline(ctx, course.id)),
         }),
-        langOf(body),
+        await courseLang(ctx, course, body),
       ),
       messages: [...history, { role: 'user', content: text }],
       schema: TUTOR_REPLY_SCHEMA,
@@ -773,7 +794,7 @@ async function checkHomework(ctx: Context, body: Body): Promise<void> {
     'check_homework',
     {
       tier: 'plan',
-      system: inLanguage(homeworkSystem(homework.mode), langOf(body)),
+      system: inLanguage(homeworkSystem(homework.mode), await courseLang(ctx, course, body)),
       messages: [
         {
           role: 'user',
@@ -838,7 +859,7 @@ async function prepareConversation(ctx: Context, body: Body): Promise<void> {
     'prepare_conversation',
     {
       tier: 'light',
-      system: inLanguage(CONVERSATION_SYSTEM, langOf(body)),
+      system: inLanguage(CONVERSATION_SYSTEM, await courseLang(ctx, course, body)),
       messages: [
         {
           role: 'user',

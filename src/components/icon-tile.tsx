@@ -1,12 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 
+import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import type { ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
-  /** An emoji, a letter or a short sign such as ✓. */
-  label: string;
+  /** A letter or a short sign such as ✓ (or an emoji where no icon fits). */
+  label?: string;
+  /** One of the app's icons, drawn instead of a label. */
+  icon?: AppIconName;
   /** Background colour; a soft one, e.g. tintSoft or successSoft. */
   background?: ThemeColor;
   /** Colour of a letter or sign (emoji keep their own colours). */
@@ -20,7 +23,7 @@ type Props = {
  * The small coloured square in front of a list row or an answer, as in the
  * design template: a soft background with an icon or letter in the middle.
  */
-export function IconTile({ label, background = 'tintSoft', color = 'tint', size = 36, round }: Props) {
+export function IconTile({ label, icon, background = 'tintSoft', color = 'tint', size = 36, round }: Props) {
   const theme = useTheme();
   return (
     <View
@@ -33,9 +36,14 @@ export function IconTile({ label, background = 'tintSoft', color = 'tint', size 
           backgroundColor: theme[background],
         },
       ]}>
-      <ThemedText style={[styles.label, { color: theme[color], fontSize: size * 0.45, lineHeight: size * 0.62 }]}>
-        {label}
-      </ThemedText>
+      {icon ? (
+        <AppIcon name={icon} size={Math.round(size * 0.7)} />
+      ) : (
+        <ThemedText
+          style={[styles.label, { color: theme[color], fontSize: size * 0.45, lineHeight: size * 0.62 }]}>
+          {label}
+        </ThemedText>
+      )}
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
+import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { glow, Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
@@ -18,6 +19,8 @@ type ButtonProps = {
   busy?: boolean;
   /** 'small': a compact button beside other content (e.g. in a list row). */
   size?: 'normal' | 'small';
+  /** One of the app's icons, in front of the title. */
+  icon?: AppIconName;
 };
 
 export function Button({
@@ -28,6 +31,7 @@ export function Button({
   disabled,
   busy,
   size = 'normal',
+  icon,
 }: ButtonProps) {
   const theme = useTheme();
   const { radius } = useTokens();
@@ -45,19 +49,25 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         { borderRadius: radius.button },
-        primary
-          ? [{ backgroundColor: color }, !inactive && glow(color)]
-          : { backgroundColor: soft },
+        primary ? [{ backgroundColor: color }, !inactive && glow(color)] : { backgroundColor: soft },
+        icon && styles.withIcon,
         size === 'small' && styles.small,
         (inactive || pressed) && styles.dimmed,
       ]}>
       {busy ? (
         <ActivityIndicator color={primary ? theme.onTint : theme.text} />
       ) : (
-        <ThemedText
-          style={[styles.text, size === 'small' && styles.smallText, { color: primary ? theme.onTint : color }]}>
-          {title}
-        </ThemedText>
+        <>
+          {icon && <AppIcon name={icon} size={size === 'small' ? 18 : 22} />}
+          <ThemedText
+            style={[
+              styles.text,
+              size === 'small' && styles.smallText,
+              { color: primary ? theme.onTint : color },
+            ]}>
+            {title}
+          </ThemedText>
+        </>
       )}
     </Pressable>
   );
@@ -75,5 +85,6 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
   small: { minHeight: 40, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   smallText: { fontSize: 14, lineHeight: 20 },
+  withIcon: { flexDirection: 'row', gap: Spacing.two },
   dimmed: { opacity: 0.5 },
 });

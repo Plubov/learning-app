@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon, isAppIcon, type AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { IconTile } from '@/components/icon-tile';
 import { CoursePath } from '@/components/course-path';
@@ -186,9 +187,12 @@ export default function CourseScreen() {
         )}
         {due ? (
           <>
-            <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
-              🔁 {t('stop.title')}: {t('stop.lessons', { n: due.afterPosition })}
-            </ThemedText>
+            <View style={styles.iconRow}>
+              <AppIcon name="review" size={28} />
+              <ThemedText style={[styles.heroNext, styles.grow, { color: theme.onHero }]} numberOfLines={2}>
+                {t('stop.title')}: {t('stop.lessons', { n: due.afterPosition })}
+              </ThemedText>
+            </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => openReview(due.afterId)}
@@ -232,7 +236,7 @@ export default function CourseScreen() {
       <View style={styles.tools}>
         {deck && (
           <ToolCard
-            icon="🗂️"
+            icon="cards"
             title={t('course.flashcards')}
             subtitle={t('course.flashcardsSub')}
             onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
@@ -283,11 +287,13 @@ export default function CourseScreen() {
           <ThemedText style={styles.toolTitle}>{t('course.settings')}</ThemedText>
           <Button
             title={deck.priority ? t('course.priorityOn') : t('course.priorityOff')}
+            icon={deck.priority ? 'star' : 'starOutline'}
             variant="secondary"
             onPress={() => changeDeck({ priority: !deck.priority })}
           />
           <Button
             title={deck.active ? t('course.activeOn') : t('course.activeOff')}
+            icon={deck.active ? 'check' : 'pause'}
             variant="secondary"
             onPress={() => changeDeck({ active: !deck.active })}
           />
@@ -344,7 +350,8 @@ function ToolCard({
   subtitle,
   onPress,
 }: {
-  icon: string;
+  /** One of the app's icons, or an emoji where none fits. */
+  icon: AppIconName | string;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -360,7 +367,7 @@ function ToolCard({
         { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
       ]}>
-      <IconTile label={icon} size={44} />
+      {isAppIcon(icon) ? <IconTile icon={icon} size={44} /> : <IconTile label={icon} size={44} />}
       <View style={styles.grow}>
         <ThemedText style={styles.toolTitle}>{title}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
@@ -372,6 +379,7 @@ function ToolCard({
 }
 
 const styles = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
   pressed: { opacity: 0.8 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.two },

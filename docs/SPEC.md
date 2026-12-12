@@ -234,7 +234,7 @@ The app has four tabs at the bottom, from left to right; it opens on Home:
 
 - Stats has the statistics and the daily goals.
 - Home is for getting started quickly. It greets the learner with their
-  total points and streak. The main button is the daily session (see
+  total rubies and streak. The main button is the daily session (see
   "Daily session"), with its length and what is in it; below it, smaller,
   the flashcards on their own (violet).
 - Courses & decks (labelled "Courses" in the tab bar) shows every course as
@@ -330,7 +330,9 @@ letting users pick their model needs no change to screens or prompts.
 
 ## Gamification
 
-- Points: every answer earns points by how hard its kind of exercise is,
+- Rubies: the app's currency. The app calls them rubies; the database and
+  the code still call them points (`points`, `event_points`), so nothing
+  had to be migrated. Every answer earns rubies (points) by how hard its kind of exercise is,
   and a wrong answer earns none. A matched pair 2; a multiple choice, a
   listening choice or a flashcard that is only looked at (recognition,
   listening) 5; a typed answer
@@ -343,10 +345,21 @@ letting users pick their model needs no change to screens or prompts.
   number of reviews (default 20) or a number of points (default 100), both
   changeable on the statistics screen. Flashcard reviews earn points too,
   so the points goal can be reached by reviews, by practice, or by a mix.
-  Reaching the day's goal shows a short celebration (🔥 with the streak, a
+  Reaching the day's goal shows a short celebration (the flame icon with the streak, a
   short vibration), in a review or a practice session.
 - Daily streak: days in a row with the goal reached. Today only breaks it
   once the day is over. Changing the goal never changes past days.
+- Challenges: targets for the day and the week that give extra rubies,
+  e.g. 20 flashcards today (+5) or the daily goal on 5 days this week
+  (+40). Progress is worked out by the database from what was recorded;
+  a reached challenge is collected with a tap, once per day or week. The
+  list is in the database (`challenge_defs`, see DATA_MODEL.md).
+  Home shows the three closest to done (ready ones first) with a link to
+  the Challenges screen, which lists today's and this week's. A reached
+  challenge has a "Collect +N" button; collecting pops up a ruby with the
+  reward. The ruby total on Home and Stats includes collected rewards.
+- Shop (later): spend rubies on decorations; the balance is what was earned
+  minus what was spent.
 - Reminder notifications at a user-chosen time.
 - Later: share card through the system share menu; accountability partners
   or small groups with shared streaks.
@@ -504,14 +517,18 @@ the timer; only time with the timer running counts.
 
 The app can be shown in English, German, Spanish and Korean; the choice is
 in the settings and stored on the device (the device's language is used
-until one is chosen). The app's language is sent with every AI request, and
-everything the AI writes is in it, except text in a language being learned.
+until one is chosen). The app's language is sent with every AI request.
+A course keeps the language it was planned in (`courses.content_lang`):
+everything the AI writes for it (plan, lessons, items, practice,
+conversations, tutor, homework) is in that language, except text in the
+language being learned, even after the app language is switched. Courses
+from before this rule took the language of their latest lesson.
 Texts are in `src/lib/i18n/`; `en.ts` is the list of all keys. Every
 screen is translated, and so are the app's own error messages (AI calls,
 uploads, sign-in) and the weekday names of the statistics. Still in
 English: error messages written by the server's AI function (mostly
 technical), raw database errors, and the instructions the app sends to the
-AI (the AI answers in the app's language anyway).
+AI (the AI answers in the course's language anyway).
 
 Voice: study courses are read a little slower than guided courses.
 Only the speed changes, never the pitch, which makes natural voices

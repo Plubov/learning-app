@@ -12,6 +12,8 @@ import { OptionCard } from '@/components/session/option-card';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
+import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
 import { DailyTile } from '@/components/daily-tile';
@@ -22,6 +24,7 @@ import { TrendChart } from '@/components/trend-chart';
 import { UnfoldCard } from '@/components/unfold-card';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { Challenge } from '@/lib/challenges';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
 import type { HomeCourse } from '@/lib/courses';
 import { SAMPLE_LESSON } from '@/lib/sample-lesson';
@@ -59,6 +62,31 @@ function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void })
     />
   );
 }
+
+const SAMPLE_CHALLENGES: Challenge[] = [
+  { key: 'day_cards', period: 'day', target: 20, rubies: 5, periodStart: '', progress: 20, claimed: false },
+  { key: 'week_rubies', period: 'week', target: 500, rubies: 30, periodStart: '', progress: 320, claimed: false },
+  { key: 'day_focus', period: 'day', target: 25, rubies: 10, periodStart: '', progress: 25, claimed: true },
+];
+
+const ICONS: AppIconName[] = [
+  'ruby',
+  'streak',
+  'cards',
+  'lesson',
+  'daily',
+  'goal',
+  'challenge',
+  'focus',
+  'stats',
+  'shop',
+  'review',
+  'star',
+  'starOutline',
+  'check',
+  'pause',
+  'wave',
+];
 
 function Preview() {
   const [sample, setSample] = useState<RunMode | null>(null);
@@ -102,6 +130,23 @@ function Preview() {
         ))}
       </View>
 
+      <ThemedText type="subtitle">Icons</ThemedText>
+      <View style={styles.icons}>
+        {ICONS.map((name) => (
+          <View key={name} style={styles.icon}>
+            <AppIcon name={name} size={44} />
+            <ThemedText type="small" themeColor="textSecondary">
+              {name}
+            </ThemedText>
+          </View>
+        ))}
+      </View>
+
+      <ThemedText type="subtitle">Challenges</ThemedText>
+      {SAMPLE_CHALLENGES.map((c) => (
+        <ChallengeRow key={c.key} challenge={c} busy={false} onCollect={noop} />
+      ))}
+
       <ThemedText type="subtitle">Home parts</ThemedText>
       <View style={[styles.hero, { backgroundColor: theme.hero }]}>
         <ThemedText style={[styles.heroTitle, { color: theme.onHero }]}>Korean A1</ThemedText>
@@ -113,12 +158,12 @@ function Preview() {
         </View>
       </View>
       {[
-        { icon: '🃏', title: 'Flashcards', sub: '23 due today', bg: 'flashcardsSoft' as const },
-        { icon: '📖', title: 'Korean A1', sub: 'Lesson 4 of 12', bg: 'tintSoft' as const },
-        { icon: '✅', title: 'Daily goal', sub: '40 of 50 points', bg: 'successSoft' as const },
+        { icon: 'cards' as const, title: 'Flashcards', sub: '23 due today', bg: 'flashcardsSoft' as const },
+        { icon: 'lesson' as const, title: 'Korean A1', sub: 'Lesson 4 of 12', bg: 'tintSoft' as const },
+        { icon: 'goal' as const, title: 'Daily goal', sub: '40 of 50 rubies', bg: 'successSoft' as const },
       ].map((row) => (
         <ThemedView key={row.title} type="backgroundElement" style={styles.row}>
-          <IconTile label={row.icon} background={row.bg} />
+          <IconTile icon={row.icon} background={row.bg} />
           <View style={styles.rowText}>
             <ThemedText style={styles.rowTitle}>{row.title}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
@@ -283,6 +328,8 @@ const SAMPLE_CARDS = [
 ];
 
 const styles = StyleSheet.create({
+  icons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  icon: { width: 64, alignItems: 'center', gap: Spacing.one },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   hero: { borderRadius: Radius.sheet, padding: Spacing.four, gap: Spacing.one },
   heroTitle: { fontSize: 22, lineHeight: 30, fontWeight: 600 },

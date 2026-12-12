@@ -31,7 +31,9 @@ const TABS: readonly { name: TabIconName; href: Href; path: string; label: TextK
  */
 export function tabOf(pathname: string): TabIconName | null {
   if (pathname === '/') return 'home';
-  if (pathname.startsWith('/review') || pathname.startsWith('/daily')) return 'home';
+  if (pathname.startsWith('/review') || pathname.startsWith('/daily') || pathname.startsWith('/challenges')) {
+    return 'home';
+  }
   if (pathname.startsWith('/stats')) return 'stats';
   if (pathname.startsWith('/courses') || pathname.startsWith('/decks')) return 'courses';
   if (pathname.startsWith('/focus') || pathname.startsWith('/projects') || pathname.startsWith('/timer')) {

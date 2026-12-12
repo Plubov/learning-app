@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { useNativeDriver } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -121,6 +122,7 @@ export function CoursePath({ stages, lessons, nextId, reviews, dueReviewId, onOp
                     icon={{ done: '✓', current: '▶', open: '…', ahead: String(lesson.position) }[state]}
                     title={lesson.title}
                     status={status}
+                    stars={state === 'done' ? stars(lesson.proficiency) : 0}
                     label={t('common.lessonTitle', { n: lesson.position, title: lesson.title })}
                     onPress={() => onOpen(lesson)}
                   />
@@ -156,7 +158,11 @@ export function CoursePath({ stages, lessons, nextId, reviews, dueReviewId, onOp
       })}
 
       <View style={styles.goal}>
-        <ThemedText style={styles.goalIcon}>{allDone ? '🏆' : '🏁'}</ThemedText>
+        {allDone ? (
+          <AppIcon name="challenge" size={44} />
+        ) : (
+          <ThemedText style={styles.goalIcon}>🏁</ThemedText>
+        )}
         <ThemedText type="smallBold" themeColor="textSecondary">
           {allDone ? t('path.complete') : t('path.goal')}
         </ThemedText>
@@ -171,6 +177,7 @@ function Stop({
   icon,
   title,
   status,
+  stars: starCount = 0,
   label,
   offset,
   nextOffset,
@@ -183,6 +190,8 @@ function Stop({
   icon: string;
   title: string;
   status: string;
+  /** Stars earned (a finished lesson), drawn instead of the status. */
+  stars?: number;
   /** What a screen reader says. */
   label: string;
   offset: number;
@@ -282,7 +291,13 @@ function Stop({
           style={!labelOnRight && styles.right}>
           {title}
         </ThemedText>
-        {status !== '' && (
+        {starCount > 0 ? (
+          <View style={[styles.stars, !labelOnRight && styles.starsRight]}>
+            {Array.from({ length: starCount }, (_, i) => (
+              <AppIcon key={i} name="star" size={16} />
+            ))}
+          </View>
+        ) : status !== '' && (
           <ThemedText
             type="small"
             style={[!labelOnRight && styles.right, current && { color: accent }]}
@@ -296,6 +311,8 @@ function Stop({
 }
 
 const styles = StyleSheet.create({
+  stars: { flexDirection: 'row', gap: 2, marginTop: 2 },
+  starsRight: { justifyContent: 'flex-end' },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   caps: { textTransform: 'uppercase', letterSpacing: 0.6 },
   signpost: {

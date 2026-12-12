@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { glow, HeroChip, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -18,7 +19,10 @@ export function DailyTile({ plan }: { plan: DailyPlan | null }) {
   const part = plan?.part ?? null;
   return (
     <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
-      <ThemedText style={[styles.heroLabel, { color: theme.onHero }]}>☀️ {t('daily.title')}</ThemedText>
+      <View style={styles.labelRow}>
+        <AppIcon name="daily" size={22} />
+        <ThemedText style={[styles.heroLabel, { color: theme.onHero }]}>{t('daily.title')}</ThemedText>
+      </View>
       {plan ? (
         <>
           <ThemedText style={[styles.heroTitle, { color: theme.onHero }]}>
@@ -27,15 +31,20 @@ export function DailyTile({ plan }: { plan: DailyPlan | null }) {
           <View style={styles.chips}>
             {plan.cards > 0 && (
               <View style={styles.heroChip}>
+                <AppIcon name="cards" size={18} />
                 <ThemedText type="smallBold" style={{ color: theme.onHero }}>
-                  🃏 {plan.cards === 1 ? t('daily.card') : t('daily.cards', { n: plan.cards })}
+                  {plan.cards === 1 ? t('daily.card') : t('daily.cards', { n: plan.cards })}
                 </ThemedText>
               </View>
             )}
             {part && (
               <View style={styles.heroChip}>
-                <ThemedText type="smallBold" style={{ color: theme.onHero }} numberOfLines={1}>
-                  📖 {part.kind === 'stop' ? t('daily.stop') : t('daily.lesson', { n: part.position })}
+                <AppIcon name={part.kind === 'stop' ? 'review' : 'lesson'} size={18} />
+                <ThemedText
+                  type="smallBold"
+                  style={[styles.shrink, { color: theme.onHero }]}
+                  numberOfLines={1}>
+                  {part.kind === 'stop' ? t('daily.stop') : t('daily.lesson', { n: part.position })}
                 </ThemedText>
               </View>
             )}
@@ -69,6 +78,8 @@ export function DailyTile({ plan }: { plan: DailyPlan | null }) {
 
 const styles = StyleSheet.create({
   hero: { padding: Spacing.four, borderRadius: Radius.sheet, gap: Spacing.two },
+  shrink: { flexShrink: 1 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   heroLabel: {
     fontSize: 13,
     lineHeight: 18,
@@ -85,6 +96,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    maxWidth: '100%',
     backgroundColor: HeroChip,
     borderRadius: 999,
     paddingHorizontal: Spacing.three,

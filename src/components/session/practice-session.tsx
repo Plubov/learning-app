@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
 import {
@@ -420,8 +421,8 @@ export function PracticeSession({
               },
             ]
           : []),
-      { value: `🔥 ${bestStreak}`, label: t('session.bestStreak') },
-      { value: `⭐ ${points}`, label: t('session.points') },
+      { value: String(bestStreak), label: t('session.bestStreak'), icon: 'streak' as const },
+      { value: String(points), label: t('session.points'), icon: 'ruby' as const },
     ];
     return (
       <View style={styles.fill}>
@@ -548,9 +549,12 @@ export function PracticeSession({
               🏁 {t('session.test')}
             </ThemedText>
           )}
-          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.points}>
-            ⭐ {points}
-          </ThemedText>
+          <View style={[styles.points, styles.iconRow]}>
+            <AppIcon name="ruby" size={18} />
+            <ThemedText type="smallBold" themeColor="textSecondary">
+              {points}
+            </ThemedText>
+          </View>
         </View>
         <Appear key={pageKey} style={styles.page}>
           {page.kind === 'phase' && <PhaseCard phase={page.phase} />}
@@ -784,6 +788,7 @@ export function PracticeSession({
 }
 
 const styles = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   fill: { flex: 1 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   points: { marginLeft: 'auto' },

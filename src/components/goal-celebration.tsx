@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, Vibration } from 'react-native';
 
+import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -17,7 +18,7 @@ type Props = {
   streak: number | null;
   onDone: () => void;
   /** Other celebrations (focus timer): their own icon and texts instead of the daily goal's. */
-  icon?: string;
+  icon?: AppIconName;
   title?: string;
   detail?: string;
 };
@@ -27,7 +28,7 @@ type Props = {
  * the flame pops in, the phone vibrates briefly, then it fades away.
  * Tapping closes it early. The focus timer uses it with its own texts.
  */
-export function GoalCelebration({ streak, onDone, icon = '🔥', title, detail }: Props) {
+export function GoalCelebration({ streak, onDone, icon = 'streak', title, detail }: Props) {
   const { t } = useT();
   // Created once per celebration; the animation changes them, React never does.
   const [opacity] = useState(() => new Animated.Value(0));
@@ -59,7 +60,9 @@ export function GoalCelebration({ streak, onDone, icon = '🔥', title, detail }
         accessibilityRole="button"
         accessibilityLabel={t('goal.close', { title: title ?? t('goal.reached') })}>
         <ThemedView type="backgroundElement" style={styles.box}>
-          <Animated.Text style={[styles.flame, { transform: [{ scale }] }]}>{icon}</Animated.Text>
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <AppIcon name={icon} size={80} />
+          </Animated.View>
           <ThemedText type="subtitle" style={styles.center}>
             {title ?? t('goal.reached')}
           </ThemedText>
@@ -90,6 +93,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.five,
     borderRadius: Spacing.four,
   },
-  flame: { fontSize: 72, lineHeight: 88 },
   center: { textAlign: 'center' },
 });
