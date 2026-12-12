@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { TapParts, TapText, useGlossActive } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -26,14 +27,13 @@ export function TeachCard({
   const theme = useTheme();
   const { t } = useT();
   const word = unit.style === 'word';
-  const sentence = unit.parts.map((part, i) =>
-    part.target ? (
-      <ThemedText key={i} style={[styles.line, styles.target, { color: theme.tint }]}>
-        {part.text}
-      </ThemedText>
-    ) : (
-      part.text
-    ),
+  const tappable = useGlossActive();
+  const sentence = (secondary: boolean) => (
+    <TapParts
+      parts={unit.parts}
+      style={[styles.line, secondary && { color: theme.textSecondary }]}
+      targetStyle={[styles.target, { color: theme.tint }]}
+    />
   );
   return (
     <>
@@ -45,46 +45,64 @@ export function TeachCard({
           <>
             <ThemedText style={[styles.term, { color: theme.tint }]}>{unit.term}</ThemedText>
             <ThemedText style={styles.meaning}>{unit.meaning}</ThemedText>
-            {unit.parts.length > 0 && (
-              <ThemedText themeColor="textSecondary" style={styles.line}>
-                {sentence}
-              </ThemedText>
-            )}
+            {unit.parts.length > 0 && sentence(true)}
           </>
         ) : (
           <>
             <ThemedText style={styles.title}>{unit.title}</ThemedText>
-            <ThemedText style={styles.line}>{sentence}</ThemedText>
+            {sentence(false)}
             <View style={[styles.pattern, { backgroundColor: theme.tintSoft }]}>
               <ThemedText style={[styles.patternTerm, { color: theme.tint }]}>{unit.term}</ThemedText>
               <ThemedText themeColor="textSecondary">{unit.meaning}</ThemedText>
             </View>
           </>
         )}
-        {unit.example && (
-          <Pressable
-            onPress={onExample}
-            disabled={!onExample}
-            accessibilityRole={onExample ? 'button' : undefined}
-            accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
-            style={({ pressed }) => [
-              styles.example,
-              {
-                backgroundColor: theme.background,
-                borderLeftColor: theme.tint,
-              },
-              pressed && styles.pressed,
-            ]}>
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
-              {t('flow.example')}
-              {onExample ? '  🔊' : ''}
-            </ThemedText>
-            <ThemedText style={styles.exampleText}>{unit.example.text}</ThemedText>
-            {unit.example.note !== '' && (
-              <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
-            )}
-          </Pressable>
-        )}
+        {unit.example &&
+          (tappable ? (
+            // Words can be tapped for their translation, so only the label
+            // reads the example (a button must not hold other buttons).
+            <View style={[styles.example, { backgroundColor: theme.background, borderLeftColor: theme.tint }]}>
+              <Pressable
+                onPress={onExample}
+                disabled={!onExample}
+                accessibilityRole={onExample ? 'button' : undefined}
+                accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
+                hitSlop={Spacing.two}
+                style={({ pressed }) => [styles.exampleLabel, pressed && styles.pressed]}>
+                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
+                  {t('flow.example')}
+                  {onExample ? '  🔊' : ''}
+                </ThemedText>
+              </Pressable>
+              <TapText text={unit.example.text} style={styles.exampleText} />
+              {unit.example.note !== '' && (
+                <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
+              )}
+            </View>
+          ) : (
+            <Pressable
+              onPress={onExample}
+              disabled={!onExample}
+              accessibilityRole={onExample ? 'button' : undefined}
+              accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
+              style={({ pressed }) => [
+                styles.example,
+                {
+                  backgroundColor: theme.background,
+                  borderLeftColor: theme.tint,
+                },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
+                {t('flow.example')}
+                {onExample ? '  🔊' : ''}
+              </ThemedText>
+              <ThemedText style={styles.exampleText}>{unit.example.text}</ThemedText>
+              {unit.example.note !== '' && (
+                <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
+              )}
+            </Pressable>
+          ))}
         {onListen && (
           <Pressable
             onPress={onListen}
@@ -143,6 +161,7 @@ const styles = StyleSheet.create({
   },
   exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 700 },
   pressed: { opacity: 0.7 },
+  exampleLabel: { alignSelf: 'flex-start' },
   listen: { alignSelf: 'flex-start' },
   listenIcon: { fontSize: 24, lineHeight: 32 },
   phase: {

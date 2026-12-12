@@ -28,6 +28,10 @@ import {
   APP_LANGUAGES,
   CONVERSATION_SCHEMA,
   COURSE_PLAN_SCHEMA,
+  GLOSS_LIMITS,
+  GLOSS_SCHEMA,
+  glossSentences as sentencesIn,
+  glossWords,
   HOMEWORK_CHECK_SCHEMA,
   lessonContentSchema,
   lessonRunOf,
@@ -39,6 +43,7 @@ import {
   TUTOR_REPLY_SCHEMA,
   validateConversation,
   validateCoursePlan,
+  validateGlosses,
   validateHomeworkCheck,
   validateLessonContent,
   validateMaterialReading,
@@ -63,6 +68,8 @@ import {
 import {
   CONVERSATION_SYSTEM,
   conversationUser,
+  GLOSS_SYSTEM,
+  glossUser,
   homeworkSystem,
   homeworkUser,
   inLanguage,
@@ -883,6 +890,58 @@ async function prepareConversation(ctx: Context, body: Body): Promise<void> {
   if (saved.error) throw new AiError(`Database error (conversation): ${saved.error.message}`, 500);
 }
 
+/**
+ * Translates the words of Korean sentences of a lesson in their sentence,
+ * for tapping a word. Sentences already translated for this learner and
+ * language are skipped; the rest are asked in one call and stored in
+ * sentence_glosses, where the app reads them.
+ */
+async function glossSentenceWords(ctx: Context, body: Body): Promise<void> {
+  const course = await loadCourse(ctx, uuid(body.courseId, 'courseId'));
+  if (!Array.isArray(body.sentences)) throw new AiError('sentences is missing', 400);
+  const sentences = [
+    ...new Set(
+      body.sentences
+        .filter((value): value is string => typeof value === 'string')
+        .flatMap((value) => sentencesIn(value))
+        .filter((sentence) => glossWords(sentence).length > 0),
+    ),
+  ].slice(0, GLOSS_LIMITS.sentences);
+  if (sentences.length === 0) return;
+  const lang = (await courseLang(ctx, course, body)) ?? 'en';
+
+  const cached = must(
+    await ctx.supabase.from('sentence_glosses').select('sentence').eq('lang', lang).in('sentence', sentences),
+    'translations',
+  ) as { sentence: string }[];
+  const known = new Set(cached.map((row) => row.sentence));
+  const missing = sentences.filter((sentence) => !known.has(sentence));
+  if (missing.length === 0) return;
+
+  const { value: glosses } = await runAi(
+    ctx,
+    'gloss_sentences',
+    {
+      tier: 'light',
+      system: inLanguage(GLOSS_SYSTEM, lang),
+      messages: [
+        { role: 'user', content: glossUser(missing.map((sentence) => ({ sentence, words: glossWords(sentence) }))) },
+      ],
+      schema: GLOSS_SCHEMA,
+      maxTokens: 8000,
+    },
+    (value) => validateGlosses(value, missing),
+  );
+
+  // Written with the service role: learners cannot write translations
+  // themselves, so only checked AI answers are stored.
+  const saved = await ctx.supabaseAdmin.from('sentence_glosses').upsert(
+    glosses.map((g) => ({ user_id: userId(ctx), lang, sentence: g.sentence, words: g.words })),
+    { onConflict: 'user_id,lang,sentence', ignoreDuplicates: true },
+  );
+  if (saved.error) throw new AiError(`Database error (translations): ${saved.error.message}`, 500);
+}
+
 const TASKS: Record<string, (ctx: Context, body: Body) => Promise<void>> = {
   plan_course: planCourse,
   prepare_lesson: prepareLesson,
@@ -891,6 +950,7 @@ const TASKS: Record<string, (ctx: Context, body: Body) => Promise<void>> = {
   chat,
   read_material: readMaterial,
   check_homework: checkHomework,
+  gloss_sentences: glossSentenceWords,
 };
 
 const handle = withSupabase({ auth: 'user' }, async (req, ctx) => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
@@ -16,6 +16,7 @@ import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
+import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text';
 import { PhaseCard, TeachCard } from '@/components/session/teach-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -24,6 +25,7 @@ import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
 import { filledGap, praise, typedRight, type Exercise, type MatchPair } from '@/lib/exercises';
+import { sessionSentences, type SentenceGloss } from '@/lib/glosses';
 import { useT } from '@/lib/i18n';
 import { exampleSpeech, speechForPage, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
 import { playSound } from '@/lib/sounds';
@@ -46,6 +48,13 @@ type Props = {
   targetLang: string | null;
   /** Read in the calm voice (study courses) instead of the lively one. */
   calm?: boolean;
+  /**
+   * The course, for word translations: in a Korean course a word can be
+   * tapped to see what it means in its sentence. Not set: no translations.
+   */
+  courseId?: string;
+  /** Fixed word translations instead of the course's (the design preview). */
+  glossSample?: ReadonlyMap<string, SentenceGloss['words']>;
   /**
    * How an item was taught, for "Teach me again" on its exercises. Without
    * it (or when it returns nothing) the link is not offered.
@@ -80,6 +89,8 @@ type Pending = {
   value: string;
   spoken: boolean;
   durationMs: number;
+  /** A word was tapped for its translation before answering. */
+  hinted: boolean;
 };
 
 /** Typed answers the learner may overrule: another wording can be right too. */
@@ -107,6 +118,8 @@ export function PracticeSession({
   lang,
   targetLang,
   calm,
+  courseId,
+  glossSample,
   teachFor,
   resultTitle,
   resultText,
@@ -134,6 +147,11 @@ export function PracticeSession({
   // When the current page appeared, for the answer time.
   const [shownAt, setShownAt] = useState(() => new Date().getTime());
   const pending = useRef<Pending | null>(null);
+  // A word of this page was tapped for its translation.
+  const hinted = useRef(false);
+  // The Korean sentences of the session, translated together on the first tap.
+  const sentences = useMemo(() => sessionSentences(pages), [pages]);
+  const glosses = targetLang === 'ko' && (courseId !== undefined || glossSample !== undefined);
   // Changes whenever another page shows (also when "Teach me again" puts one in front).
   const [pageKey, setPageKey] = useState(0);
   const { scale, pop } = usePop();
@@ -153,6 +171,12 @@ export function PracticeSession({
     if (!targetLang) return;
     const spoken = targetSpeech(text, targetLang);
     if (spoken !== '') speakSegments([{ text: spoken, lang: targetLang, slow: true }]);
+  }
+
+  /** A word tapped for its translation: it is read, and noted as a hint for the answer. */
+  function tapWord(word: string) {
+    hinted.current = true;
+    if (sound) speakTarget(word);
   }
 
   /** A word of the list: the term in a language course, otherwise term and meaning. */
@@ -175,7 +199,7 @@ export function PracticeSession({
     );
   }
 
-    function speakPage() {
+  function speakPage() {
     speakSegments(
       speechForPage(page, lang, targetLang).map((segment) => ({
         ...segment,
@@ -200,6 +224,7 @@ export function PracticeSession({
         type: answer.spoken ? 'speech' : TYPED_KINDS.includes(answer.kind) ? 'text' : 'choice',
         value: cleanText(answer.value),
         exercise: answer.kind,
+        ...(answer.hinted ? { hinted: true } : {}),
       },
       p_reviewed_at: new Date().toISOString(),
       p_duration_ms: answer.durationMs,
@@ -222,6 +247,10 @@ export function PracticeSession({
     },
     [],
   );
+
+  useEffect(() => {
+    hinted.current = false;
+  }, [pageKey]);
 
   // What is heard when a page appears.
   useEffect(() => {
@@ -254,7 +283,8 @@ export function PracticeSession({
     const nextStreak = correct ? streak + 1 : 0;
     setStreak(nextStreak);
     setBestStreak(Math.max(bestStreak, nextStreak));
-    if (correct && page.kind === 'exercise' && !page.retry) setFirstTry(firstTry + 1);
+    // A translation looked up does not count as right at the first try.
+    if (correct && page.kind === 'exercise' && !page.retry && !hinted.current) setFirstTry(firstTry + 1);
     if (correct && inTest) setTestRight(testRight + 1);
     setVerdict({
       ...result,
@@ -283,6 +313,7 @@ export function PracticeSession({
       value,
       spoken,
       durationMs: new Date().getTime() - shownAt,
+      hinted: hinted.current,
     };
     // In the test, and in a conversation, a wrong answer does not come back.
     const comesBack =
@@ -324,7 +355,7 @@ export function PracticeSession({
     const nextStreak = streak + 1;
     setStreak(nextStreak);
     setBestStreak(Math.max(bestStreak, nextStreak));
-    if (page.kind === 'exercise' && !page.retry) setFirstTry(firstTry + 1);
+    if (page.kind === 'exercise' && !page.retry && !pending.current.hinted) setFirstTry(firstTry + 1);
     if (inTest) setTestRight(testRight + 1);
     setVerdict({ correct: true, title: t('feedback.overruled') });
   }
@@ -361,6 +392,7 @@ export function PracticeSession({
       value: meaning,
       spoken: false,
       durationMs: new Date().getTime() - shownAt,
+      hinted: hinted.current,
     };
     flush();
     if (sound) playSound(correct ? 'correct' : 'wrong');
@@ -373,7 +405,7 @@ export function PracticeSession({
     const nextStreak = correct ? streak + 1 : 0;
     setStreak(nextStreak);
     setBestStreak(Math.max(bestStreak, nextStreak));
-    if (correct) setFirstTry(firstTry + 1);
+    if (correct && !hinted.current) setFirstTry(firstTry + 1);
     setVerdict({
       correct: true,
       title: correct ? t('feedback.allPairs') : t('feedback.pairsSlips', { n: mistakes }),
@@ -529,7 +561,7 @@ export function PracticeSession({
     speechForPage(page, lang, targetLang).length > 0;
   const right = verdict ? verdict.correct : null;
 
-  return (
+  const body = (
     <View style={styles.fill}>
       <SessionLayout
         progress={index / queue.length}
@@ -610,23 +642,11 @@ export function PracticeSession({
               {page.kind === 'step' && (
                 <>
                   {page.step.title && <ThemedText style={styles.stepTitle}>{page.step.title}</ThemedText>}
-                  <ThemedText style={page.step.title ? styles.stepLine : styles.stepText}>
-                    {page.step.parts.map((part, i) =>
-                      part.target ? (
-                        <ThemedText
-                          key={i}
-                          style={[
-                            page.step.title ? styles.stepLine : styles.stepText,
-                            styles.target,
-                            { color: theme.tint },
-                          ]}>
-                          {part.text}
-                        </ThemedText>
-                      ) : (
-                        part.text
-                      ),
-                    )}
-                  </ThemedText>
+                  <TapParts
+                    parts={page.step.parts}
+                    style={page.step.title ? styles.stepLine : styles.stepText}
+                    targetStyle={[styles.target, { color: theme.tint }]}
+                  />
                   {page.step.example && (
                     <View
                       style={[
@@ -639,7 +659,7 @@ export function PracticeSession({
                       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
                         {t('flow.example')}
                       </ThemedText>
-                      <ThemedText style={styles.exampleText}>{page.step.example.text}</ThemedText>
+                      <TapText text={page.step.example.text} style={styles.exampleText} />
                       {page.step.example.note !== '' && (
                         <ThemedText themeColor="textSecondary">{page.step.example.note}</ThemedText>
                       )}
@@ -651,7 +671,7 @@ export function PracticeSession({
                 <>
                   <ThemedText style={styles.term}>{page.item.term}</ThemedText>
                   <ThemedText style={styles.stepText}>{page.item.meaning}</ThemedText>
-                  {page.item.notes && <ThemedText themeColor="textSecondary">{page.item.notes}</ThemedText>}
+                  {page.item.notes && <TapText text={page.item.notes} secondary />}
                 </>
               )}
               {page.kind === 'recap' && (
@@ -784,6 +804,12 @@ export function PracticeSession({
       </SessionLayout>
       {goalReached && <GoalCelebration streak={null} onDone={endCelebration} />}
     </View>
+  );
+  if (!glosses) return body;
+  return (
+    <GlossProvider courseId={courseId} sentences={sentences} sample={glossSample} onTap={tapWord}>
+      {body}
+    </GlossProvider>
   );
 }
 

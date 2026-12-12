@@ -27,7 +27,8 @@ import { useTheme } from '@/hooks/use-theme';
 import type { Challenge } from '@/lib/challenges';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
 import type { HomeCourse } from '@/lib/courses';
-import { SAMPLE_LESSON } from '@/lib/sample-lesson';
+import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
+import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
 import { lastDays } from '@/lib/trend';
 
@@ -47,12 +48,14 @@ export default function DevPreview() {
 function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void }) {
   const [pages] = useState(() => buildLessonRun(SAMPLE_LESSON, mode));
   const [taught] = useState(() => teachUnits(SAMPLE_LESSON));
+  const [glosses] = useState(() => sampleGlosses(sessionSentences(pages)));
   return (
     <PracticeSession
       pages={pages}
       lessonOf={() => undefined}
       lang="en"
       targetLang={SAMPLE_LESSON.targetLang}
+      glossSample={glosses}
       teachFor={(itemId) => taught.get(itemId)}
       resultTitle="Lesson complete!"
       resultText="The new words are now in your reviews."
@@ -65,7 +68,15 @@ function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void })
 
 const SAMPLE_CHALLENGES: Challenge[] = [
   { key: 'day_cards', period: 'day', target: 20, rubies: 5, periodStart: '', progress: 20, claimed: false },
-  { key: 'week_rubies', period: 'week', target: 500, rubies: 30, periodStart: '', progress: 320, claimed: false },
+  {
+    key: 'week_rubies',
+    period: 'week',
+    target: 500,
+    rubies: 30,
+    periodStart: '',
+    progress: 320,
+    claimed: false,
+  },
   { key: 'day_focus', period: 'day', target: 25, rubies: 10, periodStart: '', progress: 25, claimed: true },
 ];
 

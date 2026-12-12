@@ -165,6 +165,7 @@ export default function LessonScreen() {
           lang={lang}
           targetLang={lesson.targetLang}
           calm={lesson.study}
+          courseId={courseId}
           teachFor={(itemId) => taught?.get(itemId)}
           resultTitle={title}
           resultText={t('session.inReviews')}

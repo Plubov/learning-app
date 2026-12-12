@@ -6,6 +6,10 @@
 import type { StoredPractice } from '../../supabase/functions/_shared/course-schemas';
 
 export {
+  GLOSS_LIMITS,
+  glossSentences,
+  glossWords,
+  tapPieces,
   isLessonRun,
   LIMITS,
   wordKey,
@@ -22,6 +26,7 @@ export {
   type SourceRole,
   type StoredConversation,
   type StoredPractice,
+  type SentenceGloss,
 } from '../../supabase/functions/_shared/course-schemas';
 
 export type Stage = { title: string; outcome: string };

@@ -277,6 +277,23 @@ export function conversationUser(input: {
   return `<lesson>\n${input.courseTitle}: ${input.lesson.title}\n${input.lesson.summary}\nThe language being learned has the code "${input.targetLang}".\n</lesson>\n\n<items>\n${items}\n</items>`;
 }
 
+// --- Word translations ---------------------------------------------------------
+
+export const GLOSS_SYSTEM = `You translate single words of Korean sentences for a learner, who taps a word in a lesson to see what it means there.
+
+For every sentence you get its words, in order. Answer with exactly those words, in the same order and spelled exactly as given (do not split, join, add or drop any), and for each a gloss:
+- What the word means in this sentence, as short as possible (1 to 4 words). A word with an ending or particle gets one gloss for the whole: in English that would be 학생이에요 → "am a student", 저는 → "I (topic)", 먹어요 → "eat (polite)".
+- Use the learner's words, not a grammar term, unless the word is only grammar.
+- No romanization, no explanations, no full sentence.
+
+${LANGUAGE_RULE}`;
+
+export function glossUser(sentences: { sentence: string; words: string[] }[]): string {
+  return sentences
+    .map((s, i) => `<sentence index="${i}">\n${s.sentence}\nWords: ${s.words.join(' | ')}\n</sentence>`)
+    .join('\n\n');
+}
+
 // --- Tutor chat ---------------------------------------------------------------
 
 export function tutorSystem(input: {

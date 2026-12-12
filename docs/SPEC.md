@@ -213,6 +213,17 @@ course screen, the home screen and the course list), before the next
 lesson, also when later lessons were done first. Its answers are stored
 like practice answers. Rules: `src/lib/review-stops.ts`.
 
+Word translations (Korean courses): every Korean word shown in a lesson,
+practice or review stop (introductions, examples, exercise prompts, the
+partner's line) is underlined with dots and can be tapped; a small box
+under the text shows what the word means in that sentence, and the word is
+read aloud. The first tap on an untranslated sentence asks the AI for all
+untranslated sentences of the session at once (`gloss_sentences`); the
+translations are stored and reused (`sentence_glosses`). Answers and
+options are not translated before answering. Tapping before answering is
+noted in the answer (`hinted`), and a hinted answer does not count as
+right at the first try.
+
 Conversations (language courses) are part of the lesson's repetition.
 Each turn is one exercise: the scenario and the partner's line are shown
 and read aloud (translation and hint on request), and the learner answers

@@ -252,7 +252,10 @@ response, time): one event with rating 3 (correct) or 1 (wrong) and no card.
 They count towards proficiency but do not move a card's schedule, and they
 are not counted as reviews by the statistics or the reviews goal. They do
 earn points for their day (see `daily_activity`); `response.exercise` says
-which kind of exercise it was, which decides the points.
+which kind of exercise it was, which decides the points. `response.hinted`
+is true when the learner tapped a word for its translation before
+answering (the answer is stored as it was; the session does not count it
+as right at the first try).
 
 What an answer is worth is decided by the database function
 `event_points(card_type, exercise, rating, correct)` and nowhere else: card
@@ -367,9 +370,19 @@ minus what is spent in the shop).
 | is_default | boolean | |
 | accepts_images | boolean | needed for grading handwritten work |
 
+### sentence_glosses
+Translations of the words of a Korean sentence in a lesson, for tapping a
+word: `user_id`, `lang` (the course language), `sentence` (NFC, trimmed, at
+most 300 characters), `words` (jsonb, `[{"word", "gloss"}]`, the
+sentence's words in order, as split by `glossWords` in
+`supabase/functions/_shared/course-schemas.ts`), `created_at`; unique per
+user, language and sentence. Written only by the Edge Function (task
+'gloss_sentences', service role, after validation); the owner can read and
+delete. A cache: a sentence costs one AI call per learner and language.
+
 ### ai_usage
 One row per AI call: `connection_id` (null while the server's own key is
-used), `task` ('plan_course', 'prepare_lesson', 'generate_practice', 'chat';
+used), `task` ('plan_course', 'prepare_lesson', 'generate_practice', 'chat', 'gloss_sentences';
 later 'generate_items', 'grade_answer'), `model`, `input_tokens`,
 `output_tokens`, `cost_estimate` (US dollars, null if the price is unknown),
 `ok`. No prompt or response text. A call whose answer failed validation is
