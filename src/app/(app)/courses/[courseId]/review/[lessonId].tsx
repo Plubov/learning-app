@@ -60,6 +60,7 @@ export default function ReviewStopScreen() {
       lang={session.data.lang}
       targetLang={session.data.targetLang}
       calm={session.data.study}
+      courseId={courseId}
       resultTitle={t('stop.done')}
       resultText={t('stop.text')}
       onFinished={() => markReviewDone(lessonId).catch((reason: unknown) => setError(String(reason)))}

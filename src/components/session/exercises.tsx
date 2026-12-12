@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { OptionCard, type OptionState } from '@/components/session/option-card';
+import { TapText, useTapWords } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,11 +60,9 @@ export function ChoiceExercise({
   return (
     <View style={styles.exercise}>
       <Instruction>{instruction}</Instruction>
-      {prompt !== undefined && <ThemedText style={styles.prompt}>{prompt}</ThemedText>}
+      {prompt !== undefined && <TapText text={prompt} style={styles.prompt} />}
       {/* Shown only after answering: before, it would give the answer away. */}
-      {given !== null && translation && (
-        <ThemedText themeColor="textSecondary">{translation}</ThemedText>
-      )}
+      {given !== null && translation && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
       {onListen && (
         <Pressable
           onPress={onListen}
@@ -111,7 +110,7 @@ export function BuildExercise({
   return (
     <View style={styles.exercise}>
       <Instruction>{t('ex.build')}</Instruction>
-      <ThemedText style={styles.prompt}>{prompt}</ThemedText>
+      <TapText text={prompt} style={styles.prompt} />
 
       <View style={[styles.sentence, { borderColor: theme.border }]}>
         {chosen.map((index) => (
@@ -168,6 +167,7 @@ export function ClozeExercise({
   const [before, after = ''] = prompt.split('___');
   const filled = given ?? null;
   const gapColor = filled === null ? theme.tint : filled === answer ? theme.success : theme.danger;
+  const tap = useTapWords();
 
   function stateOf(option: string): OptionState {
     if (given === null) return 'idle';
@@ -179,12 +179,13 @@ export function ClozeExercise({
     <View style={styles.exercise}>
       <Instruction>{t('ex.cloze')}</Instruction>
       <ThemedText style={styles.prompt}>
-        {before}
+        {tap.words(before, styles.prompt)}
         <ThemedText style={[styles.prompt, styles.gap, { color: gapColor, textDecorationColor: gapColor }]}>
           {filled === null ? '   ' : ` ${filled} `}
         </ThemedText>
-        {after}
+        {tap.words(after, styles.prompt)}
       </ThemedText>
+      {tap.box}
       {translation !== '' && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
       {given !== null && given !== answer && (
         <ThemedText style={[styles.prompt, { color: theme.success }]}>{before + answer + after}</ThemedText>

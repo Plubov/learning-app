@@ -54,10 +54,7 @@ export function prepareLesson(lessonId: string): Promise<void> {
  * @param proficiency 0..1 per item id (see proficiency.ts); decides what is
  *   practised and how hard.
  */
-export function generatePractice(
-  lessonId: string,
-  proficiency: Record<string, number>,
-): Promise<void> {
+export function generatePractice(lessonId: string, proficiency: Record<string, number>): Promise<void> {
   return callAi({ task: 'generate_practice', lessonId, proficiency });
 }
 
@@ -90,4 +87,13 @@ export function readMaterial(sourceId: string): Promise<void> {
  */
 export function gradeAnswer(homeworkId: string): Promise<void> {
   return callAi({ task: 'check_homework', homeworkId });
+}
+
+/**
+ * Translates the words of Korean sentences of a session, for tapping a
+ * word (stored in sentence_glosses; sentences done before are skipped).
+ * One call for many sentences, so tapping does not cost a call per word.
+ */
+export function glossSentences(courseId: string, sentences: string[]): Promise<void> {
+  return callAi({ task: 'gloss_sentences', courseId, sentences });
 }

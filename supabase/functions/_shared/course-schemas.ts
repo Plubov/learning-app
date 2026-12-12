@@ -906,3 +906,110 @@ export function validateHomeworkCheck(value: unknown, mode: HomeworkMode): Valid
 /** The languages the app can be shown in; AI text is written in the chosen one. */
 export const APP_LANGUAGES = ['en', 'de', 'es', 'ko'] as const;
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
+
+// --- Word translations (tap a word in a lesson) ------------------------------
+
+/** Hangul syllables and letters. */
+const HANGUL_CHARS = '\\uAC00-\\uD7A3\\u1100-\\u11FF\\u3130-\\u318F';
+const HAS_HANGUL = new RegExp(`[${HANGUL_CHARS}]`);
+/** A stretch of Korean: Hangul, and the spaces, digits and punctuation between Hangul. */
+const KOREAN_STRETCH = new RegExp(`[${HANGUL_CHARS}](?:[${HANGUL_CHARS}\\s\\d.,!?'"()~-]*[${HANGUL_CHARS}.!?])?`, 'g');
+
+/** Most sentences in one request, and longest sentence, in characters. */
+export const GLOSS_LIMITS = { sentences: 40, sentence: 300 } as const;
+
+/**
+ * The Korean sentences in a text (NFC, trimmed). A sentence is a stretch of
+ * Korean, so the German translation in brackets after it is left out.
+ * Sentences too long to be asked about are left out too.
+ */
+export function glossSentences(text: string): string[] {
+  const found = [...text.normalize('NFC').matchAll(KOREAN_STRETCH)].map((m) => m[0].trim());
+  return [...new Set(found)].filter((s) => s !== '' && s.length <= GLOSS_LIMITS.sentence);
+}
+
+/**
+ * A word as it is looked up: without the punctuation, brackets and gaps
+ * around it ("(학생이에요." → "학생이에요"); '' when it has no Hangul.
+ */
+export function glossWord(token: string): string {
+  const word = token
+    .normalize('NFC')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/_+/g, '');
+  return HAS_HANGUL.test(word) ? word : '';
+}
+
+/** The words of a sentence that can be tapped: the ones with Hangul, each once, in order. */
+export function glossWords(sentence: string): string[] {
+  const words = sentence.split(/\s+/).map(glossWord).filter((w) => w !== '');
+  return [...new Set(words)];
+}
+
+/** A sentence's words with their translation in this sentence. */
+export type SentenceGloss = { sentence: string; words: { word: string; gloss: string }[] };
+
+export const GLOSS_SCHEMA = object({
+  sentences: {
+    type: 'array',
+    items: object({ words: { type: 'array', items: object({ word: text, gloss: text }) } }),
+  },
+});
+
+/**
+ * Checks the model's translations against what was asked: one entry per
+ * sentence, in order, and in each exactly the words that were sent, in
+ * their order, each with a short translation.
+ */
+export function validateGlosses(value: unknown, asked: readonly string[]): Validated<SentenceGloss[]> {
+  return run(() => {
+    const sentences = list(record(value, 'answer').sentences, 'sentences', asked.length, asked.length);
+    return sentences.map((entry, i) => {
+      const sentence = asked[i];
+      const wanted = glossWords(sentence);
+      const words = list(record(entry, `sentences[${i}]`).words, `sentences[${i}].words`, wanted.length, wanted.length);
+      return {
+        sentence,
+        words: words.map((w, j) => {
+          const pair = record(w, `sentences[${i}].words[${j}]`);
+          const word = str(pair.word, `sentences[${i}].words[${j}].word`, 100);
+          if (word !== wanted[j]) {
+            throw new Invalid(`sentences[${i}].words[${j}] should be "${wanted[j]}", not "${word}"`);
+          }
+          return { word, gloss: str(pair.gloss, `sentences[${i}].words[${j}].gloss`, 80) };
+        }),
+      };
+    });
+  });
+}
+
+/**
+ * A text cut into pieces for showing it with tappable words: every word of
+ * a Korean sentence knows its sentence and its lookup form; everything
+ * else (spaces, the learner's language, gaps) is plain text. Joined, the
+ * pieces give the text back unchanged.
+ */
+export function tapPieces(text: string): { text: string; sentence?: string; word?: string }[] {
+  const pieces: { text: string; sentence?: string; word?: string }[] = [];
+  const plain = (value: string) => {
+    if (value === '') return;
+    const last = pieces[pieces.length - 1];
+    if (last && last.word === undefined) last.text += value;
+    else pieces.push({ text: value });
+  };
+  let from = 0;
+  for (const match of text.matchAll(KOREAN_STRETCH)) {
+    plain(text.slice(from, match.index));
+    const sentence = match[0].normalize('NFC').trim();
+    // A sentence too long to be asked about has no tappable words.
+    const tappable = sentence.length <= GLOSS_LIMITS.sentence;
+    for (const token of match[0].split(/(\s+)/)) {
+      const word = !tappable || /\s/.test(token) ? '' : glossWord(token);
+      if (word === '') plain(token);
+      else pieces.push({ text: token, sentence, word });
+    }
+    from = match.index + match[0].length;
+  }
+  plain(text.slice(from));
+  return pieces;
+}

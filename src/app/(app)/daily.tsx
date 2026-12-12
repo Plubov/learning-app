@@ -35,6 +35,8 @@ type LessonPart = {
   lang: string | null;
   targetLang: string | null;
   calm: boolean;
+  /** For tapping a word for its translation. */
+  courseId: string;
   teachFor?: (itemId: string) => TeachUnit | undefined;
   /** Records that the lesson (or review stop) was finished. */
   finish: () => Promise<void>;
@@ -64,6 +66,7 @@ async function loadPart(part: DailyPart): Promise<LessonPart> {
       lang: data.lang,
       targetLang: data.targetLang,
       calm: data.study,
+      courseId: part.courseId,
       finish: () => markReviewDone(part.afterId),
     };
   }
@@ -87,6 +90,7 @@ async function loadPart(part: DailyPart): Promise<LessonPart> {
     lang: lessonLang(explanation),
     targetLang: lesson.targetLang,
     calm: lesson.study,
+    courseId: part.courseId,
     teachFor: (itemId) => taught.get(itemId),
     finish: () => markLessonCompleted(lessonId),
   };
@@ -196,6 +200,7 @@ export default function DailySessionScreen() {
         lang={ready.lang}
         targetLang={ready.targetLang}
         calm={ready.calm}
+        courseId={ready.courseId}
         teachFor={ready.teachFor}
         resultTitle={t('daily.done')}
         resultText={t('session.inReviews')}

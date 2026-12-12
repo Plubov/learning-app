@@ -5,6 +5,7 @@ import { Button } from '@/components/button';
 import { KoreanTextField } from '@/components/korean-text-field';
 import { useNativeDriver } from '@/components/session/motion';
 import { TextField } from '@/components/text-field';
+import { TapText, useTapWords } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -97,16 +98,18 @@ export function GapExercise({
   const { t } = useT();
   const [before, after = ''] = prompt.split('___');
   const gapColor = given === null ? theme.tint : right ? theme.success : theme.danger;
+  const tap = useTapWords();
   return (
     <View style={styles.exercise}>
       <Instruction>{t('ex.gap')}</Instruction>
       <ThemedText style={styles.prompt}>
-        {before}
+        {tap.words(before, styles.prompt)}
         <ThemedText style={[styles.prompt, styles.gap, { color: gapColor, textDecorationColor: gapColor }]}>
           {given === null || given === '' ? '     ' : ` ${given} `}
         </ThemedText>
-        {after}
+        {tap.words(after, styles.prompt)}
       </ThemedText>
+      {tap.box}
       {translation !== '' && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
       <TypedAnswer
         given={given}
@@ -131,7 +134,7 @@ export function TranslateExercise({
   return (
     <View style={styles.exercise}>
       <Instruction>{t('ex.translate')}</Instruction>
-      <ThemedText style={styles.prompt}>{prompt}</ThemedText>
+      <TapText text={prompt} style={styles.prompt} />
       <TypedAnswer
         given={given}
         right={right}
@@ -155,7 +158,7 @@ export function ShortAnswerExercise({
   return (
     <View style={styles.exercise}>
       <Instruction>{t('ex.type')}</Instruction>
-      <ThemedText style={styles.prompt}>{prompt}</ThemedText>
+      <TapText text={prompt} style={styles.prompt} />
       <TypedAnswer
         given={given}
         right={right}
@@ -269,7 +272,7 @@ export function TalkExercise({
           <ThemedText type="smallBold" themeColor="textSecondary">
             {partner}
           </ThemedText>
-          <ThemedText style={styles.line}>{line}</ThemedText>
+          <TapText text={line} style={styles.line} />
           {showTranslation && <ThemedText themeColor="textSecondary">{lineTranslation}</ThemedText>}
         </ThemedView>
       </View>

@@ -3,10 +3,13 @@
  * preview (/dev-preview): it runs the whole lesson without sign-in or AI,
  * and records nothing.
  */
-import type { LessonDrill, LessonRun, StoredConversation } from '@/lib/course-content';
+import { glossWords, type LessonDrill, type LessonRun, type StoredConversation } from '@/lib/course-content';
 import type { RunSource } from '@/lib/lesson-run';
 
-const drill = (term: string, fields: Partial<LessonDrill> & Pick<LessonDrill, 'kind' | 'prompt' | 'answer'>) => ({
+const drill = (
+  term: string,
+  fields: Partial<LessonDrill> & Pick<LessonDrill, 'kind' | 'prompt' | 'answer'>,
+) => ({
   term,
   options: [],
   alternatives: [],
@@ -156,3 +159,34 @@ export const SAMPLE_LESSON: RunSource = {
   conversation,
   targetLang: 'ko',
 };
+
+/**
+ * Word translations for the sample lesson's sentences (the design preview
+ * shows tapping a word without the database or AI). A word missing here
+ * shows "No translation found".
+ */
+const SAMPLE_GLOSS_WORDS: Record<string, string> = {
+  물: 'water',
+  커피: 'coffee',
+  주세요: 'please give',
+  을: 'object particle',
+  를: 'object particle',
+  저는: 'I (topic)',
+  커피를: 'coffee (object)',
+  마셔요: 'drink (polite)',
+  뭐: 'what',
+  드릴까요: 'shall I give you',
+  다른: 'other',
+  건요: 'thing (and…?)',
+};
+
+export function sampleGlosses(sentences: readonly string[]): Map<string, { word: string; gloss: string }[]> {
+  return new Map(
+    sentences.map((sentence) => [
+      sentence,
+      glossWords(sentence).flatMap((word) =>
+        SAMPLE_GLOSS_WORDS[word] ? [{ word, gloss: SAMPLE_GLOSS_WORDS[word] }] : [],
+      ),
+    ]),
+  );
+}
