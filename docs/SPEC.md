@@ -517,14 +517,18 @@ the timer; only time with the timer running counts.
 
 The app can be shown in English, German, Spanish and Korean; the choice is
 in the settings and stored on the device (the device's language is used
-until one is chosen). The app's language is sent with every AI request, and
-everything the AI writes is in it, except text in a language being learned.
+until one is chosen). The app's language is sent with every AI request.
+A course keeps the language it was planned in (`courses.content_lang`):
+everything the AI writes for it (plan, lessons, items, practice,
+conversations, tutor, homework) is in that language, except text in the
+language being learned, even after the app language is switched. Courses
+from before this rule took the language of their latest lesson.
 Texts are in `src/lib/i18n/`; `en.ts` is the list of all keys. Every
 screen is translated, and so are the app's own error messages (AI calls,
 uploads, sign-in) and the weekday names of the statistics. Still in
 English: error messages written by the server's AI function (mostly
 technical), raw database errors, and the instructions the app sends to the
-AI (the AI answers in the app's language anyway).
+AI (the AI answers in the course's language anyway).
 
 Voice: study courses are read a little slower than guided courses.
 Only the speed changes, never the pitch, which makes natural voices

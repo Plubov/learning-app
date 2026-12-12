@@ -42,7 +42,7 @@ const LANGUAGE_NAMES: Record<AppLanguage, string> = {
  */
 export function inLanguage(system: string, lang: AppLanguage | null): string {
   if (!lang) return system;
-  const rule = `Write in ${LANGUAGE_NAMES[lang]}, the language the learner chose for the app, except for text that is itself in the language being learned.`;
+  const rule = `Write in ${LANGUAGE_NAMES[lang]}, the language this course is written in, except for text that is itself in the language being learned.`;
   for (const standard of [LANGUAGE_RULE, TASK_LANGUAGE_RULE]) {
     if (system.includes(standard)) return system.replace(standard, rule);
   }

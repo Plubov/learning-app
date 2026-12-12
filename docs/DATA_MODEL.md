@@ -157,6 +157,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | scheduled | boolean | default true; false = no week schedule, lessons in order at the learner's pace |
 | planned_at | timestamptz null | null = no plan yet |
 | plan_model | text null | model that wrote the current plan |
+| content_lang | text null | language of the course's texts ('en', 'de', 'es', 'ko'); set from the app language by the first AI request (normally the plan) and then kept, so switching the app language does not mix languages in one course |
 | weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
 | focus_links | jsonb | focus timer: allowed links, `[{"label", "url"}]`, at most 20; opening one from the timer keeps it running |
 | removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |

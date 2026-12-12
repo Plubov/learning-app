@@ -195,6 +195,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          content_lang: string | null
           created_at: string
           deck_id: string | null
           focus_links: NonNullable<Json>
@@ -218,6 +219,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          content_lang?: string | null
           created_at?: string
           deck_id?: string | null
           focus_links?: NonNullable<Json>
@@ -240,6 +242,7 @@ export type Database = {
           weeks?: number | null
         }
         Update: {
+          content_lang?: string | null
           created_at?: string
           deck_id?: string | null
           focus_links?: NonNullable<Json>
