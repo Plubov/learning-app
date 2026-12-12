@@ -732,6 +732,34 @@ export type Database = {
           },
         ]
       }
+      sentence_glosses: {
+        Row: {
+          created_at: string
+          id: string
+          lang: string
+          sentence: string
+          user_id: string
+          words: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          lang: string
+          sentence: string
+          user_id?: string
+          words: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          lang?: string
+          sentence?: string
+          user_id?: string
+          words?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       sources: {
         Row: {
           course_id: string | null
