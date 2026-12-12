@@ -92,6 +92,24 @@ describe('validateGlosses', () => {
   });
 });
 
+describe('validateGlosses with several sentences', () => {
+  it('keeps the matching sentences and leaves out a wrong one', () => {
+    const value = {
+      sentences: [
+        {
+          words: [
+            { word: '저는', gloss: 'ich' },
+            { word: '학생이에요', gloss: 'bin Student' },
+          ],
+        },
+        { words: [{ word: '물을', gloss: 'Wasser' }] },
+      ],
+    };
+    const result = validateGlosses(value, ['저는 학생이에요.', '물 주세요.']);
+    expect(result.ok && result.value.map((g) => g.sentence)).toEqual(['저는 학생이에요.']);
+  });
+});
+
 describe('sessionSentences and batchFor', () => {
   it('collects the sentences of the pages, but not answers or options', () => {
     const pages = [

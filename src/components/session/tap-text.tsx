@@ -93,7 +93,15 @@ export function GlossProvider({ courseId, sentences, sample, onTap, children }: 
         .then(() => loadGlosses(courseId, batch))
         .then(
           (found) => {
+            // A sentence the server left out is asked again on the next tap.
+            batch.forEach((s) => {
+              if (!found.has(s)) asked.current.delete(s);
+            });
             setKnown((current) => new Map([...current, ...found]));
+            setFailed(
+              (current) =>
+                new Map([...current, ...batch.filter((s) => !found.has(s)).map((s) => [s, ''] as const)]),
+            );
             done();
           },
           (reason: unknown) => {
@@ -114,6 +122,8 @@ export function GlossProvider({ courseId, sentences, sample, onTap, children }: 
         const words = known.get(sentence);
         if (words) return { state: 'done', gloss: words.find((w) => w.word === word)?.gloss ?? null };
         const message = failed.get(sentence);
+        // '' : the server left the sentence out; it is asked again on the next tap.
+        if (message === '') return { state: 'done', gloss: null };
         if (message !== undefined) return { state: 'failed', message };
         return busy.has(sentence) || (!sample && courseId)
           ? { state: 'loading' }

@@ -959,28 +959,37 @@ export const GLOSS_SCHEMA = object({
 /**
  * Checks the model's translations against what was asked: one entry per
  * sentence, in order, and in each exactly the words that were sent, in
- * their order, each with a short translation.
+ * their order, each with a short translation. A sentence that does not
+ * match is left out (and asked again on a later tap); the answer fails only
+ * when no sentence matches.
  */
 export function validateGlosses(value: unknown, asked: readonly string[]): Validated<SentenceGloss[]> {
   return run(() => {
     const sentences = list(record(value, 'answer').sentences, 'sentences', asked.length, asked.length);
-    return sentences.map((entry, i) => {
-      const sentence = asked[i];
-      const wanted = glossWords(sentence);
-      const words = list(record(entry, `sentences[${i}]`).words, `sentences[${i}].words`, wanted.length, wanted.length);
-      return {
-        sentence,
-        words: words.map((w, j) => {
-          const pair = record(w, `sentences[${i}].words[${j}]`);
-          const word = str(pair.word, `sentences[${i}].words[${j}].word`, 100);
-          if (word !== wanted[j]) {
-            throw new Invalid(`sentences[${i}].words[${j}] should be "${wanted[j]}", not "${word}"`);
-          }
-          return { word, gloss: str(pair.gloss, `sentences[${i}].words[${j}].gloss`, 80) };
-        }),
-      };
+    const accepted: SentenceGloss[] = [];
+    const problems: string[] = [];
+    sentences.forEach((entry, i) => {
+      const checked = run(() => glossOf(entry, asked[i], `sentences[${i}]`));
+      if (checked.ok) accepted.push(checked.value);
+      else problems.push(checked.error);
     });
+    if (accepted.length === 0) throw new Invalid(problems.join('; '));
+    return accepted;
   });
+}
+
+function glossOf(entry: unknown, sentence: string, where: string): SentenceGloss {
+  const wanted = glossWords(sentence);
+  const words = list(record(entry, where).words, `${where}.words`, wanted.length, wanted.length);
+  return {
+    sentence,
+    words: words.map((w, j) => {
+      const pair = record(w, `${where}.words[${j}]`);
+      const word = str(pair.word, `${where}.words[${j}].word`, 100);
+      if (word !== wanted[j]) throw new Invalid(`${where}.words[${j}] should be "${wanted[j]}", not "${word}"`);
+      return { word, gloss: str(pair.gloss, `${where}.words[${j}].gloss`, 80) };
+    }),
+  };
 }
 
 /**
