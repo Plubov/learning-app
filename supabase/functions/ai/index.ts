@@ -925,7 +925,10 @@ async function glossSentenceWords(ctx: Context, body: Body): Promise<void> {
       tier: 'light',
       system: inLanguage(GLOSS_SYSTEM, lang),
       messages: [
-        { role: 'user', content: glossUser(missing.map((sentence) => ({ sentence, words: glossWords(sentence) }))) },
+        { role: 'user', content: glossUser(
+            missing.map((sentence) => ({ sentence, words: glossWords(sentence) })),
+            lang,
+          ) },
       ],
       schema: GLOSS_SCHEMA,
       maxTokens: 8000,
