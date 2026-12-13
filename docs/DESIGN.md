@@ -190,3 +190,15 @@ mode is a second collection instead of a "Dark" mode you can switch the
 screens to; Code Connect (linking components to code inside Figma) needs a
 paid plan. With the student plan (Education, free) both work; the file can
 then be moved there or rebuilt from `theme.ts`.
+
+## App icon
+
+An owl in the icon palette: dark `#0a191e`, green `#4a9878`, gold
+`#d8b65c` (only for the icon and splash screen, not the app's theme). The
+drawing is `assets/images/icon-source.svg`; the PNGs in `assets/images/`
+(app icon, Android adaptive layers and monochrome, splash, favicon) and in
+`public/` (home-screen icon of the website: `apple-touch-icon.png` for
+iPhones, `manifest.json` with `icon-192.png` and `icon-512.png` for
+Android) are made from it. `public/index.html` is the website's page
+template (made with `npx expo customize public/index.html`); it links the
+home-screen icons.
