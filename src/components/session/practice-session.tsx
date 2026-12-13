@@ -336,6 +336,7 @@ export function PracticeSession({
       prompt: shown.kind === 'talk' ? shown.line : shown.prompt,
       scenario: shown.kind === 'talk' ? shown.scenario : '',
       hint: shown.kind === 'talk' ? shown.hint : '',
+      free: shown.kind === 'talk' && shown.free === true,
       answers: shown.kind === 'talk' ? shown.answers : [shown.answer, ...shown.alternatives],
       given: value,
     }).then(
@@ -821,6 +822,7 @@ export function PracticeSession({
               lineTranslation={exercise.lineTranslation}
               answers={exercise.answers}
               hint={exercise.hint}
+              free={exercise.free}
               lang={targetLang}
               given={given}
               right={right}

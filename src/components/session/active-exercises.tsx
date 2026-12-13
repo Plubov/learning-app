@@ -183,6 +183,7 @@ export function TalkExercise({
   lineTranslation,
   answers,
   hint,
+  free,
   given,
   right,
   korean,
@@ -195,7 +196,10 @@ export function TalkExercise({
   line: string;
   lineTranslation: string;
   answers: string[];
+  /** What the learner should say, always shown (unless `free`). */
   hint: string;
+  /** Any fitting answer is right; a short note replaces the hint. */
+  free?: boolean;
   /** The language being learned, for speech recognition. */
   lang: string;
   onReplay: () => void;
@@ -207,7 +211,6 @@ export function TalkExercise({
   const micAvailable = canListen();
   const [typing, setTyping] = useState(!micAvailable);
   const [showTranslation, setShowTranslation] = useState(false);
-  const [showHint, setShowHint] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [micMessage, setMicMessage] = useState<string | null>(null);
   const listening = useRef<Listening | null>(null);
@@ -292,15 +295,24 @@ export function TalkExercise({
             </ThemedText>
           </Pressable>
         )}
-        {given === null && !showHint && (
-          <Pressable onPress={() => setShowHint(true)} accessibilityRole="button" hitSlop={Spacing.two}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              {t('talk.hint')}
-            </ThemedText>
-          </Pressable>
-        )}
       </View>
-      {showHint && given === null && <ThemedText themeColor="textSecondary">💡 {hint}</ThemedText>}
+      {free ? (
+        <View style={[styles.task, { backgroundColor: theme.tintSoft, borderLeftColor: theme.tint }]}>
+          <ThemedText type="smallBold" style={{ color: theme.tint }}>
+            🗣️ {t('talk.free')}
+          </ThemedText>
+          <ThemedText>{t('talk.freeText')}</ThemedText>
+        </View>
+      ) : (
+        hint !== '' && (
+          <View style={[styles.task, { backgroundColor: theme.tintSoft, borderLeftColor: theme.tint }]}>
+            <ThemedText type="smallBold" style={{ color: theme.tint }}>
+              💡 {t('talk.task')}
+            </ThemedText>
+            <ThemedText style={styles.taskText}>{hint}</ThemedText>
+          </View>
+        )
+      )}
 
       {given !== null ? (
         <View style={[styles.bubbleRow, styles.mine]}>
@@ -374,6 +386,13 @@ export function TalkExercise({
 
 const styles = StyleSheet.create({
   exercise: { gap: Spacing.three },
+  task: {
+    gap: Spacing.half,
+    padding: Spacing.three,
+    borderRadius: Radius.control,
+    borderLeftWidth: 4,
+  },
+  taskText: { fontSize: 17, lineHeight: 25, fontWeight: 600 },
   instruction: { textTransform: 'uppercase', letterSpacing: 0.5 },
   prompt: { fontSize: 22, lineHeight: 32, fontWeight: 600 },
   gap: { textDecorationLine: 'underline', fontWeight: 700 },

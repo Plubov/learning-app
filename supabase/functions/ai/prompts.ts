@@ -104,7 +104,9 @@ export function planUser(
       revision.kept.length > 0
         ? `These lessons have been started and stay as they are. Do not repeat them in your list; write only the lessons that follow them, numbering weeks onward from where these end.\n<kept_lessons>\n${kept}\n</kept_lessons>\nThe roadmap so far has these stages, in order: ${revision.stages
             .map((s, i) => `${i}: ${s}`)
-            .join('; ')}. Return the complete roadmap. Keep the stages that the kept lessons belong to at the same positions; change or replace the later ones as the request needs.`
+            .join(
+              '; ',
+            )}. Return the complete roadmap. Keep the stages that the kept lessons belong to at the same positions; change or replace the later ones as the request needs.`
         : 'No lesson has been started yet, so write the whole plan anew.',
     );
   }
@@ -125,7 +127,7 @@ export function lessonSystem(subject: Subject, targetLang: string): string {
     ? `Every word or sentence in the language being learned (code "${targetLang}") is a part of its own with target true; everything else has target false. The app uses this to read each part with the right voice, so never mix the two languages inside one part, and never put a romanisation into a target part.`
     : 'target is false for every part.';
   const exampleRule = language
-    ? `example.text is one short, natural sentence in the language being learned (code "${targetLang}") that uses the item, with nothing else in it; example.note is its translation.`
+    ? `example.text is one short, natural sentence in the language being learned (code "${targetLang}") that uses the item, with nothing else in it; example.note is its translation. It is a different sentence than the one in the item's notes (the flashcard), so the learner meets the item in two contexts.`
     : 'example.text is one concrete instance of the item: a formula with numbers, a case from everyday life, or a typical sentence using it; example.note says in a few words what it shows, or is empty when it speaks for itself.';
   const exerciseKinds = language
     ? `Use "build" for whole sentences (4 to 8 words, longer ones in review and test), "gap" and "cloze" for single words, forms and endings, and "translate" at most once in the whole lesson, in the test. Typing a whole sentence takes long on a phone, so sentences are built from tiles. "build" goes in both directions, mostly into the language being learned: the learner should make sentences, not only understand them.`
@@ -150,7 +152,7 @@ ${itemRules}
 - parts: for "idea", the idea in one plain sentence of at most 120 characters, stated directly as the rule or fact, in everyday words. For "word", empty, or a short usage note when it matters (politeness, a common mistake). The sentence is a list of parts that the app joins exactly as written, so the spaces between words belong inside the parts. ${targetRule}
 - example: ${exampleRule} At most 100 characters each. Write it plain, without brackets or slashes, because it is read aloud.
 - exercises: one list with all exercises of the lesson; part says where each belongs. ${exerciseKinds}
-  - part "unit": 1 or 2 per item, shown right after its unit, each about that item (item = the unit's item). The first stays close to the unit's example sentence; a second uses the item in a new sentence. Use only this item, the items of earlier units and very common words.
+  - part "unit": 1 or 2 per item, shown right after its unit, each about that item (item = the unit's item). Each uses the item in a new sentence, different from the unit's example and from the item's notes (the learner just saw those, so copying them only tests memory of the page). Use only this item, the items of earlier units and very common words.
   - part "review": 5 to 8 across all items, each tied to the item it mainly practises; every item at least once. Combine items in one sentence where it is natural.
   - part "test": 3 to 5 that check the most important items, a little harder than the review: new sentences, no copies of earlier exercises.
 - Stay inside this lesson's summary and objectives; earlier lessons can be assumed, later ones must not be anticipated.
@@ -257,7 +259,7 @@ const CONVERSATION_RULES = `The app plays the partner's lines with text-to-speec
   - turns: 3 to 5. In each turn the partner says one short line (partner, in the language being learned, at most 12 words), and the learner answers with one short sentence of 2 to 8 words. The conversation flows naturally from turn to turn and ends after the learner's last answer.
   - partner_translation: the partner's line in the learner's language.
   - answers: 2 to 6 different short answers that fit at that point, in the language being learned, the most natural one first. Include the usual variations a learner might say: with and without the subject (저는), with and without 네 or 아니요 where it fits, a shorter form. An answer the learner gives that is not in this list is checked by AI, but the list should cover the common ones. Use the lesson's items and otherwise only very common words the learner already knows; keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
-  - hint: what the learner should answer, in the learner's language, without giving away the words ("Say that you would like an iced americano.").
+  - hint: exactly what the learner should say, in the learner's language, so clearly that the answers above follow from it and nothing else fits: name the content of the answer (which thing, which action, yes or no), not only its topic ("Say that you are listening to music right now.", not "Say what you are doing."). It may name the lesson's word in the learner's language, but never the words in the language being learned. The app always shows it next to the partner's line.
   - item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.`;
 
 export const CONVERSATION_SYSTEM = `You write a short spoken conversation for one lesson of a language course in a learning app. It is part of the lesson's repetition, and is written again when the learner asks for extra practice. ${CONVERSATION_RULES}
@@ -273,7 +275,10 @@ export function conversationUser(input: {
   items: { kind: string; term: string; meaning: string; notes: string | null }[];
 }): string {
   const items = input.items
-    .map((item, i) => `${i}. [${item.kind}] ${item.term} = ${item.meaning}${item.notes ? ` (${item.notes})` : ''}`)
+    .map(
+      (item, i) =>
+        `${i}. [${item.kind}] ${item.term} = ${item.meaning}${item.notes ? ` (${item.notes})` : ''}`,
+    )
     .join('\n');
   return `<lesson>\n${input.courseTitle}: ${input.lesson.title}\n${input.lesson.summary}\nThe language being learned has the code "${input.targetLang}".\n</lesson>\n\n<items>\n${items}\n</items>`;
 }
@@ -284,6 +289,7 @@ export const ANSWER_CHECK_SYSTEM = `You check one answer of a learner in a Korea
 
 Decide whether the learner's answer is right:
 - In a conversation turn: it is a natural, grammatical reply to the partner's line that fits the situation and does what the hint asks. Other words than in the model answers are fine. A reply that does not answer the line (for example a place when asked "where", a different action) is wrong.
+- In a free conversation turn (marked "free"): the learner may say anything they like. It is right when it is a grammatical Korean sentence that could be said at this point of the conversation, even if it only loosely fits and says something else than the model answers. Only a sentence with a grammar mistake, or one that makes no sense after the partner's line, is wrong.
 - In a translation: it says the same as the sentence to translate, grammatically. Another word order, a synonym, or leaving out or adding a subject that is clear are fine.
 - Keep the politeness level of the model answers (polite -요 vs casual); a formal -습니다 form is also right where polite is expected.
 - A small typing slip that does not make it another word (one letter) is right; say so in the feedback.
@@ -300,12 +306,16 @@ export function answerCheckUser(input: {
   /** The situation and what the learner should say (conversation only). */
   scenario: string;
   hint: string;
+  /** A conversation turn the learner answers freely. */
+  free: boolean;
   answers: string[];
   given: string;
 }): string {
   const task =
     input.kind === 'talk'
-      ? `<conversation>\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nWhat the learner should say: ${input.hint}\n</conversation>`
+      ? input.free
+        ? `<conversation free="true">\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nThe learner may answer freely.\n</conversation>`
+        : `<conversation>\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nWhat the learner should say: ${input.hint}\n</conversation>`
       : `<translation>\nSentence to translate into Korean: ${input.prompt}\n</translation>`;
   return `${task}\n\n<model_answers>\n${input.answers.join('\n')}\n</model_answers>\n\n<learner_answer>\n${input.given}\n</learner_answer>`;
 }

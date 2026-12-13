@@ -35,6 +35,7 @@ import {
   type Exercise,
   type PracticeItem,
 } from '@/lib/exercises';
+import { withFreeTalk } from '@/lib/exercise-mix';
 import { buildFlow, explanationSteps, type FlowItem, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
 import type { ReviewData } from '@/lib/courses';
 
@@ -220,7 +221,7 @@ export function buildLessonRun(
 
 /**
  * Extra practice: the exercises AI just wrote for the learner's level, with
- * the new conversation's turns. No test: it is extra.
+ * the new conversation's turns, the last of them answered freely. No test: it is extra.
  */
 export function extraPracticeRun(source: RunSource, random: () => number = Math.random): FlowPage[] {
   // Only the written questions: no matching pairs or listening, which are passive.
@@ -229,8 +230,8 @@ export function extraPracticeRun(source: RunSource, random: () => number = Math.
   );
   const talk = talkExercises(source.conversation, new Set(source.items.map((item) => item.id)));
   const middle = Math.ceil(exercises.length / 2);
-  return [...exercises.slice(0, middle), ...talk, ...exercises.slice(middle)].map((exercise) =>
-    page(exercise),
+  return withFreeTalk(
+    [...exercises.slice(0, middle), ...talk, ...exercises.slice(middle)].map((exercise) => page(exercise)),
   );
 }
 

@@ -70,6 +70,11 @@ export type Exercise =
       lineTranslation: string;
       answers: string[];
       hint: string;
+      /**
+       * Answered freely: anything grammatical that fits the conversation is
+       * right, and no hint is shown (one per daily session or extra practice).
+       */
+      free?: boolean;
     }
   /** Put `tiles` in order to translate `prompt`; `answer` is the sentence. */
   /** `alternatives`: other right sentences made from the same tiles (often none). */
