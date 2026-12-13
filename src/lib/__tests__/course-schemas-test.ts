@@ -139,6 +139,16 @@ describe('validateLessonContent', () => {
     translation: '',
     explanation: '',
   });
+  const build = (item: number) => ({
+    item,
+    kind: 'build',
+    prompt: 'Hello, teacher!',
+    options: ['학생'],
+    answer: '선생님, 안녕하세요!',
+    alternatives: [],
+    translation: '',
+    explanation: '',
+  });
   const content = {
     lang: 'EN',
     items: [
@@ -164,11 +174,11 @@ describe('validateLessonContent', () => {
           { text: ' to be polite.', target: false },
         ],
         example: { text: '좋아요.', note: 'Good.' },
-        exercises: [translate(1), gap(1)],
+        exercises: [build(1), gap(1)],
       },
     ],
-    review: [gap(0), translate(1), gap(1)],
-    test: [translate(0), gap(1), translate(1)],
+    review: [gap(0), build(1), gap(1)],
+    test: [translate(0), gap(1), build(1)],
   };
 
   it('accepts a good lesson', () => {
@@ -193,7 +203,22 @@ describe('validateLessonContent', () => {
   it('writes the gap the same way every time and keeps other right answers', () => {
     const result = validateLessonContent(asWritten(content), 'language');
     expect(result.ok && result.value.units[0].exercises[0].prompt).toBe('선생님, ___!');
-    expect(result.ok && result.value.units[1].exercises[0].alternatives).toEqual(['안녕하세요, 선생님!']);
+    expect(result.ok && result.value.test[0].alternatives).toEqual(['안녕하세요, 선생님!']);
+  });
+
+  it('allows only one sentence translation in a lesson', () => {
+    const tooMany = { ...content, review: [...content.review, translate(1)] };
+    const result = validateLessonContent(asWritten(tooMany), 'language');
+    expect(!result.ok && result.error).toMatch(/at most 1 of kind "translate"/);
+  });
+
+  it('keeps other right sentences of a built sentence', () => {
+    const withOther = {
+      ...content,
+      review: content.review.map((e) => (e.kind === 'build' ? { ...e, alternatives: ['안녕하세요, 선생님!'] } : e)),
+    };
+    const result = validateLessonContent(asWritten(withOther), 'language');
+    expect(result.ok && result.value.review[1].alternatives).toEqual(['안녕하세요, 선생님!']);
   });
 
   it('marks no text as the language being learned outside language courses', () => {

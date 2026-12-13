@@ -244,7 +244,7 @@ describe('from AI output to a lesson run', () => {
       question(0, 'gap', '___ 마셔요.', '물'),
     ],
     test: [
-      question(0, 'translate', 'Water, please.', '물 주세요.'),
+      question(0, 'gap', '물 ___.', '주세요'),
       question(1, 'gap', '좋아___.', '요'),
       question(0, 'gap', '___ 주세요.', '물'),
     ],
