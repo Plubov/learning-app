@@ -45,15 +45,17 @@ type ProviderProps = {
 };
 
 /**
- * Lets the Korean words below it be tapped for their translation. The
- * stored translations of the session's sentences are read when it starts;
- * the first tap on a sentence without one asks the AI for it and for the
- * other untranslated sentences of the session, in one call.
+ * Lets the Korean words below it be tapped for their translation. When the
+ * session starts, the stored translations of its sentences are read, and
+ * the ones still missing are asked of the AI at once in the background (one
+ * call), so a tap rarely has to wait. A sentence that is still missing when
+ * tapped is asked again then.
  */
 export function GlossProvider({ courseId, sentences, sample, onTap, children }: ProviderProps) {
   const [known, setKnown] = useState<ReadonlyMap<string, Words>>(() => sample ?? new Map());
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const [failed, setFailed] = useState<ReadonlyMap<string, string>>(new Map());
+  // Sentences being read or translated right now (not asked twice).
   const asked = useRef(new Set<string>());
   // Always the latest, for the request callback.
   const knownRef = useRef(known);
@@ -61,42 +63,17 @@ export function GlossProvider({ courseId, sentences, sample, onTap, children }: 
     knownRef.current = known;
   }, [known]);
 
-  useEffect(() => {
-    if (sample || !courseId) return;
-    let active = true;
-    loadGlosses(courseId, sentences).then(
-      (found) => {
-        if (active) setKnown((current) => new Map([...current, ...found]));
-      },
-      () => {}, // Not shown: a tap asks again and shows an error then.
-    );
-    return () => {
-      active = false;
-    };
-  }, [courseId, sentences, sample]);
-
-  const request = useCallback(
-    (sentence: string) => {
-      if (sample || !courseId) return;
-      if (knownRef.current.has(sentence) || asked.current.has(sentence)) return;
-      const batch = batchFor(
-        sentence,
-        sentences,
-        new Set([...knownRef.current.keys(), ...asked.current]),
-        GLOSS_LIMITS.sentences,
-      );
-      batch.forEach((s) => asked.current.add(s));
-      setBusy((current) => new Set([...current, ...batch]));
-      setFailed((current) => new Map([...current].filter(([s]) => !batch.includes(s))));
+  /** Asks the AI for `batch` (all marked as asked and busy) and reads the result. */
+  const translate = useCallback(
+    (batch: readonly string[]) => {
+      if (!courseId) return;
       const done = () => setBusy((current) => new Set([...current].filter((s) => !batch.includes(s))));
-      glossSentences(courseId, batch)
+      glossSentences(courseId, [...batch])
         .then(() => loadGlosses(courseId, batch))
         .then(
           (found) => {
             // A sentence the server left out is asked again on the next tap.
-            batch.forEach((s) => {
-              if (!found.has(s)) asked.current.delete(s);
-            });
+            batch.forEach((s) => asked.current.delete(s));
             setKnown((current) => new Map([...current, ...found]));
             setFailed(
               (current) =>
@@ -113,7 +90,54 @@ export function GlossProvider({ courseId, sentences, sample, onTap, children }: 
           },
         );
     },
-    [courseId, sentences, sample],
+    [courseId],
+  );
+
+  useEffect(() => {
+    if (sample || !courseId || sentences.length === 0) return;
+    let active = true;
+    // Until the stored ones are read, a tap waits instead of asking the AI.
+    // (Shown as "Translating…": not known and not failed yet.)
+    sentences.forEach((s) => asked.current.add(s));
+    loadGlosses(courseId, sentences).then(
+      (found) => {
+        if (!active) return;
+        setKnown((current) => new Map([...current, ...found]));
+        found.forEach((_, s) => asked.current.delete(s));
+        const missing = sentences.filter((s) => !found.has(s));
+        const batch = missing.slice(0, GLOSS_LIMITS.sentences);
+        // Beyond one call's limit: asked when tapped.
+        missing.slice(GLOSS_LIMITS.sentences).forEach((s) => asked.current.delete(s));
+        setBusy(new Set(batch));
+        if (batch.length > 0) translate(batch);
+      },
+      () => {
+        // Not shown here: a tap asks again and shows an error then.
+        sentences.forEach((s) => asked.current.delete(s));
+        if (active) setBusy(new Set());
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [courseId, sentences, sample, translate]);
+
+  const request = useCallback(
+    (sentence: string) => {
+      if (sample || !courseId) return;
+      if (knownRef.current.has(sentence) || asked.current.has(sentence)) return;
+      const batch = batchFor(
+        sentence,
+        sentences,
+        new Set([...knownRef.current.keys(), ...asked.current]),
+        GLOSS_LIMITS.sentences,
+      );
+      batch.forEach((s) => asked.current.add(s));
+      setBusy((current) => new Set([...current, ...batch]));
+      setFailed((current) => new Map([...current].filter(([s]) => !batch.includes(s))));
+      translate(batch);
+    },
+    [courseId, sentences, sample, translate],
   );
 
   const value = useMemo<GlossContext>(
