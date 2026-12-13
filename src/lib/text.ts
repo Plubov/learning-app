@@ -9,7 +9,10 @@ export function cleanText(value: string): string {
 
 /** Form used for comparing answers: cleaned, one space, lower case, " / ". */
 function canonical(s: string): string {
-  return cleanText(s).replace(/\s+/g, ' ').replace(/ ?\/ ?/g, ' / ').toLowerCase();
+  return cleanText(s)
+    .replace(/\s+/g, ' ')
+    .replace(/ ?\/ ?/g, ' / ')
+    .toLowerCase();
 }
 
 /**
@@ -24,7 +27,12 @@ export function acceptedAnswers(expected: string): string[] {
   for (const alternative of whole.split(' / ')) {
     variants.add(alternative.trim());
     if (alternative.includes('(')) {
-      variants.add(alternative.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim());
+      variants.add(
+        alternative
+          .replace(/\([^)]*\)/g, '')
+          .replace(/\s+/g, ' ')
+          .trim(),
+      );
       variants.add(alternative.replace(/[()]/g, '').replace(/\s+/g, ' ').trim());
     }
   }
@@ -55,7 +63,9 @@ export function answersMatch(typed: string, expected: string): boolean {
 
 /** A typed sentence as compared: no case, punctuation or spaces (Korean spacing varies). */
 function sentenceKey(text: string): string {
-  return cleanText(text).toLowerCase().replace(/[\p{P}\s]/gu, '');
+  return cleanText(text)
+    .toLowerCase()
+    .replace(/[\p{P}\s]/gu, '');
 }
 
 /**
@@ -70,7 +80,8 @@ export function typedMatches(typed: string, answers: readonly string[]): boolean
   if (key === '') return false;
   return answers.some(
     (answer) =>
-      answersMatch(typed, answer) || acceptedAnswers(answer).some((accepted) => sentenceKey(accepted) === key),
+      answersMatch(typed, answer) ||
+      acceptedAnswers(answer).some((accepted) => sentenceKey(accepted) === key),
   );
 }
 
@@ -139,4 +150,25 @@ export function answerCloseness(typed: string, expected: string): Closeness {
 export function cleanOptionalText(value: string): string | null {
   const cleaned = cleanText(value);
   return cleaned === '' ? null : cleaned;
+}
+
+/**
+ * Korean leaves out "I" when it is clear: 저는 지금 가요 and 지금 가요 say
+ * the same. These subject and topic forms of "I" may therefore be added or
+ * left out in a sentence answer. Other words (네, 같이, …) change the
+ * meaning and are not optional here.
+ */
+const OPTIONAL_SUBJECTS = new Set(['저는', '제가', '나는', '내가']);
+
+/** The sentence without its subject "I" (저는, 제가, 나는, 내가), or unchanged when it has none. */
+export function withoutSubject(sentence: string): string {
+  const words = sentence.normalize('NFC').trim().split(/\s+/);
+  const kept = words.filter((word) => !OPTIONAL_SUBJECTS.has(word.replace(/[\p{P}]+$/u, '')));
+  return kept.length > 0 && kept.length < words.length ? kept.join(' ') : sentence;
+}
+
+/** The sentence, and the sentence without its subject "I" when it has one. */
+export function subjectVariants(sentence: string): string[] {
+  const without = withoutSubject(sentence);
+  return without === sentence ? [sentence] : [sentence, without];
 }

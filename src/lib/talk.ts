@@ -10,6 +10,7 @@
  * letter by letter (jamo: ㅁ ㅜ ㄹ, not the syllable 물), so one wrong vowel
  * costs little.
  */
+import { subjectVariants } from '@/lib/text';
 
 /** At least this similar (0..1) to one of the answers counts as right. */
 export const ACCEPT = 0.75;
@@ -31,7 +32,11 @@ function distance(a: string, b: string): number {
     previous[0] = i;
     for (let j = 1; j <= b.length; j++) {
       const above = previous[j];
-      previous[j] = Math.min(previous[j] + 1, previous[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      previous[j] = Math.min(
+        previous[j] + 1,
+        previous[j - 1] + 1,
+        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
       diagonal = above;
     }
   }
@@ -63,7 +68,10 @@ export function judgeAnswer(heard: readonly string[], answers: readonly string[]
   let best: Judgement = { correct: false, closest: answers[0] ?? '', heard: heard[0] ?? '', score: 0 };
   for (const said of heard) {
     for (const answer of answers) {
-      const score = similarity(said, answer);
+      // The subject "I" (저는, 제가, …) may be said or left out.
+      const score = Math.max(
+        ...subjectVariants(said).flatMap((s) => subjectVariants(answer).map((a) => similarity(s, a))),
+      );
       if (score > best.score) best = { correct: score >= ACCEPT, closest: answer, heard: said, score };
     }
   }
