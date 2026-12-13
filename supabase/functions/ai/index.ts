@@ -25,6 +25,8 @@
 import { withSupabase, type SupabaseContext } from '@supabase/server';
 
 import {
+  ANSWER_CHECK_LIMITS,
+  ANSWER_CHECK_SCHEMA,
   APP_LANGUAGES,
   CONVERSATION_SCHEMA,
   COURSE_PLAN_SCHEMA,
@@ -41,6 +43,7 @@ import {
   SECTION_CHOICE_SCHEMA,
   SUBJECTS,
   TUTOR_REPLY_SCHEMA,
+  validateAnswerCheck,
   validateConversation,
   validateCoursePlan,
   validateGlosses,
@@ -49,6 +52,7 @@ import {
   validateMaterialReading,
   validatePractice,
   validateTutorReply,
+  type AnswerCheck,
   type AppLanguage,
   type HomeworkMode,
   type HomeworkResult,
@@ -66,6 +70,8 @@ import {
   type AiRequest,
 } from './provider.ts';
 import {
+  ANSWER_CHECK_SYSTEM,
+  answerCheckUser,
   CONVERSATION_SYSTEM,
   conversationUser,
   GLOSS_SYSTEM,
@@ -945,7 +951,55 @@ async function glossSentenceWords(ctx: Context, body: Body): Promise<void> {
   if (saved.error) throw new AiError(`Database error (translations): ${saved.error.message}`, 500);
 }
 
-const TASKS: Record<string, (ctx: Context, body: Body) => Promise<void>> = {
+/**
+ * Checks an answer the app could not match with its model answers (a
+ * conversation turn or a typed translation). Unlike the other tasks it
+ * stores nothing: the verdict goes back to the app at once, which records
+ * the answer with it.
+ */
+async function checkAnswer(ctx: Context, body: Body): Promise<AnswerCheck> {
+  const course = await loadCourse(ctx, uuid(body.courseId, 'courseId'));
+  const kind = body.kind === 'talk' || body.kind === 'translate' ? body.kind : null;
+  if (!kind) throw new AiError('kind is missing', 400);
+  const text = (value: unknown, name: string, optional = false) => {
+    const cleaned = typeof value === 'string' ? value.normalize('NFC').trim() : '';
+    if (cleaned === '' && !optional) throw new AiError(`${name} is missing`, 400);
+    if (cleaned.length > ANSWER_CHECK_LIMITS.text) throw new AiError(`${name} is too long`, 400);
+    return cleaned;
+  };
+  const answers = Array.isArray(body.answers)
+    ? body.answers.slice(0, ANSWER_CHECK_LIMITS.answers).map((a, i) => text(a, `answers[${i}]`))
+    : [];
+  if (answers.length === 0) throw new AiError('answers is missing', 400);
+
+  const { value } = await runAi(
+    ctx,
+    'check_answer',
+    {
+      tier: 'light',
+      system: inLanguage(ANSWER_CHECK_SYSTEM, await courseLang(ctx, course, body)),
+      messages: [
+        {
+          role: 'user',
+          content: answerCheckUser({
+            kind,
+            prompt: text(body.prompt, 'prompt'),
+            scenario: text(body.scenario, 'scenario', true),
+            hint: text(body.hint, 'hint', true),
+            answers,
+            given: text(body.given, 'given'),
+          }),
+        },
+      ],
+      schema: ANSWER_CHECK_SCHEMA,
+      maxTokens: 1000,
+    },
+    validateAnswerCheck,
+  );
+  return value;
+}
+
+const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   plan_course: planCourse,
   prepare_lesson: prepareLesson,
   generate_practice: generatePractice,
@@ -954,6 +1008,7 @@ const TASKS: Record<string, (ctx: Context, body: Body) => Promise<void>> = {
   read_material: readMaterial,
   check_homework: checkHomework,
   gloss_sentences: glossSentenceWords,
+  check_answer: checkAnswer,
 };
 
 const handle = withSupabase({ auth: 'user' }, async (req, ctx) => {
@@ -966,8 +1021,9 @@ const handle = withSupabase({ auth: 'user' }, async (req, ctx) => {
     if ((await usageSince(ctx)) >= DAILY_CALLS) {
       throw new AiError('The daily AI limit is reached. Try again tomorrow.', 429);
     }
-    await run(ctx, body);
-    return json({ ok: true });
+    const result = await run(ctx, body);
+    // Most tasks store their result; checking an answer sends it back.
+    return json(result === undefined ? { ok: true } : { ok: true, result });
   } catch (error) {
     if (error instanceof AiError) return json({ error: error.message }, error.status);
     // Only the error's type and message: never request or model content.

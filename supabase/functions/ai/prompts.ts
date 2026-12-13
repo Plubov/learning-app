@@ -278,6 +278,38 @@ export function conversationUser(input: {
   return `<lesson>\n${input.courseTitle}: ${input.lesson.title}\n${input.lesson.summary}\nThe language being learned has the code "${input.targetLang}".\n</lesson>\n\n<items>\n${items}\n</items>`;
 }
 
+// --- Checking an answer --------------------------------------------------------
+
+export const ANSWER_CHECK_SYSTEM = `You check one answer of a learner in a Korean course in a learning app. The app compares answers with a list of model answers first; you only see answers that matched none of them, so the list is not complete.
+
+Decide whether the learner's answer is right:
+- In a conversation turn: it is a natural, grammatical reply to the partner's line that fits the situation and does what the hint asks. Other words than in the model answers are fine. A reply that does not answer the line (for example a place when asked "where", a different action) is wrong.
+- In a translation: it says the same as the sentence to translate, grammatically. Another word order, a synonym, or leaving out or adding a subject that is clear are fine.
+- Keep the politeness level of the model answers (polite -요 vs casual); a formal -습니다 form is also right where polite is expected.
+- A small typing slip that does not make it another word (one letter) is right; say so in the feedback.
+- Spacing and punctuation do not matter.
+
+feedback: one short sentence for the learner. When right: confirm it and, if helpful, mention the more common way to say it. When wrong: say what is wrong (not only the right answer, which the app shows).
+
+${LANGUAGE_RULE}`;
+
+export function answerCheckUser(input: {
+  kind: 'talk' | 'translate';
+  /** The sentence to translate, or the partner's line. */
+  prompt: string;
+  /** The situation and what the learner should say (conversation only). */
+  scenario: string;
+  hint: string;
+  answers: string[];
+  given: string;
+}): string {
+  const task =
+    input.kind === 'talk'
+      ? `<conversation>\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nWhat the learner should say: ${input.hint}\n</conversation>`
+      : `<translation>\nSentence to translate into Korean: ${input.prompt}\n</translation>`;
+  return `${task}\n\n<model_answers>\n${input.answers.join('\n')}\n</model_answers>\n\n<learner_answer>\n${input.given}\n</learner_answer>`;
+}
+
 // --- Word translations ---------------------------------------------------------
 
 export const GLOSS_SYSTEM = `You translate single words of Korean sentences for a learner, who taps a word in a lesson to see what it means there.

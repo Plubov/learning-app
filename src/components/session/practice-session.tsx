@@ -23,6 +23,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme } from '@/hooks/use-theme';
+import { checkAnswer } from '@/lib/ai';
 import { getDeviceId } from '@/lib/device-id';
 import { filledGap, praise, typedRight, type Exercise, type MatchPair } from '@/lib/exercises';
 import { fewerTyped } from '@/lib/exercise-mix';
@@ -92,6 +93,8 @@ type Pending = {
   durationMs: number;
   /** A word was tapped for its translation before answering. */
   hinted: boolean;
+  /** The AI judged it (the app's own comparison did not match it). */
+  checked?: 'ai';
 };
 
 /** Typed answers the learner may overrule: another wording can be right too. */
@@ -151,6 +154,10 @@ export function PracticeSession({
   const pending = useRef<Pending | null>(null);
   // A word of this page was tapped for its translation.
   const hinted = useRef(false);
+  // An answer is being checked by AI (the app's own comparison did not match it).
+  const [checking, setChecking] = useState(false);
+  // The page an AI verdict belongs to: one arriving after moving on is dropped.
+  const shownPage = useRef(0);
   // The Korean sentences of the session, translated together on the first tap.
   const sentences = useMemo(() => sessionSentences(pages), [pages]);
   const glosses = targetLang === 'ko' && (courseId !== undefined || glossSample !== undefined);
@@ -227,6 +234,7 @@ export function PracticeSession({
         value: cleanText(answer.value),
         exercise: answer.kind,
         ...(answer.hinted ? { hinted: true } : {}),
+        ...(answer.checked ? { checked: answer.checked } : {}),
       },
       p_reviewed_at: new Date().toISOString(),
       p_duration_ms: answer.durationMs,
@@ -252,6 +260,7 @@ export function PracticeSession({
 
   useEffect(() => {
     hinted.current = false;
+    shownPage.current = pageKey;
   }, [pageKey]);
 
   // What is heard when a page appears.
@@ -305,7 +314,46 @@ export function PracticeSession({
     return shown.answer;
   }
 
-  function answer(value: string, correct: boolean, spoken = false) {
+  /**
+   * An answer to a conversation turn or a typed translation that the app
+   * could not match with its model answers is checked by AI before the
+   * verdict (other wordings can be right too). Without a course, or when
+   * the check fails, the app's own verdict stands.
+   */
+  function judge(value: string, correct: boolean, spoken = false) {
+    if (!exercise || verdict || checking) return;
+    const checkable = exercise.kind === 'talk' || exercise.kind === 'translate';
+    if (correct || !checkable || !courseId || value.trim() === '') {
+      answer(value, correct, spoken);
+      return;
+    }
+    const shown = exercise;
+    const page = pageKey;
+    setGiven(value);
+    setChecking(true);
+    checkAnswer(courseId, {
+      kind: shown.kind,
+      prompt: shown.kind === 'talk' ? shown.line : shown.prompt,
+      scenario: shown.kind === 'talk' ? shown.scenario : '',
+      hint: shown.kind === 'talk' ? shown.hint : '',
+      answers: shown.kind === 'talk' ? shown.answers : [shown.answer, ...shown.alternatives],
+      given: value,
+    }).then(
+      (result) => {
+        setChecking(false);
+        if (shownPage.current !== page) return;
+        answer(value, result.correct, spoken, result.feedback);
+      },
+      () => {
+        setChecking(false);
+        if (shownPage.current !== page) return;
+        answer(value, false, spoken);
+      },
+    );
+  }
+
+  /** @param aiFeedback the AI's comment when it judged the answer. */
+  function answer(value: string, correct: boolean, spoken = false, aiFeedback?: string) {
     if (!exercise || exercise.kind === 'match' || verdict) return;
     setGiven(value);
     pending.current = {
@@ -316,6 +364,7 @@ export function PracticeSession({
       spoken,
       durationMs: new Date().getTime() - shownAt,
       hinted: hinted.current,
+      ...(aiFeedback !== undefined ? { checked: 'ai' as const } : {}),
     };
     // In the test, and in a conversation, a wrong answer does not come back.
     const comesBack =
@@ -330,8 +379,9 @@ export function PracticeSession({
       correct,
       title: t(correct ? praise() : comesBack ? 'feedback.comesBack' : 'feedback.notQuite'),
       answer: correct ? undefined : rightAnswer(exercise),
-      explanation:
-        exercise.kind === 'listen' || exercise.kind === 'talk' || exercise.explanation === ''
+      explanation: aiFeedback
+        ? aiFeedback
+        : exercise.kind === 'listen' || exercise.kind === 'talk' || exercise.explanation === ''
           ? undefined
           : exercise.explanation,
     });
@@ -552,6 +602,12 @@ export function PracticeSession({
         />
       </>
     );
+  } else if (checking) {
+    footer = (
+      <ThemedText themeColor="textSecondary" style={styles.checking}>
+        {t('session.checking')}
+      </ThemedText>
+    );
   } else if (teachLink) {
     // Below the exercise, small: the answer is the main thing on the page.
     footer = <View style={styles.links}>{teachLink}</View>;
@@ -753,7 +809,7 @@ export function PracticeSession({
               given={given}
               right={right}
               korean={typesKorean(exercise.answer)}
-              onAnswer={(typed) => answer(typed, typedRight(typed, exercise))}
+              onAnswer={(typed) => judge(typed, typedRight(typed, exercise))}
             />
           )}
           {exercise?.kind === 'talk' && targetLang && (
@@ -770,7 +826,7 @@ export function PracticeSession({
               right={right}
               korean={korean}
               onReplay={() => speakTarget(exercise.line)}
-              onAnswer={(heard, correct, spoken) => answer(heard, correct, spoken)}
+              onAnswer={(heard, correct, spoken) => judge(heard, correct, spoken)}
             />
           )}
           {exercise?.kind === 'build' && (
@@ -817,6 +873,7 @@ export function PracticeSession({
 }
 
 const styles = StyleSheet.create({
+  checking: { textAlign: 'center' },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   fill: { flex: 1 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },

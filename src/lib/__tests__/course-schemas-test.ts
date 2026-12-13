@@ -1,4 +1,5 @@
 import {
+  validateAnswerCheck,
   validateConversation,
   validateCoursePlan,
   validateHomeworkCheck,
@@ -538,5 +539,19 @@ describe('validateHomeworkCheck', () => {
     ['an empty summary', { ...check, summary: '' }],
   ])('rejects %s', (_name, value) => {
     expect(validateHomeworkCheck(value, 'check').ok).toBe(false);
+  });
+});
+
+describe('validateAnswerCheck', () => {
+  it('accepts a verdict with feedback', () => {
+    expect(validateAnswerCheck({ correct: true, feedback: ' Richtig. ' })).toEqual({
+      ok: true,
+      value: { correct: true, feedback: 'Richtig.' },
+    });
+  });
+
+  it('rejects a verdict that is not true or false', () => {
+    expect(validateAnswerCheck({ correct: 'yes', feedback: '' }).ok).toBe(false);
+    expect(validateAnswerCheck({ feedback: 'x' }).ok).toBe(false);
   });
 });

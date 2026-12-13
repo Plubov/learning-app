@@ -15,6 +15,7 @@ export const en = {
   'gloss.hint': 'Shows the translation',
   'gloss.loading': 'Translating…',
   'gloss.none': 'No translation found',
+  'session.checking': 'Checking your answer…',
   'common.readAloud': 'Read aloud',
   'common.lessonTitle': 'Lesson {n}: {title}',
   'common.lessonsDone': '{done} of {total} lessons done',

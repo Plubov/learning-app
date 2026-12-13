@@ -1041,3 +1041,20 @@ export function tapPieces(text: string): { text: string; sentence?: string; word
   plain(text.slice(from));
   return pieces;
 }
+
+// --- Checking an answer the app could not match -------------------------------
+
+/** Longest answer and model answer sent for checking, and most model answers. */
+export const ANSWER_CHECK_LIMITS = { text: 300, answers: 6 } as const;
+
+export type AnswerCheck = { correct: boolean; feedback: string };
+
+export const ANSWER_CHECK_SCHEMA = object({ correct: { type: 'boolean' }, feedback: text });
+
+export function validateAnswerCheck(value: unknown): Validated<AnswerCheck> {
+  return run(() => {
+    const check = record(value, 'check');
+    if (typeof check.correct !== 'boolean') throw new Invalid('correct is not true or false');
+    return { correct: check.correct, feedback: str(check.feedback, 'feedback', 300, true) };
+  });
+}
