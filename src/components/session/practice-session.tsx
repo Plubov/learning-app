@@ -25,6 +25,7 @@ import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
 import { filledGap, praise, typedRight, type Exercise, type MatchPair } from '@/lib/exercises';
+import { fewerTyped } from '@/lib/exercise-mix';
 import { sessionSentences, type SentenceGloss } from '@/lib/glosses';
 import { useT } from '@/lib/i18n';
 import { exampleSpeech, speechForPage, type FlowPage, type TeachUnit } from '@/lib/lesson-flow';
@@ -130,7 +131,8 @@ export function PracticeSession({
   const theme = useTheme();
   const { t } = useT();
   const { sound, toggleSound } = useSoundSetting();
-  const [queue, setQueue] = useState<FlowPage[]>(pages);
+  // At most one sentence to type; the other translations are built from word tiles.
+  const [queue, setQueue] = useState<FlowPage[]>(() => fewerTyped(pages));
   const [index, setIndex] = useState(0);
   const [given, setGiven] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
@@ -777,6 +779,7 @@ export function PracticeSession({
               prompt={exercise.prompt}
               tiles={exercise.tiles}
               answer={exercise.answer}
+              alternatives={exercise.alternatives}
               given={given}
               onAnswer={answer}
             />
