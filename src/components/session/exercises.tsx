@@ -97,9 +97,10 @@ export function BuildExercise({
   prompt,
   tiles,
   answer,
+  alternatives,
   given,
   onAnswer,
-}: AnswerProps & { prompt: string; tiles: string[]; answer: string }) {
+}: AnswerProps & { prompt: string; tiles: string[]; answer: string; alternatives: string[] }) {
   const theme = useTheme();
   const { t } = useT();
   // Positions in `tiles`, in the order they were tapped (a word can occur twice).
@@ -142,7 +143,7 @@ export function BuildExercise({
         <Button
           title={t('common.check')}
           disabled={chosen.length === 0}
-          onPress={() => onAnswer(words.join(' '), sentenceMatches(words, answer))}
+          onPress={() => onAnswer(words.join(' '), sentenceMatches(words, answer, alternatives))}
         />
       )}
     </View>

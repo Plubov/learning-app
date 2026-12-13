@@ -128,7 +128,7 @@ export function lessonSystem(subject: Subject, targetLang: string): string {
     ? `example.text is one short, natural sentence in the language being learned (code "${targetLang}") that uses the item, with nothing else in it; example.note is its translation.`
     : 'example.text is one concrete instance of the item: a formula with numbers, a case from everyday life, or a typical sentence using it; example.note says in a few words what it shows, or is empty when it speaks for itself.';
   const exerciseKinds = language
-    ? `Use only "build", "gap" and "translate". Mix them; "build" goes in both directions, mostly into the language being learned: the learner should make sentences, not only understand them.`
+    ? `Use "build" for whole sentences (4 to 8 words, longer ones in review and test), "gap" and "cloze" for single words, forms and endings, and "translate" at most once in the whole lesson, in the test. Typing a whole sentence takes long on a phone, so sentences are built from tiles. "build" goes in both directions, mostly into the language being learned: the learner should make sentences, not only understand them.`
     : 'Use mostly "gap" and "typed"; "choice" at most once per unit and at most twice in review and in test, for a situation or a rule to apply.';
   const styleRule = language
     ? '"word" for a word or phrase (vocab), "idea" for a grammar point.'
@@ -201,9 +201,10 @@ function materialBlock(material: string): string {
  * practice, so both are checked the same way by the app.
  */
 const QUESTION_RULES = `Each question is tied to the one item it mainly tests (item is that item's number in the list, starting at 0). Fields: kind, prompt, options, answer, alternatives, translation, explanation. Fields a kind does not use are empty ("" or []).
-- kind "build" (language courses only): the learner translates a sentence by putting word tiles in order. Either (a) prompt is a short sentence in the learner's language and answer is its translation in the language being learned, or (b) the other way round. answer has 3 to 8 words separated by spaces and only one natural word order; options holds 2 or 3 single words in the language of the answer that do not belong in it.
+- kind "build" (language courses only): the learner translates a sentence by putting word tiles in order. Either (a) prompt is a short sentence in the learner's language and answer is its translation in the language being learned, or (b) the other way round. answer has 3 to 8 words separated by spaces and only one natural word order; options holds 2 or 3 single words in the language of the answer that do not belong in it. Leave out of answer every word that could just as well be missing (a subject that is clear, like 저는), and never use such a word as a wrong option either; alternatives holds other right sentences made from the same tiles (up to 3), often none.
 - kind "translate" (language courses only): the learner types the whole translation into the language being learned. prompt is one short sentence (3 to 8 words) in the learner's language; answer is its most natural translation in the language being learned; alternatives holds up to 4 other translations that are also right (another word order, a synonym, with or without the subject or a particle that may be left out). Make the sentence clear enough that few translations fit.
 - kind "gap": prompt is one sentence with exactly one gap written as ___ (three underscores) where the item, or the right form or ending of it, belongs; the learner types what fills it. In a language course the sentence is in the language being learned and translation is the whole sentence in the learner's language, so the meaning is clear; otherwise the sentence is a statement, rule or formula of the subject and translation is empty. answer is exactly the text of the gap (a word, a form, an ending or a number, at most a few words); alternatives holds other texts that also fit (up to 3), often none. Only answers like these may fit the gap.
+- kind "cloze": like "gap", but the learner picks what fills the gap instead of typing it: prompt is one sentence with exactly one gap ___, answer is the text of the gap, options holds 3 or 4 short texts (the answer among them) of which only the answer fits, translation is the whole sentence in the learner's language. Good for longer sentences and for telling similar forms apart.
 - kind "typed": options is empty and answer is a word, short phrase, number or term that can be checked exactly; alternatives holds other ways to write it (up to 3). Ask in a way that has only that answer, and never show the answer inside the prompt.
 - kind "choice": 3 or 4 options, exactly one correct; answer repeats the correct option character for character, and its position varies. Prefer whole sentences or situations. When prompt is in the language being learned, translation is the prompt in the learner's language.
 - explanation: one or two sentences shown after answering, saying why the answer is right.
@@ -213,7 +214,7 @@ const QUESTION_RULES = `Each question is tied to the one item it mainly tests (i
 
 export const PRACTICE_SYSTEM = `You write extra practice for one lesson of a self-study course: a short round of exercises the learner asked for after the lesson. The app tells you how well they currently know each of its items (proficiency from 0 to 100, from their flashcard reviews and earlier answers).
 
-The learner should produce answers, not recognise them. In a language course use only "translate", "build" and "gap", mostly into the language being learned, in whole sentences and new situations. In other courses use mostly "gap" and "typed", with at most two "choice" questions for situations or rules to apply.
+The learner should produce answers, not recognise them. In a language course use "build" for whole sentences (mostly into the language being learned, in new situations), "gap" and "cloze" for single words, forms and endings, and "translate" at most once: typing a whole sentence takes long on a phone. In other courses use mostly "gap" and "typed", with at most two "choice" questions for situations or rules to apply.
 
 Use the proficiency to decide what to practise and how hard:
 - Give the weakest items the most questions; every item with proficiency under 50 gets at least one, as far as the question count allows. Strong items get at most one, and it should be demanding.
@@ -255,7 +256,7 @@ const CONVERSATION_RULES = `The app plays the partner's lines with text-to-speec
   - partner: who the learner talks to, in a word or two in the learner's language ("Barista").
   - turns: 3 to 5. In each turn the partner says one short line (partner, in the language being learned, at most 12 words), and the learner answers with one short sentence of 2 to 8 words. The conversation flows naturally from turn to turn and ends after the learner's last answer.
   - partner_translation: the partner's line in the learner's language.
-  - answers: 1 to 3 different short answers that fit at that point, in the language being learned, the most natural one first. Use the lesson's items and otherwise only very common words the learner already knows; keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
+  - answers: 2 to 6 different short answers that fit at that point, in the language being learned, the most natural one first. Include the usual variations a learner might say: with and without the subject (저는), with and without 네 or 아니요 where it fits, a shorter form. An answer the learner gives that is not in this list is checked by AI, but the list should cover the common ones. Use the lesson's items and otherwise only very common words the learner already knows; keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
   - hint: what the learner should answer, in the learner's language, without giving away the words ("Say that you would like an iced americano.").
   - item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.`;
 
@@ -277,21 +278,54 @@ export function conversationUser(input: {
   return `<lesson>\n${input.courseTitle}: ${input.lesson.title}\n${input.lesson.summary}\nThe language being learned has the code "${input.targetLang}".\n</lesson>\n\n<items>\n${items}\n</items>`;
 }
 
+// --- Checking an answer --------------------------------------------------------
+
+export const ANSWER_CHECK_SYSTEM = `You check one answer of a learner in a Korean course in a learning app. The app compares answers with a list of model answers first; you only see answers that matched none of them, so the list is not complete.
+
+Decide whether the learner's answer is right:
+- In a conversation turn: it is a natural, grammatical reply to the partner's line that fits the situation and does what the hint asks. Other words than in the model answers are fine. A reply that does not answer the line (for example a place when asked "where", a different action) is wrong.
+- In a translation: it says the same as the sentence to translate, grammatically. Another word order, a synonym, or leaving out or adding a subject that is clear are fine.
+- Keep the politeness level of the model answers (polite -요 vs casual); a formal -습니다 form is also right where polite is expected.
+- A small typing slip that does not make it another word (one letter) is right; say so in the feedback.
+- Spacing and punctuation do not matter.
+
+feedback: one short sentence for the learner. When right: confirm it and, if helpful, mention the more common way to say it. When wrong: say what is wrong (not only the right answer, which the app shows).
+
+${LANGUAGE_RULE}`;
+
+export function answerCheckUser(input: {
+  kind: 'talk' | 'translate';
+  /** The sentence to translate, or the partner's line. */
+  prompt: string;
+  /** The situation and what the learner should say (conversation only). */
+  scenario: string;
+  hint: string;
+  answers: string[];
+  given: string;
+}): string {
+  const task =
+    input.kind === 'talk'
+      ? `<conversation>\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nWhat the learner should say: ${input.hint}\n</conversation>`
+      : `<translation>\nSentence to translate into Korean: ${input.prompt}\n</translation>`;
+  return `${task}\n\n<model_answers>\n${input.answers.join('\n')}\n</model_answers>\n\n<learner_answer>\n${input.given}\n</learner_answer>`;
+}
+
 // --- Word translations ---------------------------------------------------------
 
 export const GLOSS_SYSTEM = `You translate single words of Korean sentences for a learner, who taps a word in a lesson to see what it means there.
 
 For every sentence you get its words, in order. Answer with exactly those words, in the same order and spelled exactly as given (do not split, join, add or drop any), and for each a gloss:
-- What the word means in this sentence, as short as possible (1 to 4 words). A word with an ending or particle gets one gloss for the whole: in English that would be 학생이에요 → "am a student", 저는 → "I (topic)", 먹어요 → "eat (polite)".
+- What the word means in this sentence, as short as possible (1 to 4 words). A word with an ending or particle gets one gloss for the whole (학생이에요: "am a student", 저는: "I" marked as topic, 먹어요: "eat", polite), written in the learner's language, never in English unless that is the learner's language.
 - Use the learner's words, not a grammar term, unless the word is only grammar.
 - No romanization, no explanations, no full sentence.
 
 ${LANGUAGE_RULE}`;
 
-export function glossUser(sentences: { sentence: string; words: string[] }[]): string {
-  return sentences
+export function glossUser(sentences: { sentence: string; words: string[] }[], lang: AppLanguage): string {
+  const list = sentences
     .map((s, i) => `<sentence index="${i}">\n${s.sentence}\nWords: ${s.words.join(' | ')}\n</sentence>`)
     .join('\n\n');
+  return `${list}\n\nWrite every gloss in ${LANGUAGE_NAMES[lang]}.`;
 }
 
 // --- Tutor chat ---------------------------------------------------------------

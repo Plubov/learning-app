@@ -3,7 +3,9 @@
  * Each function asks the Edge Function "ai" to do one task; the function
  * calls the model on the server, validates the answer and stores it. Nothing
  * here knows which provider or model is used, and no key is in the app.
- * After a call succeeds, the screens read the result from the database.
+ * After a call succeeds, the screens read the result from the database;
+ * only checkAnswer gets its result back directly, because the session needs
+ * the verdict at once and nothing is stored for it.
  */
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
@@ -11,10 +13,11 @@ import { getLanguage } from '@/lib/i18n';
 import { translate } from '@/lib/i18n/translate';
 import { supabase } from '@/lib/supabase';
 
-async function callAi(body: Record<string, unknown>): Promise<void> {
-  // The app's language goes along, so everything the AI writes is in it.
-  const { error } = await supabase.functions.invoke('ai', { body: { ...body, lang: getLanguage() } });
-  if (!error) return;
+/** Calls a task; returns the function's answer ({ok: true} or {ok: true, result}). */
+async function callAi(body: Record<string, unknown>): Promise<unknown> {
+  // The app's language goes along (a new course takes it as its language).
+  const { data, error } = await supabase.functions.invoke('ai', { body: { ...body, lang: getLanguage() } });
+  if (!error) return data;
   const t = (key: Parameters<typeof translate>[1], values?: Record<string, string | number>) =>
     translate(getLanguage(), key, values);
   let message = t('ai.unreachable');
@@ -40,13 +43,13 @@ async function callAi(body: Record<string, unknown>): Promise<void> {
  * asks the tutor for a different plan (`instructions`). Lessons already
  * started are kept. Can take a minute or two.
  */
-export function planCourse(courseId: string, instructions?: string): Promise<void> {
-  return callAi({ task: 'plan_course', courseId, instructions });
+export async function planCourse(courseId: string, instructions?: string): Promise<void> {
+  await callAi({ task: 'plan_course', courseId, instructions });
 }
 
 /** Writes a lesson's explanation and items. Once per lesson. */
-export function prepareLesson(lessonId: string): Promise<void> {
-  return callAi({ task: 'prepare_lesson', lessonId });
+export async function prepareLesson(lessonId: string): Promise<void> {
+  await callAi({ task: 'prepare_lesson', lessonId });
 }
 
 /**
@@ -54,21 +57,21 @@ export function prepareLesson(lessonId: string): Promise<void> {
  * @param proficiency 0..1 per item id (see proficiency.ts); decides what is
  *   practised and how hard.
  */
-export function generatePractice(lessonId: string, proficiency: Record<string, number>): Promise<void> {
-  return callAi({ task: 'generate_practice', lessonId, proficiency });
+export async function generatePractice(lessonId: string, proficiency: Record<string, number>): Promise<void> {
+  await callAi({ task: 'generate_practice', lessonId, proficiency });
 }
 
 /**
  * Writes a new conversation for a lesson of a language course (stored in
  * lessons.conversation): a situation and a few turns to answer by speaking.
  */
-export function prepareConversation(lessonId: string): Promise<void> {
-  return callAi({ task: 'prepare_conversation', lessonId });
+export async function prepareConversation(lessonId: string): Promise<void> {
+  await callAi({ task: 'prepare_conversation', lessonId });
 }
 
 /** Sends one message to the course's tutor; the reply is stored in course_messages. */
-export function askTutor(courseId: string, message: string): Promise<void> {
-  return callAi({ task: 'chat', courseId, message });
+export async function askTutor(courseId: string, message: string): Promise<void> {
+  await callAi({ task: 'chat', courseId, message });
 }
 
 /**
@@ -76,8 +79,8 @@ export function askTutor(courseId: string, message: string): Promise<void> {
  * a PDF) into text and appends it to the source. Call it until the source is
  * read; see readAllParts in study.ts. One call takes up to about a minute.
  */
-export function readMaterial(sourceId: string): Promise<void> {
-  return callAi({ task: 'read_material', sourceId });
+export async function readMaterial(sourceId: string): Promise<void> {
+  await callAi({ task: 'read_material', sourceId });
 }
 
 /**
@@ -85,8 +88,8 @@ export function readMaterial(sourceId: string): Promise<void> {
  * for the next step, depending on the homework's mode. The result is stored
  * on the homework row.
  */
-export function gradeAnswer(homeworkId: string): Promise<void> {
-  return callAi({ task: 'check_homework', homeworkId });
+export async function gradeAnswer(homeworkId: string): Promise<void> {
+  await callAi({ task: 'check_homework', homeworkId });
 }
 
 /**
@@ -94,6 +97,31 @@ export function gradeAnswer(homeworkId: string): Promise<void> {
  * word (stored in sentence_glosses; sentences done before are skipped).
  * One call for many sentences, so tapping does not cost a call per word.
  */
-export function glossSentences(courseId: string, sentences: string[]): Promise<void> {
-  return callAi({ task: 'gloss_sentences', courseId, sentences });
+export async function glossSentences(courseId: string, sentences: string[]): Promise<void> {
+  await callAi({ task: 'gloss_sentences', courseId, sentences });
+}
+
+export type AnswerVerdict = { correct: boolean; feedback: string };
+
+/**
+ * Asks whether an answer the app could not match with its model answers is
+ * right anyway (a conversation turn or a typed translation): the AI judges
+ * meaning and grammar. `feedback` is one sentence for the learner.
+ */
+export async function checkAnswer(
+  courseId: string,
+  input: {
+    kind: 'talk' | 'translate';
+    prompt: string;
+    scenario?: string;
+    hint?: string;
+    answers: string[];
+    given: string;
+  },
+): Promise<AnswerVerdict> {
+  const data = await callAi({ task: 'check_answer', courseId, ...input });
+  // The function's answer is JSON; its shape is checked here.
+  const result = (data as { result?: unknown } | null)?.result as Partial<AnswerVerdict> | undefined;
+  if (typeof result?.correct !== 'boolean') throw new Error('No verdict');
+  return { correct: result.correct, feedback: typeof result.feedback === 'string' ? result.feedback : '' };
 }

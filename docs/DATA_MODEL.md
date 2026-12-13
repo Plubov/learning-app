@@ -255,7 +255,9 @@ earn points for their day (see `daily_activity`); `response.exercise` says
 which kind of exercise it was, which decides the points. `response.hinted`
 is true when the learner tapped a word for its translation before
 answering (the answer is stored as it was; the session does not count it
-as right at the first try).
+as right at the first try). `response.checked` is 'ai' when the app's own
+comparison did not match the answer and the AI judged it (task
+'check_answer'); `correct` is then the AI's verdict.
 
 What an answer is worth is decided by the database function
 `event_points(card_type, exercise, rating, correct)` and nowhere else: card
@@ -382,7 +384,7 @@ delete. A cache: a sentence costs one AI call per learner and language.
 
 ### ai_usage
 One row per AI call: `connection_id` (null while the server's own key is
-used), `task` ('plan_course', 'prepare_lesson', 'generate_practice', 'chat', 'gloss_sentences';
+used), `task` ('plan_course', 'prepare_lesson', 'generate_practice', 'chat', 'gloss_sentences', 'check_answer';
 later 'generate_items', 'grade_answer'), `model`, `input_tokens`,
 `output_tokens`, `cost_estimate` (US dollars, null if the price is unknown),
 `ok`. No prompt or response text. A call whose answer failed validation is

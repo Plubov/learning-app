@@ -13,6 +13,7 @@ export const ko: Record<TextKey, string> = {
   'gloss.hint': '번역을 보여 줍니다',
   'gloss.loading': '번역 중…',
   'gloss.none': '번역을 찾지 못했어요',
+  'session.checking': '답을 확인하고 있어요…',
   'common.readAloud': '소리 내어 읽기',
   'common.lessonTitle': '레슨 {n}: {title}',
   'common.lessonsDone': '레슨 {total}개 중 {done}개 완료',

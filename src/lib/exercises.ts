@@ -12,7 +12,7 @@
  */
 import { wordKey, type Question } from '@/lib/course-content';
 import type { TextKey } from '@/lib/i18n/en';
-import { typedMatches } from '@/lib/text';
+import { subjectVariants, typedMatches } from '@/lib/text';
 
 export type PracticeItem = { id: string; term: string; meaning: string; proficiency: number };
 
@@ -72,7 +72,16 @@ export type Exercise =
       hint: string;
     }
   /** Put `tiles` in order to translate `prompt`; `answer` is the sentence. */
-  | { kind: 'build'; itemId: string; prompt: string; tiles: string[]; answer: string; explanation: string }
+  /** `alternatives`: other right sentences made from the same tiles (often none). */
+  | {
+      kind: 'build';
+      itemId: string;
+      prompt: string;
+      tiles: string[];
+      answer: string;
+      alternatives: string[];
+      explanation: string;
+    }
   /** `prompt` has one gap "___"; `answer` fills it; `translation` is the whole sentence. */
   | {
       kind: 'cloze';
@@ -106,13 +115,30 @@ function shuffled<T>(values: readonly T[], random: () => number): T[] {
 export function tilesFor(answer: string, extra: readonly string[], random: () => number): string[] {
   // Punctuation at the end of the sentence would give away the last tile.
   const words = answer.split(/\s+/).map((word) => word.replace(/[.!?。！？]+$/, ''));
-  return shuffled([...words, ...extra].filter((word) => word !== ''), random);
+  return shuffled(
+    [...words, ...extra].filter((word) => word !== ''),
+    random,
+  );
 }
 
-/** Whether the tiles, in the order chosen, make the sentence. */
-export function sentenceMatches(chosen: readonly string[], answer: string): boolean {
-  const key = (words: readonly string[]) => words.map(wordKey).filter((word) => word !== '').join(' ');
-  return key(chosen) === key(answer.split(/\s+/));
+/**
+ * Whether the tiles, in the order chosen, make the sentence or one of the
+ * other right ones; the subject "I" (저는, 제가, …) may be left out or added.
+ */
+export function sentenceMatches(
+  chosen: readonly string[],
+  answer: string,
+  alternatives: readonly string[] = [],
+): boolean {
+  const key = (words: readonly string[]) =>
+    words
+      .map(wordKey)
+      .filter((word) => word !== '')
+      .join(' ');
+  const given = new Set(subjectVariants(chosen.join(' ')).map((s) => key(s.split(/\s+/))));
+  return [answer, ...alternatives]
+    .flatMap(subjectVariants)
+    .some((right) => given.has(key(right.split(/\s+/))));
 }
 
 /** Items that differ from each other in both term and meaning, weakest first. */
@@ -142,14 +168,28 @@ export function exerciseFor(
   targetLang: string | null,
   random: () => number = Math.random,
 ): Exercise[] {
-  const base = { itemId, prompt: question.prompt, answer: question.answer, explanation: question.explanation };
+  const base = {
+    itemId,
+    prompt: question.prompt,
+    answer: question.answer,
+    explanation: question.explanation,
+  };
   const translation = question.translation ?? '';
   const alternatives = question.alternatives ?? [];
   switch (question.kind) {
     case 'choice':
       return [{ kind: 'choice', ...base, options: question.options, translation }];
     case 'build':
-      return targetLang ? [{ kind: 'build', ...base, tiles: tilesFor(question.answer, question.options, random) }] : [];
+      return targetLang
+        ? [
+            {
+              kind: 'build',
+              ...base,
+              alternatives,
+              tiles: tilesFor(question.answer, question.options, random),
+            },
+          ]
+        : [];
     case 'typed':
       return [{ kind: 'typed', ...base, alternatives }];
     case 'gap':
@@ -168,7 +208,8 @@ export function exerciseFor(
  * typedMatches in text.ts).
  */
 export function typedRight(given: string, exercise: { answer: string; alternatives: string[] }): boolean {
-  return typedMatches(given, [exercise.answer, ...exercise.alternatives]);
+  const answers = [exercise.answer, ...exercise.alternatives].flatMap(subjectVariants);
+  return subjectVariants(given).some((typed) => typedMatches(typed, answers));
 }
 
 /** The cloze sentence with its gap filled (for reading it aloud after the answer). */
@@ -194,7 +235,10 @@ export function buildExercises(
   const listening: Exercise[] = [];
   if (targetLang && distinct.length >= OPTION_COUNT) {
     for (const item of distinct.slice(0, LISTEN_COUNT)) {
-      const wrong = shuffled(distinct.filter((other) => other.id !== item.id), random)
+      const wrong = shuffled(
+        distinct.filter((other) => other.id !== item.id),
+        random,
+      )
         .slice(0, OPTION_COUNT - 1)
         .map((other) => other.meaning);
       listening.push({
@@ -214,7 +258,10 @@ export function buildExercises(
     extras.push({
       kind: 'match',
       pairs: shuffled(pairs, random),
-      meanings: shuffled(pairs.map((pair) => pair.meaning), random),
+      meanings: shuffled(
+        pairs.map((pair) => pair.meaning),
+        random,
+      ),
     });
   }
   if (listening[1]) extras.push(listening[1]);
@@ -264,13 +311,26 @@ export function buildReviewExercises(
     const others = distinct.filter((other) => other.id !== item.id);
     if (others.length < OPTION_COUNT - 1) return;
     const options = shuffled(
-      [item.meaning, ...shuffled(others, random).slice(0, OPTION_COUNT - 1).map((other) => other.meaning)],
+      [
+        item.meaning,
+        ...shuffled(others, random)
+          .slice(0, OPTION_COUNT - 1)
+          .map((other) => other.meaning),
+      ],
       random,
     );
     result.push(
       targetLang && i % 2 === 1
         ? { kind: 'listen', itemId: item.id, term: item.term, options, answer: item.meaning }
-        : { kind: 'choice', itemId: item.id, prompt: item.term, options, answer: item.meaning, translation: '', explanation: '' },
+        : {
+            kind: 'choice',
+            itemId: item.id,
+            prompt: item.term,
+            options,
+            answer: item.meaning,
+            translation: '',
+            explanation: '',
+          },
     );
   });
   if (weakest.length >= MIN_MATCH_PAIRS) {
@@ -280,7 +340,10 @@ export function buildReviewExercises(
     result.splice(Math.floor(result.length / 2), 0, {
       kind: 'match',
       pairs: shuffled(pairs, random),
-      meanings: shuffled(pairs.map((pair) => pair.meaning), random),
+      meanings: shuffled(
+        pairs.map((pair) => pair.meaning),
+        random,
+      ),
     });
   }
   return result;

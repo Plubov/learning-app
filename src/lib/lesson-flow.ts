@@ -169,6 +169,7 @@ export function drillsFromExamples(
       prompt: example.note,
       answer: example.text,
       tiles: tilesFor(example.text, wrong, random),
+      alternatives: [],
       explanation: '',
     });
   }

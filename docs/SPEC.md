@@ -128,19 +128,29 @@ AI is used in three places, and only there:
    written as sentences, plus a new conversation in language courses.
 
 The exercises are active: the learner produces the answer instead of
-recognising it. Language courses use sentence building (word tiles, in
-both directions), gaps typed into a sentence (with its translation) and
-whole sentences translated by typing into the language being learned
-(sentence building goes both ways). Other courses use typed gaps in a statement, rule or formula,
+recognising it. Language courses use sentence building with word tiles
+for whole sentences (both directions, mostly into the language being
+learned), gaps typed or picked (cloze) for single words, forms and endings,
+and at most one whole sentence typed per lesson or practice round, since
+typing sentences on a phone takes long. Lessons written before this rule
+get the same mix in the app: a session keeps one sentence translation to
+type (in the final test when there is one) and turns the others into
+sentence building (`src/lib/exercise-mix.ts`). Other courses use typed gaps in a statement, rule or formula,
 short typed answers and, at most once or twice, multiple choice for a
 situation to apply a rule to. A typed answer is right when it equals the
 answer or one of the alternatives the AI gave, ignoring case, spaces,
 punctuation and the Unicode form; a near miss is not accepted, but the
 learner can press "My answer was right" (a typo, another correct
-wording), which counts it as right.
+wording), which counts it as right. In Korean the subject "I" (저는, 제가,
+나는, 내가) may be left out or added in any sentence answer.
 
 Everything else is fixed code; the model only fills the slots. Answers are
-checked in the app, not by AI.
+checked in the app; only a conversation answer or a typed sentence
+translation that matches none of the model answers is sent to AI
+(`checkAnswer`, task 'check_answer'), which judges meaning and grammar and
+gives one sentence of feedback ("Checking your answer…" meanwhile). Its
+verdict is used directly and stored with the answer (`response.checked`
+'ai'); when the check fails, the app's own verdict stands.
 
 The lesson page shows only the lesson's number and title and one button:
 "Start lesson" (the first time: AI writes the lesson, then it runs),

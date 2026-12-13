@@ -13,6 +13,7 @@ export const es: Record<TextKey, string> = {
   'gloss.hint': 'Muestra la traducción',
   'gloss.loading': 'Traduciendo…',
   'gloss.none': 'No se encontró traducción',
+  'session.checking': 'Comprobando tu respuesta…',
   'common.readAloud': 'Leer en voz alta',
   'common.lessonTitle': 'Lección {n}: {title}',
   'common.lessonsDone': '{done} de {total} lecciones completadas',

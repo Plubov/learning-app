@@ -75,7 +75,7 @@ export const QUESTION_KINDS: readonly QuestionKind[] = ['choice', 'typed', 'buil
  * few "choice" questions remain for situations and rules.
  */
 export const ACTIVE_KINDS: Record<Subject, readonly QuestionKind[]> = {
-  language: ['build', 'gap', 'translate'],
+  language: ['build', 'gap', 'cloze', 'translate'],
   science: ['gap', 'typed', 'choice'],
   general: ['gap', 'typed', 'choice'],
 };
@@ -630,6 +630,7 @@ export function validateLessonContent(
       const part = oneOf(record(entry, where).part, `${where}.part`, EXERCISE_PARTS);
       byPart[part].push(validateQuestion(entry, where, items.length, subject, kinds));
     });
+    oneTranslation([...byPart.unit, ...byPart.review, ...byPart.test], 'exercises');
     const count = (part: ExercisePart, min: number, max: number) => {
       const n = byPart[part].length;
       if (n < min || n > max) throw new Invalid(`exercises: ${min} to ${max} with part "${part}" are needed, not ${n}`);
@@ -781,6 +782,9 @@ function validateQuestion(
   if (kind === 'typed') {
     alternatives = otherAnswers(question.alternatives, `${where}.alternatives`, 3, LIMITS.term, answer);
   }
+  if (kind === 'build') {
+    alternatives = otherAnswers(question.alternatives, `${where}.alternatives`, 3, 300, answer);
+  }
   return {
     item: int(question.item, `${where}.item`, 0, itemCount - 1),
     kind,
@@ -811,8 +815,23 @@ export function validatePractice(
     const questions = list(practice.questions, 'questions', 1, LIMITS.questions).map((entry, i) =>
       validateQuestion(entry, `questions[${i}]`, itemCount, subject, ACTIVE_KINDS[subject]),
     );
+    oneTranslation(questions, 'questions');
     return { questions };
   });
+}
+
+/**
+ * Typing a whole sentence takes long on a phone: at most this many
+ * "translate" questions per lesson or practice round; sentences are built
+ * from tiles instead.
+ */
+export const MAX_TRANSLATIONS = 1;
+
+function oneTranslation(questions: readonly Question[], where: string) {
+  const n = questions.filter((q) => q.kind === 'translate').length;
+  if (n > MAX_TRANSLATIONS) {
+    throw new Invalid(`${where}: at most ${MAX_TRANSLATIONS} of kind "translate", not ${n}; use "build" instead`);
+  }
 }
 
 /** @param itemCount number of items the turns may point at (0 … itemCount-1). */
@@ -825,7 +844,7 @@ function conversationValue(value: unknown, itemCount: number): Conversation {
   const turns = list(conversation.turns, 'conversation.turns', 3, LIMITS.turns).map((entry, i) => {
     const where = `conversation.turns[${i}]`;
     const turn = record(entry, where);
-    const answers = strings(turn.answers, `${where}.answers`, 1, 3, 150);
+    const answers = strings(turn.answers, `${where}.answers`, 1, 6, 150);
     if (new Set(answers).size !== answers.length) throw new Invalid(`${where}.answers repeats an answer`);
     return {
       item: int(turn.item, `${where}.item`, 0, itemCount - 1),
@@ -1021,4 +1040,21 @@ export function tapPieces(text: string): { text: string; sentence?: string; word
   }
   plain(text.slice(from));
   return pieces;
+}
+
+// --- Checking an answer the app could not match -------------------------------
+
+/** Longest answer and model answer sent for checking, and most model answers. */
+export const ANSWER_CHECK_LIMITS = { text: 300, answers: 6 } as const;
+
+export type AnswerCheck = { correct: boolean; feedback: string };
+
+export const ANSWER_CHECK_SCHEMA = object({ correct: { type: 'boolean' }, feedback: text });
+
+export function validateAnswerCheck(value: unknown): Validated<AnswerCheck> {
+  return run(() => {
+    const check = record(value, 'check');
+    if (typeof check.correct !== 'boolean') throw new Invalid('correct is not true or false');
+    return { correct: check.correct, feedback: str(check.feedback, 'feedback', 300, true) };
+  });
 }
