@@ -1,5 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  LinearTransition,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button } from '@/components/button';
 import { OptionCard, type OptionState } from '@/components/session/option-card';
@@ -92,7 +102,18 @@ export function ChoiceExercise({
   );
 }
 
-/** Building a sentence: tap word tiles into order; tap a placed one to take it back. */
+/** Where a tile sits, relative to its row or to the exercise. */
+type Box = { x: number; y: number };
+
+/** A word tile moving between the bank and the sentence: on-screen movement, so ease-in-out. */
+const FLIGHT = { duration: 260, easing: Easing.bezier(0.77, 0, 0.175, 1) };
+
+/**
+ * Building a sentence: tap word tiles into order; tap a placed one to take
+ * it back. A tapped tile flies to its new place (a copy of it moves above
+ * the rows while the tile itself is hidden at both ends until it lands), and
+ * the words after a removed one slide up. With reduced motion it just jumps.
+ */
 export function BuildExercise({
   prompt,
   tiles,
@@ -103,41 +124,126 @@ export function BuildExercise({
 }: AnswerProps & { prompt: string; tiles: string[]; answer: string; alternatives: string[] }) {
   const theme = useTheme();
   const { t } = useT();
+  const reduced = useReducedMotion();
   // Positions in `tiles`, in the order they were tapped (a word can occur twice).
   const [chosen, setChosen] = useState<number[]>([]);
+  // The tile in the air, if any; `toLine`: on its way into the sentence.
+  const [flying, setFlying] = useState<{ index: number; toLine: boolean } | null>(null);
   const locked = given !== null;
   const words = chosen.map((index) => tiles[index]);
+
+  // Layout, measured as it happens: the two rows in the exercise, the tiles in their row.
+  const rows = useRef<{ line: Box; bank: Box }>({ line: { x: 0, y: 0 }, bank: { x: 0, y: 0 } });
+  const inLine = useRef(new Map<number, Box>());
+  const inBank = useRef(new Map<number, Box>());
+  // The tile whose place in the sentence is not measured yet; it starts flying when it is.
+  const waiting = useRef<{ index: number; from: Box } | null>(null);
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  const flight = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
+
+  const at = (row: Box, tile: Box | undefined): Box | null =>
+    tile ? { x: row.x + tile.x, y: row.y + tile.y } : null;
+
+  function land(index: number) {
+    setFlying((current) => (current?.index === index ? null : current));
+  }
+
+  function fly(index: number, from: Box, to: Box) {
+    x.set(withSequence(withTiming(from.x, { duration: 0 }), withTiming(to.x, FLIGHT)));
+    y.set(
+      withSequence(
+        withTiming(from.y, { duration: 0 }),
+        withTiming(to.y, FLIGHT, (finished) => {
+          if (finished) scheduleOnRN(land, index);
+        }),
+      ),
+    );
+  }
+
+  function place(index: number) {
+    setChosen([...chosen, index]);
+    const from = at(rows.current.bank, inBank.current.get(index));
+    if (reduced || !from) return;
+    x.set(from.x);
+    y.set(from.y);
+    waiting.current = { index, from };
+    setFlying({ index, toLine: true });
+  }
+
+  function takeBack(index: number) {
+    setChosen(chosen.filter((other) => other !== index));
+    const from = at(rows.current.line, inLine.current.get(index));
+    const to = at(rows.current.bank, inBank.current.get(index));
+    inLine.current.delete(index);
+    if (waiting.current?.index === index) waiting.current = null;
+    if (reduced || !from || !to) return;
+    x.set(from.x);
+    y.set(from.y);
+    setFlying({ index, toLine: false });
+    fly(index, from, to);
+  }
+
+  function measuredInLine(index: number, box: Box) {
+    inLine.current.set(index, box);
+    const pending = waiting.current;
+    if (pending?.index !== index) return;
+    waiting.current = null;
+    fly(index, pending.from, { x: rows.current.line.x + box.x, y: rows.current.line.y + box.y });
+  }
 
   return (
     <View style={styles.exercise}>
       <Instruction>{t('ex.build')}</Instruction>
       <TapText text={prompt} style={styles.prompt} />
 
-      <View style={[styles.sentence, { borderColor: theme.border }]}>
+      <View
+        style={[styles.sentence, { borderColor: theme.border }]}
+        onLayout={(event) => (rows.current.line = event.nativeEvent.layout)}>
         {chosen.map((index) => (
-          <OptionCard
+          <Animated.View
             key={index}
-            compact
-            label={tiles[index]}
-            state="selected"
-            disabled={locked}
-            onPress={() => setChosen(chosen.filter((other) => other !== index))}
-          />
+            layout={reduced ? undefined : LinearTransition.duration(200).easing(FLIGHT.easing)}
+            onLayout={(event) => measuredInLine(index, event.nativeEvent.layout)}
+            style={flying?.index === index && flying.toLine && styles.hidden}>
+            <OptionCard
+              compact
+              label={tiles[index]}
+              state="selected"
+              disabled={locked}
+              onPress={() => takeBack(index)}
+            />
+          </Animated.View>
         ))}
       </View>
 
-      <View style={styles.bank}>
-        {tiles.map((tile, index) => (
-          <OptionCard
-            key={index}
-            compact
-            label={tile}
-            state={chosen.includes(index) ? 'done' : 'idle'}
-            disabled={locked || chosen.includes(index)}
-            onPress={() => setChosen([...chosen, index])}
-          />
-        ))}
+      <View style={styles.bank} onLayout={(event) => (rows.current.bank = event.nativeEvent.layout)}>
+        {tiles.map((tile, index) => {
+          const away = chosen.includes(index) || (flying?.index === index && !flying.toLine);
+          return (
+            <View key={index} onLayout={(event) => inBank.current.set(index, event.nativeEvent.layout)}>
+              <OptionCard
+                compact
+                label={tile}
+                state={away ? 'done' : 'idle'}
+                disabled={locked || away}
+                onPress={() => place(index)}
+              />
+            </View>
+          );
+        })}
       </View>
+
+      {flying && (
+        <Animated.View pointerEvents="none" style={[styles.flying, flight]}>
+          <OptionCard
+            compact
+            label={tiles[flying.index]}
+            state={flying.toLine ? 'selected' : 'idle'}
+            onPress={() => {}}
+          />
+        </Animated.View>
+      )}
 
       {!locked && (
         <Button
@@ -319,6 +425,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
   },
   bank: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
+  hidden: { opacity: 0 },
+  flying: { position: 'absolute', left: 0, top: 0 },
   gap: { textDecorationLine: 'underline', fontWeight: 700 },
   columns: { flexDirection: 'row', gap: Spacing.three },
   column: { flex: 1, gap: Spacing.two },
