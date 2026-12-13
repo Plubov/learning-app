@@ -118,7 +118,8 @@ AI is used in three places, and only there:
 2. A lesson's content, once per lesson, with the small model, when the
    learner first presses "Start lesson": 3 to 8 items, one unit per item
    (how it is introduced, an example sentence and 1 or 2 exercises that use
-   it), 5 to 8 review exercises across the lesson, 3 to 5 test exercises
+   it in new sentences; the example differs from the one on the flashcard
+   and the exercises differ from both), 5 to 8 review exercises across the lesson, 3 to 5 test exercises
    and, in language courses, a short conversation (3 to 5 turns, written
    by a second, small call right after, because the AI service limits how
    large the answer format of one call may be). The items become cards and
@@ -236,8 +237,19 @@ right at the first try.
 
 Conversations (language courses) are part of the lesson's repetition.
 Each turn is one exercise: the scenario and the partner's line are shown
-and read aloud (translation and hint on request), and the learner answers
-by speaking or typing. The app checks the answer itself
+and read aloud (translation on request), and the learner answers
+by speaking or typing. Two kinds of turns:
+
+- Guided (almost all): what to answer is always shown under the line
+  ("Your answer: Say that you are listening to music right now."), so
+  clearly that the model answers follow from it; it covers the lesson's
+  items.
+- Free: any grammatical answer that fits the conversation, even loosely,
+  is right; a short note replaces the hint. At most one per daily session
+  and per extra practice (the last turn, `withFreeTalk` in
+  `src/lib/exercise-mix.ts`), never in a lesson's own run, which practises
+  exactly its content. The AI check judges it in its free mode.
+ The app checks the answer itself
 (`src/lib/talk.ts`): spaces and punctuation are ignored, Korean is
 compared letter by letter (jamo), and an answer at least 75 % like one of
 the answers counts as right, so a misheard sound does not fail it. Answers

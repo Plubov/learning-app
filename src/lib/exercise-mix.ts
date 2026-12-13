@@ -83,3 +83,23 @@ export function fewerTyped(pages: readonly FlowPage[], random: () => number = Ma
     };
   });
 }
+
+/**
+ * The session's pages with one conversation turn answered freely: the last
+ * turn (where a conversation opens up most) is marked `free`, so the
+ * learner may say anything grammatical that fits instead of what the hint
+ * asks. Used for the daily session and extra practice, not for a lesson's
+ * own run, which practises exactly its content. Pages without a
+ * conversation stay as they are.
+ */
+export function withFreeTalk(pages: readonly FlowPage[]): FlowPage[] {
+  let last = -1;
+  pages.forEach((page, index) => {
+    if (page.kind === 'exercise' && page.exercise.kind === 'talk') last = index;
+  });
+  return pages.map((page, index) =>
+    index === last && page.kind === 'exercise' && page.exercise.kind === 'talk'
+      ? { ...page, exercise: { ...page.exercise, free: true } }
+      : page,
+  );
+}

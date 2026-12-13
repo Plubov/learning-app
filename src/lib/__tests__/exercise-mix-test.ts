@@ -1,4 +1,4 @@
-import { fewerTyped } from '@/lib/exercise-mix';
+import { fewerTyped, withFreeTalk } from '@/lib/exercise-mix';
 import { sentenceMatches, typedRight, type Exercise } from '@/lib/exercises';
 import type { FlowPage } from '@/lib/lesson-flow';
 import { judgeAnswer } from '@/lib/talk';
@@ -69,5 +69,33 @@ describe('fewerTyped', () => {
   it('leaves a session with one translation as it is', () => {
     const pages = [page(translate('Ich gehe jetzt.', '지금 가요'))];
     expect(fewerTyped(pages, random)).toEqual(pages);
+  });
+});
+
+describe('withFreeTalk', () => {
+  const talk = (line: string): Exercise => ({
+    kind: 'talk',
+    itemId: 'i',
+    scenario: 's',
+    partner: 'p',
+    line,
+    lineTranslation: '',
+    answers: ['네'],
+    hint: 'h',
+  });
+  const isFree = (p: FlowPage) =>
+    p.kind === 'exercise' && p.exercise.kind === 'talk' && p.exercise.free === true;
+
+  it('marks only the last conversation turn as free', () => {
+    const pages = [page(talk('a')), page(translate('x', '가요')), page(talk('b')), page(talk('c'))];
+    const result = withFreeTalk(pages);
+    expect(result.map(isFree)).toEqual([false, false, false, true]);
+    // The input stays as it was.
+    expect(pages.some(isFree)).toBe(false);
+  });
+
+  it('leaves a session without a conversation alone', () => {
+    const pages = [page(translate('x', '가요'))];
+    expect(withFreeTalk(pages)).toEqual(pages);
   });
 });

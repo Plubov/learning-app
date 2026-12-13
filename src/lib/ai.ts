@@ -115,6 +115,8 @@ export async function checkAnswer(
     prompt: string;
     scenario?: string;
     hint?: string;
+    /** A conversation turn answered freely: anything grammatical that fits is right. */
+    free?: boolean;
     answers: string[];
     given: string;
   },

@@ -986,6 +986,7 @@ async function checkAnswer(ctx: Context, body: Body): Promise<AnswerCheck> {
             prompt: text(body.prompt, 'prompt'),
             scenario: text(body.scenario, 'scenario', true),
             hint: text(body.hint, 'hint', true),
+            free: kind === 'talk' && body.free === true,
             answers,
             given: text(body.given, 'given'),
           }),
