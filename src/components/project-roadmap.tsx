@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
@@ -41,7 +41,16 @@ export type RoadmapActions = {
  * numbered steps on a line. The current milestone (the first not reached)
  * is open with its activities; tapping another opens or folds it.
  */
-export function ProjectRoadmap({ plan, actions }: { plan: ProjectPlan; actions: RoadmapActions }) {
+export function ProjectRoadmap({
+  plan,
+  actions,
+  banner,
+}: {
+  plan: ProjectPlan;
+  actions: RoadmapActions;
+  /** Shown under the goal (the total-time banner). */
+  banner?: ReactNode;
+}) {
   const theme = useTheme();
   const { t } = useT();
   const current = currentMilestone(plan.milestones);
@@ -50,6 +59,7 @@ export function ProjectRoadmap({ plan, actions }: { plan: ProjectPlan; actions: 
   return (
     <>
       <GoalCard plan={plan} onEdit={actions.editGoal} />
+      {banner}
 
       <ThemedText type="smallBold" style={styles.heading}>
         {t('roadmap.title')}

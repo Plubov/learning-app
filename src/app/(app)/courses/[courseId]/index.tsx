@@ -10,6 +10,7 @@ import { CoursePath } from '@/components/course-path';
 import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
 import { SuggestionDraft } from '@/components/suggestion-draft';
+import { TimeBanner } from '@/components/time-banner';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -21,6 +22,7 @@ import { stepLabel } from '@/lib/course-progress';
 import { dueReview, reviewStops } from '@/lib/review-stops';
 import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/lib/courses';
 import { daysUntil, isValidDate } from '@/lib/exam';
+import { loadCourseTime } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
 import { courseWeek } from '@/lib/proficiency';
 import { activitiesIn, currentStage } from '@/lib/roadmap';
@@ -65,6 +67,16 @@ export default function CourseScreen() {
     [courseId, ownReload],
   );
   const { data: own } = useFocusQuery(loadOwn);
+  const loadTime = useCallback(
+    () =>
+      loadCourseTime(courseId).then(
+        (data) => ({ data, error: null }),
+        // Without the total the page still works; the banner is left out.
+        () => ({ data: null, error: null }),
+      ),
+    [courseId],
+  );
+  const { data: time } = useFocusQuery(loadTime);
 
   async function dropSchedule() {
     setPlanError(null);
@@ -246,6 +258,8 @@ export default function CourseScreen() {
       </View>
 
       {planError && <ThemedText style={{ color: theme.danger }}>{planError}</ThemedText>}
+
+      {time && <TimeBanner time={time} course />}
 
       <View style={styles.tools}>
         {deck && (

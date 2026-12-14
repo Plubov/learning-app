@@ -589,8 +589,12 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
     app's lessons or reviews) with an estimate, from the goal, the stage's
     outcome and lessons, and the activities already listed.
 
-Not built yet: a total-time banner on project and course pages (timer time, and for courses
-also the answer time of lessons and flashcards, split on tap).
+- Total-time banner: "⏱ 12 h 30 min in total" under a project's goal and
+  under a course's progress card: all time ever spent on it. For a
+  project it is the focus timer time; for a course also the answer time
+  of its lessons and flashcards, and tapping shows the three parts. Answer
+  time runs from showing a question to answering it (reading a lesson's
+  explanation is not in it), at most 5 minutes per answer.
 
 ## Focus timer
 

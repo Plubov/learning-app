@@ -1002,6 +1002,14 @@ export type Database = {
         }
         Returns: Json
       }
+      course_time: {
+        Args: { p_course_id: string }
+        Returns: {
+          lesson_ms: number
+          review_ms: number
+          timer_ms: number
+        }[]
+      }
       event_points: {
         Args: {
           p_card_type: string

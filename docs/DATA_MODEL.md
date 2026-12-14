@@ -210,6 +210,12 @@ goal is not stored: it is computed in the app (`src/lib/focus.ts`) as what
 was open of the weekly goal at the start of today, divided by the days left
 in the week.
 
+`course_time(course_id)` returns all time ever spent on one project or
+course: `timer_ms` (focus time), `lesson_ms` (`review_events.duration_ms`
+of its lessons' answers) and `review_ms` (of flashcard reviews of its
+deck), each answer counted at most 5 minutes. It runs with the caller's
+row level security, so another user's course gives zeros.
+
 ### lessons
 
 | column | type | note |
