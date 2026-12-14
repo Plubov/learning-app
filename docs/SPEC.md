@@ -521,18 +521,59 @@ without due cards, it is the lesson. With neither, Home says so and has no
 button. The two parts stay separate sessions because flashcards and lesson
 exercises are recorded and scheduled differently.
 
+## Focus: projects
+
+Modelled on goal-and-quest planners: every project and every course in the
+Focus tab has a goal, a roadmap to it and a list of concrete activities.
+
+- Plain project. Name, goal (required for new projects), why (optional, one
+  or two sentences, shown under the goal) and target date (optional). The
+  roadmap is 1 to 7 milestones, in order, each with an optional date. The
+  learner ticks a milestone off as reached. Projects from before this
+  change keep their name and time and start without goal, milestones and
+  activities; their page asks for a goal.
+- Course. The goal is the course's goal, the roadmap its stages. A stage
+  counts as reached when all its lessons are finished; there is no
+  ticking. Activities of a course are the stage's lessons plus the
+  learner's own activities outside the app ("Watch one episode with Korean
+  subtitles").
+- Activity. A title (at most 200 characters), an optional estimate (15 min
+  to 8 h) and the time already spent on it with the timer. Tapping the
+  circle marks it done (and back). In a project it belongs to a milestone,
+  in a course to a stage.
+- Project page (tap a card in the Focus tab): goal card, then the roadmap as
+  a path. The current milestone (the first not reached) is open and shows
+  its activities with "+ Add activity"; the others are folded and open on
+  tap; reached ones show a tick. "+ Add milestone" ends the path (at most
+  7). Weekly goal, allowed links, name and deleting are in the settings
+  (⚙ on the page, or holding the card as before).
+- Course page: the course's own activities appear in the current stage of
+  the path, with "+ Add activity".
+
+Not built yet, in this order: booking timer time on an activity (▶ on an
+activity, Finish asks "Activity done?" and, for the last open one of a
+milestone, "Milestone reached?" with confetti); a Today list in the Focus
+tab (up to 5 activities and lessons planned for today, "Plan today",
+yesterday's open ones offered again; a lesson in it opens the lesson, not
+the timer); AI suggestions ("Suggest roadmap" for a project's goal as an
+editable draft, "Suggest activities" for a course's current stage); a
+total-time banner on project and course pages (timer time, and for courses
+also the answer time of lessons and flashcards, split on tap).
+
 ## Focus timer
 
 The "Focus" tab tracks
 the time the learner works on their courses and on plain projects.
 
-- Projects. Every course is also a project for the timer. A plain project is
-  only a name ("Work", "Thesis"), created in the Focus tab; it has no plan,
-  lessons or cards and does not appear in the Courses tab.
-  A plain project can be renamed and deleted (with its time). Every course
-  and project is a coloured card with ▶ to start the timer; holding the
-  card (right click on a computer) opens its settings, where a plain
-  project can be deleted. Learning courses are removed in the Courses tab.
+- Projects. Every course is also a project for the timer. A plain project
+  ("Work", "Thesis") is created in the Focus tab with a name and a goal
+  (see "Focus: projects"); it has no lessons or cards and does not appear
+  in the Courses tab. A plain project can be renamed and deleted (with its
+  time). Every course and project is a coloured card with ▶ to start the
+  timer; tapping the card opens its page (a course opens the course
+  screen), holding it (right click on a computer) opens its settings,
+  where a plain project can be deleted. Learning courses are removed in
+  the Courses tab.
 - Last 7 days. A banner at the top shows the focus time of the last 7 days
   (a rolling week, unlike the Monday-to-Sunday goals) and today's; tapping
   it unfolds the trend as a line chart.
