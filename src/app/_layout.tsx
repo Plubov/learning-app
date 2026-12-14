@@ -11,6 +11,7 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { themeColors, type ColorScheme, type DarkTone, type Pastel } from '@/constants/theme';
 import { AppearanceProvider, useAppearance } from '@/lib/appearance';
 
@@ -23,9 +24,12 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <AppearanceProvider>
-      <ThemedRoot />
-    </AppearanceProvider>
+    // Lets gestures (dragging word tiles) work everywhere in the app.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AppearanceProvider>
+        <ThemedRoot />
+      </AppearanceProvider>
+    </GestureHandlerRootView>
   );
 }
 

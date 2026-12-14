@@ -21,6 +21,8 @@ type Props = {
    * into ✓ or ✕ once the answer is checked. Off when not given.
    */
   marker?: string;
+  /** Held up while being dragged: solid, a little larger, with a shadow. */
+  lifted?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -30,7 +32,7 @@ type Props = {
  * green or red edge once checked. It bounces when it turns out right and
  * shakes when it turns out wrong.
  */
-export function OptionCard({ label, state, onPress, disabled, compact, marker, style }: Props) {
+export function OptionCard({ label, state, onPress, disabled, compact, marker, lifted, style }: Props) {
   const theme = useTheme();
   const { radius, cardShadow } = useTokens();
   const { scale, pop } = usePop();
@@ -71,7 +73,8 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, s
           { borderRadius: compact ? radius.control : radius.card },
           colors,
           state === 'done' && styles.faded,
-          pressed && styles.pressed,
+          pressed && !lifted && styles.pressed,
+          lifted && [styles.lifted, glow(theme.tint)],
         ]}>
         {marker !== undefined && !compact && (
           <IconTile label={tile.label} background={tile.background} color={tile.color} size={34} />
@@ -109,4 +112,5 @@ const styles = StyleSheet.create({
   tileText: { fontSize: 18, lineHeight: 26, fontWeight: 500 },
   faded: { opacity: 0.35 },
   pressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
+  lifted: { transform: [{ scale: 1.06 }] },
 });
