@@ -121,9 +121,7 @@ export default function CourseScreen() {
         <ThemedText style={styles.title}>{course.goal}</ThemedText>
         {study ? (
           <>
-            <ThemedText themeColor="textSecondary">
-              {t('course.twoSteps')}
-            </ThemedText>
+            <ThemedText themeColor="textSecondary">{t('course.twoSteps')}</ThemedText>
             <ToolCard
               icon="📚"
               title={t('course.addMaterial')}
@@ -242,9 +240,7 @@ export default function CourseScreen() {
             </Pressable>
           </>
         ) : (
-          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>
-            {t('course.allDone')}
-          </ThemedText>
+          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>{t('course.allDone')}</ThemedText>
         )}
       </View>
 
@@ -298,7 +294,17 @@ export default function CourseScreen() {
         onOpen={(lesson) => openLesson(lesson.id)}
         onReview={(stop) => openReview(stop.afterId)}
         stageExtra={(stageIndex) => {
-          const inStage = own ? activitiesIn(own.activities, { stage: stageIndex }) : [];
+          // Like lessons, activities of a stage a newer, shorter plan no
+          // longer has are shown in the last stage.
+          const lastStage = course.stages.length - 1;
+          const inStage = own
+            ? activitiesIn(
+                own.activities.map((a) =>
+                  a.stage === null ? a : { ...a, stage: Math.min(a.stage, lastStage) },
+                ),
+                { stage: stageIndex },
+              )
+            : [];
           if (!own || (stageIndex !== stageNow && inStage.length === 0)) return null;
           return (
             <View style={styles.own}>

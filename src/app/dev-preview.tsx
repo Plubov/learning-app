@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppearancePicker } from '@/components/appearance-picker';
 import { Button } from '@/components/button';
 import { DesignPanel } from '@/components/design-panel';
+import { ActivityList } from '@/components/activity-list';
+import { CoursePath } from '@/components/course-path';
 import { ProjectRoadmap } from '@/components/project-roadmap';
 import { Screen } from '@/components/screen';
 import { ProgressBar } from '@/components/progress-bar';
@@ -33,7 +35,9 @@ import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
 import { lastDays } from '@/lib/trend';
-import type { Activity } from '@/lib/roadmap';
+import { activitiesIn, currentStage, type Activity } from '@/lib/roadmap';
+import { reviewStops } from '@/lib/review-stops';
+import type { CourseLesson } from '@/lib/courses';
 import type { ProjectPlan } from '@/lib/roadmap-data';
 
 /**
@@ -163,6 +167,98 @@ const SAMPLE_PROJECT: ProjectPlan = {
   spentMs: new Map([['a2', 95 * 60_000]]),
 };
 
+/** A course path with the learner's own activities under the current stage. */
+const SAMPLE_STAGES = [
+  { title: 'Hangul', outcome: 'Read every letter.' },
+  { title: 'First words', outcome: 'Greet and introduce yourself.' },
+];
+const SAMPLE_LESSONS: CourseLesson[] = [1, 2, 3, 4, 5].map((n) => ({
+  id: `l${n}`,
+  position: n,
+  week: 1,
+  stage: n <= 3 ? 0 : 1,
+  title: ['Vowels', 'Consonants', 'Syllables', 'Hello', 'My name is'][n - 1],
+  summary: '',
+  started: n <= 4,
+  learned: n <= 3,
+  completed: n <= 3,
+  reviewed: n <= 3,
+  proficiency: n <= 3 ? 0.8 : 0,
+}));
+
+function SampleCourse({ onClose }: { onClose: () => void }) {
+  const [own, setOwn] = useState<Activity[]>([
+    {
+      id: 'c1',
+      milestoneId: null,
+      stage: 1,
+      position: 0,
+      title: 'Watch one episode with Korean subtitles',
+      estimateMinutes: 60,
+      doneAt: null,
+    },
+    {
+      id: 'c2',
+      milestoneId: null,
+      stage: 0,
+      position: 0,
+      title: 'Write my name in Hangul',
+      estimateMinutes: 15,
+      doneAt: '2026-12-01T10:00:00Z',
+    },
+  ]);
+  const stageNow = currentStage(SAMPLE_STAGES.length, SAMPLE_LESSONS);
+  const reviews = reviewStops(SAMPLE_LESSONS);
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <CoursePath
+        stages={SAMPLE_STAGES}
+        lessons={SAMPLE_LESSONS}
+        nextId="l4"
+        reviews={reviews}
+        dueReviewId={null}
+        onOpen={() => {}}
+        onReview={() => {}}
+        stageExtra={(stageIndex) => {
+          const inStage = activitiesIn(own, { stage: stageIndex });
+          if (stageIndex !== stageNow && inStage.length === 0) return null;
+          return (
+            <View style={{ gap: Spacing.two, marginTop: Spacing.three, marginBottom: Spacing.two }}>
+              <ThemedText type="smallBold" themeColor="textSecondary">
+                Your own activities
+              </ThemedText>
+              <ActivityList
+                activities={inStage}
+                spentMs={new Map([['c1', 40 * 60_000]])}
+                onToggle={async () => {}}
+                onOpen={() => {}}
+                onAdd={
+                  stageIndex === stageNow
+                    ? async (title) =>
+                        setOwn((list) => [
+                          ...list,
+                          {
+                            id: `c${list.length + 10}`,
+                            milestoneId: null,
+                            stage: stageIndex,
+                            position: 9,
+                            title,
+                            estimateMinutes: null,
+                            doneAt: null,
+                          },
+                        ])
+                    : undefined
+                }
+              />
+            </View>
+          );
+        }}
+      />
+    </Screen>
+  );
+}
+
 function SampleProject({ onClose }: { onClose: () => void }) {
   const [plan, setPlan] = useState(SAMPLE_PROJECT);
   const noop = () => {};
@@ -224,9 +320,11 @@ function Preview() {
   const noop = () => {};
 
   const [project, setProject] = useState(false);
+  const [course, setCourse] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
+  if (course) return <SampleCourse onClose={() => setCourse(false)} />;
 
   return (
     <SessionLayout
@@ -247,6 +345,7 @@ function Preview() {
       <Button title="Sample lesson" onPress={() => setSample('full')} />
       <Button title="Sample: practise again" variant="secondary" onPress={() => setSample('practice')} />
       <Button title="Sample project" variant="secondary" onPress={() => setProject(true)} />
+      <Button title="Sample course path" variant="secondary" onPress={() => setCourse(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
