@@ -574,9 +574,22 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   that stayed open on one of the last 7 days can be carried over with one
   button.
 
-Not built yet, in this order: AI suggestions ("Suggest roadmap" for a project's goal as an
-editable draft, "Suggest activities" for a course's current stage); a
-total-time banner on project and course pages (timer time, and for courses
+- AI suggestions, always a draft: nothing is saved until the learner
+  adds it. Each suggestion has a tick box (all ticked at first) and an
+  editable title; "Add n" adds the ticked ones in order, "Other
+  suggestions" asks again, "Discard" closes the draft. One AI call per
+  press (light tier, Edge Function tasks `suggest_roadmap` and
+  `suggest_activities`, within the daily AI limit).
+  - "✨ Suggest milestones" on a project page with a goal: the milestones
+    still missing between the roadmap and the goal (at most the room left
+    of 7), from the goal, why, target date and the milestones already
+    there.
+  - "✨ Suggest activities" under a project's open milestone and under a
+    course's current stage: 2 to 4 activities outside the app (not the
+    app's lessons or reviews) with an estimate, from the goal, the stage's
+    outcome and lessons, and the activities already listed.
+
+Not built yet: a total-time banner on project and course pages (timer time, and for courses
 also the answer time of lessons and flashcards, split on tap).
 
 ## Focus timer

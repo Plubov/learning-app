@@ -1058,3 +1058,56 @@ export function validateAnswerCheck(value: unknown): Validated<AnswerCheck> {
     return { correct: check.correct, feedback: str(check.feedback, 'feedback', 300, true) };
   });
 }
+
+// --- Suggestions for the Focus tab (roadmap, activities) -----------------------
+
+/** Most milestones of a project's roadmap (as MAX_MILESTONES in src/lib/roadmap.ts). */
+export const SUGGEST_MAX_MILESTONES = 7;
+/** Longest title of a milestone or activity (as the database's check). */
+export const SUGGEST_TITLE_MAX = 200;
+/** The estimates an activity can have, in minutes (the chips of the edit screen). */
+export const SUGGEST_ESTIMATES = [15, 30, 60, 120, 240, 480] as const;
+
+export type SuggestedMilestones = { milestones: string[] };
+export type SuggestedActivities = { activities: { title: string; estimate_minutes: number | null }[] };
+
+export const SUGGEST_ROADMAP_SCHEMA = object({ milestones: textList });
+export const SUGGEST_ACTIVITIES_SCHEMA = object({
+  activities: { type: 'array', items: object({ title: text, estimate_minutes: { type: 'integer' } }) },
+});
+
+/**
+ * @param room how many milestones the roadmap still has room for (1 or
+ *   more); a longer list is cut, as the learner can add more themselves.
+ */
+export function validateSuggestedMilestones(value: unknown, room: number): Validated<SuggestedMilestones> {
+  return run(() => {
+    const answer = record(value, 'answer');
+    const titles = strings(answer.milestones, 'milestones', 1, SUGGEST_MAX_MILESTONES + 3, SUGGEST_TITLE_MAX);
+    return { milestones: titles.slice(0, Math.max(1, room)) };
+  });
+}
+
+export function validateSuggestedActivities(value: unknown): Validated<SuggestedActivities> {
+  return run(() => {
+    const answer = record(value, 'answer');
+    const activities = list(answer.activities, 'activities', 2, 4).map((entry, i) => {
+      const activity = record(entry, `activities[${i}]`);
+      return {
+        title: str(activity.title, `activities[${i}].title`, SUGGEST_TITLE_MAX),
+        estimate_minutes: nearestEstimate(activity.estimate_minutes),
+      };
+    });
+    return { activities };
+  });
+}
+
+/** The estimate chip closest to a number of minutes; null for none (0, missing). */
+export function nearestEstimate(minutes: unknown): number | null {
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) return null;
+  let best: number = SUGGEST_ESTIMATES[0];
+  for (const chip of SUGGEST_ESTIMATES) {
+    if (Math.abs(chip - minutes) < Math.abs(best - minutes)) best = chip;
+  }
+  return best;
+}

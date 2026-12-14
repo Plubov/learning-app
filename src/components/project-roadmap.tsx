@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
 import { Button } from '@/components/button';
+import { SuggestionDraft, type Suggestion } from '@/components/suggestion-draft';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -27,6 +28,12 @@ export type RoadmapActions = {
   openMilestone: (milestone: Milestone) => void;
   editGoal: () => void;
   workNow: () => void;
+  /** Asks the AI for the missing milestones (a draft; nothing is saved). */
+  suggestMilestones: () => Promise<Suggestion[]>;
+  addMilestones: (kept: Suggestion[]) => Promise<void>;
+  /** Asks the AI for activities of a milestone (a draft). */
+  suggestActivities: (milestone: Milestone) => Promise<Suggestion[]>;
+  addActivities: (milestone: Milestone, kept: Suggestion[]) => Promise<void>;
 };
 
 /**
@@ -62,6 +69,13 @@ export function ProjectRoadmap({ plan, actions }: { plan: ProjectPlan; actions: 
         ))}
       </View>
       {milestones.length < MAX_MILESTONES && <AddMilestone plan={plan} onAdd={actions.addMilestone} />}
+      {milestones.length < MAX_MILESTONES && plan.goal.trim() !== '' && (
+        <SuggestionDraft
+          label={`✨ ${t('suggest.milestones')}`}
+          suggest={actions.suggestMilestones}
+          add={actions.addMilestones}
+        />
+      )}
       {milestones.length > 0 && current === null && (
         <ThemedView type="successSoft" style={styles.allDone}>
           <ThemedText style={[styles.allDoneText, { color: theme.success }]}>
@@ -207,6 +221,13 @@ function MilestoneStep({
               onStart={actions.startActivity}
               onAdd={(title) => actions.addActivity(milestone, title)}
             />
+            {!reached && (
+              <SuggestionDraft
+                label={`✨ ${t('suggest.activities')}`}
+                suggest={() => actions.suggestActivities(milestone)}
+                add={(kept) => actions.addActivities(milestone, kept)}
+              />
+            )}
             {!reached && activities.length === 0 && (
               <Button
                 title={t('milestone.workOn')}

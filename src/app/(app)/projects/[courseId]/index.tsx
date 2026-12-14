@@ -10,9 +10,12 @@ import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 import { activitiesIn } from '@/lib/roadmap';
+import { suggestActivities, suggestRoadmap } from '@/lib/ai';
 import {
+  addActivities,
   addActivity,
   addMilestone,
+  addMilestones,
   loadProjectPlan,
   updateActivity,
   updateMilestone,
@@ -67,6 +70,22 @@ export default function ProjectScreen() {
     openMilestone: (milestone) => router.push(`/milestones/${milestone.id}`),
     editGoal: () => router.push(`/projects/${plan.id}/goal`),
     workNow: () => router.push(`/timer/${plan.id}`),
+    suggestMilestones: async () =>
+      (await suggestRoadmap(plan.id)).map((title) => ({ title, estimateMinutes: null })),
+    addMilestones: async (kept) => {
+      await addMilestones(
+        plan.id,
+        kept.map((s) => s.title),
+        plan.milestones,
+      );
+      refresh();
+    },
+    suggestActivities: (milestone) => suggestActivities(plan.id, { milestoneId: milestone.id }),
+    addActivities: async (milestone, kept) => {
+      const after = activitiesIn(plan.activities, { milestoneId: milestone.id });
+      await addActivities(plan.id, { milestoneId: milestone.id }, kept, after);
+      refresh();
+    },
   };
 
   return (

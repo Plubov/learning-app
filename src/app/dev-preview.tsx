@@ -381,6 +381,41 @@ function SampleProject({ onClose }: { onClose: () => void }) {
           openMilestone: noop,
           editGoal: noop,
           workNow: noop,
+          // Pretends to ask the AI: a short wait, then fixed suggestions.
+          suggestMilestones: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 800));
+            return [
+              'Literature review finished',
+              'Experiments run and analysed',
+              'First full draft written',
+              'Thesis handed in',
+            ].map((title) => ({ title, estimateMinutes: null }));
+          },
+          addMilestones: async (kept) =>
+            setPlan((p) => ({
+              ...p,
+              milestones: [
+                ...p.milestones,
+                ...kept.map((s, i) => ({
+                  id: `m${p.milestones.length + 10 + i}`,
+                  position: 100 + i,
+                  title: s.title,
+                  dueDate: null,
+                  reachedAt: null,
+                })),
+              ],
+            })),
+          suggestActivities: async () => {
+            await new Promise((resolve) => setTimeout(resolve, 800));
+            return [
+              { title: 'List the 10 most cited papers on the topic', estimateMinutes: 60 },
+              { title: 'Write a one-page summary of the main methods', estimateMinutes: 120 },
+              { title: 'Ask the supervisor which papers are missing', estimateMinutes: 15 },
+            ];
+          },
+          addActivities: async (milestone, kept) => {
+            for (const s of kept) await addActivity(milestone.id, s.title);
+          },
         }}
       />
     </Screen>

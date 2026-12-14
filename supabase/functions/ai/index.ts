@@ -17,6 +17,12 @@
  *                      parts are read
  *   check_homework     a handwritten solution is read and checked, or a hint
  *                      is given
+ *   check_answer       on demand: is an unmatched answer right? (not stored)
+ *   gloss_sentences    word translations of a session's sentences
+ *   suggest_roadmap    on demand: milestones for a project's goal, sent back
+ *                      as a draft the learner edits (stored by the app)
+ *   suggest_activities on demand: 2 to 4 activities outside the app for a
+ *                      course's stage or a project's milestone (a draft too)
  *
  * Rules kept here (CLAUDE.md): the provider key stays on the server, output
  * is validated before it is stored, every call writes one ai_usage row, and
@@ -59,7 +65,14 @@ import {
   type StoredConversation,
   type StoredPractice,
   type Subject,
+  type SuggestedActivities,
+  type SuggestedMilestones,
   type Validated,
+  SUGGEST_ACTIVITIES_SCHEMA,
+  SUGGEST_MAX_MILESTONES,
+  SUGGEST_ROADMAP_SCHEMA,
+  validateSuggestedActivities,
+  validateSuggestedMilestones,
 } from '../_shared/course-schemas.ts';
 import { cleanChoice, sectionPreview, splitSections } from '../_shared/material-sections.ts';
 import {
@@ -89,6 +102,10 @@ import {
   readUser,
   SELECT_SYSTEM,
   selectUser,
+  SUGGEST_ACTIVITIES_SYSTEM,
+  SUGGEST_ROADMAP_SYSTEM,
+  suggestActivitiesUser,
+  suggestRoadmapUser,
   tutorSystem,
   type LessonOutline,
 } from './prompts.ts';
@@ -1000,6 +1017,140 @@ async function checkAnswer(ctx: Context, body: Body): Promise<AnswerCheck> {
   return value;
 }
 
+/**
+ * Suggests the missing milestones of a project's roadmap. Nothing is stored:
+ * the draft goes back to the app, where the learner edits it and adds what
+ * they keep (as milestones they could have typed themselves).
+ */
+async function suggestRoadmap(ctx: Context, body: Body): Promise<SuggestedMilestones> {
+  const courseId = uuid(body.courseId, 'courseId');
+  const project = must(
+    await ctx.supabase
+      .from('courses')
+      .select('id, kind, title, goal, why, target_date')
+      .eq('id', courseId)
+      .maybeSingle(),
+    'Project',
+  ) as { kind: string; title: string | null; goal: string; why: string | null; target_date: string | null };
+  if (project.kind !== 'project') throw new AiError('Only a project has a roadmap to suggest', 400);
+  if (project.goal.trim() === '') throw new AiError('Write the project\'s goal first', 400);
+  const milestones = must(
+    await ctx.supabase
+      .from('milestones')
+      .select('title, reached_at')
+      .eq('course_id', courseId)
+      .order('position'),
+    'milestones',
+  ) as { title: string; reached_at: string | null }[];
+  const room = SUGGEST_MAX_MILESTONES - milestones.length;
+  if (room <= 0) throw new AiError('The roadmap is full', 400);
+
+  const { value } = await runAi(
+    ctx,
+    'suggest_roadmap',
+    {
+      tier: 'light',
+      system: inLanguage(SUGGEST_ROADMAP_SYSTEM, langOf(body)),
+      messages: [
+        {
+          role: 'user',
+          content: suggestRoadmapUser({
+            name: project.title ?? '',
+            goal: project.goal,
+            why: project.why ?? '',
+            targetDate: project.target_date,
+            today: isoDay(body.today),
+            existing: milestones.map((m) => ({ title: m.title, reached: m.reached_at !== null })),
+            room,
+          }),
+        },
+      ],
+      schema: SUGGEST_ROADMAP_SCHEMA,
+      maxTokens: 1000,
+    },
+    (answer) => validateSuggestedMilestones(answer, room),
+  );
+  return value;
+}
+
+/**
+ * Suggests 2 to 4 activities outside the app: for a stage of a course
+ * (`stage`) or a milestone of a project (`milestoneId`). A draft, like
+ * suggestRoadmap.
+ */
+async function suggestActivities(ctx: Context, body: Body): Promise<SuggestedActivities> {
+  const course = await loadCourse(ctx, uuid(body.courseId, 'courseId'));
+  let part: { kind: 'stage' | 'milestone'; title: string; outcome: string };
+  let lessons: { title: string; objectives: string[] }[] = [];
+  let existing: { title: string }[];
+  let lang: AppLanguage | null;
+  if (course.kind === 'project') {
+    const milestoneId = uuid(body.milestoneId, 'milestoneId');
+    const milestone = must(
+      await ctx.supabase
+        .from('milestones')
+        .select('title')
+        .eq('id', milestoneId)
+        .eq('course_id', course.id)
+        .maybeSingle(),
+      'Milestone',
+    ) as { title: string };
+    part = { kind: 'milestone', title: milestone.title, outcome: '' };
+    existing = must(
+      await ctx.supabase.from('activities').select('title').eq('milestone_id', milestoneId),
+      'activities',
+    ) as { title: string }[];
+    lang = langOf(body);
+  } else {
+    const stages = (course.roadmap ?? []) as { title: string; outcome?: string }[];
+    const stage = body.stage;
+    if (typeof stage !== 'number' || !Number.isInteger(stage) || stage < 0 || stage >= stages.length) {
+      throw new AiError('stage is missing', 400);
+    }
+    part = { kind: 'stage', title: stages[stage].title, outcome: stages[stage].outcome ?? '' };
+    lessons = (await loadOutline(ctx, course.id))
+      .filter((l) => l.stage === stage)
+      .map((l) => ({ title: l.title, objectives: l.objectives ?? [] }));
+    existing = must(
+      await ctx.supabase.from('activities').select('title').eq('course_id', course.id).eq('stage', stage),
+      'activities',
+    ) as { title: string }[];
+    lang = await courseLang(ctx, course, body);
+  }
+
+  const { value } = await runAi(
+    ctx,
+    'suggest_activities',
+    {
+      tier: 'light',
+      system: inLanguage(SUGGEST_ACTIVITIES_SYSTEM, lang),
+      messages: [
+        {
+          role: 'user',
+          content: suggestActivitiesUser({
+            name: course.title ?? '',
+            goal: course.goal,
+            part,
+            lessons,
+            existing: existing.map((a) => a.title),
+          }),
+        },
+      ],
+      schema: SUGGEST_ACTIVITIES_SCHEMA,
+      maxTokens: 1000,
+    },
+    validateSuggestedActivities,
+  );
+  return value;
+}
+
+/** The device's date sent by the app ("YYYY-MM-DD"), or the server's. */
+function isoDay(value: unknown): string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? value
+    : new Date().toISOString().slice(0, 10);
+}
+
 const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   plan_course: planCourse,
   prepare_lesson: prepareLesson,
@@ -1010,6 +1161,8 @@ const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   check_homework: checkHomework,
   gloss_sentences: glossSentenceWords,
   check_answer: checkAnswer,
+  suggest_roadmap: suggestRoadmap,
+  suggest_activities: suggestActivities,
 };
 
 const handle = withSupabase({ auth: 'user' }, async (req, ctx) => {
