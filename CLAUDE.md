@@ -86,8 +86,10 @@ guidance (always read the versioned Expo docs, not memory).
   values from `.env` and deploys to EAS Hosting as production). Either way
   the address is https://learning-app-plubub.expo.app; Expo project
   `@plubub/learning-app`, the CLI needs `npx eas-cli@latest login` once per
-  machine. New sign-ups are switched off in Supabase Auth, because the
-  address is public.
+  machine. New sign-ups are switched on in Supabase Auth (email and
+  Google), although the address is public: Carlos decided on 2026-12-14
+  that strangers signing up is unlikely enough; AI use stays capped per
+  account by the daily limits.
 - Cloud sessions (claude.ai/code, the Claude phone app): the SessionStart
   hook in `.claude/settings.json` runs `scripts/cloud-session-setup.sh`,
   which installs the npm packages there. Applying migrations
