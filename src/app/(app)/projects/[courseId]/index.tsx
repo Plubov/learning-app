@@ -9,7 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
-import { activitiesIn } from '@/lib/roadmap';
+import { activitiesIn, MAX_MILESTONES } from '@/lib/roadmap';
 import { suggestActivities, suggestRoadmap } from '@/lib/ai';
 import {
   addActivities,
@@ -73,9 +73,11 @@ export default function ProjectScreen() {
     suggestMilestones: async () =>
       (await suggestRoadmap(plan.id)).map((title) => ({ title, estimateMinutes: null })),
     addMilestones: async (kept) => {
+      // A milestone added by hand while the draft was open can leave less room.
+      const room = MAX_MILESTONES - plan.milestones.length;
       await addMilestones(
         plan.id,
-        kept.map((s) => s.title),
+        kept.slice(0, Math.max(0, room)).map((s) => s.title),
         plan.milestones,
       );
       refresh();
