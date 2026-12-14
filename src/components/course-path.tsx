@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
@@ -31,6 +31,8 @@ type Props = {
   dueReviewId: string | null;
   onOpen: (lesson: CourseLesson) => void;
   onReview: (stop: ReviewStop) => void;
+  /** Shown under a stage's signpost, e.g. the learner's own activities of that stage. */
+  stageExtra?: (stageIndex: number) => ReactNode;
 };
 
 /** A stop on the trail: a lesson, or the review after a lesson. */
@@ -42,7 +44,16 @@ type Entry = { kind: 'lesson'; lesson: CourseLesson } | { kind: 'review'; stop: 
  * way, and the goal waits at the end. Finished stops are green (lessons with
  * stars), the current one is large and pulses.
  */
-export function CoursePath({ stages, lessons, nextId, reviews, dueReviewId, onOpen, onReview }: Props) {
+export function CoursePath({
+  stages,
+  lessons,
+  nextId,
+  reviews,
+  dueReviewId,
+  onOpen,
+  onReview,
+  stageExtra,
+}: Props) {
   const theme = useTheme();
   const { t } = useT();
   const lastStage = stages.length - 1;
@@ -93,6 +104,7 @@ export function CoursePath({ stages, lessons, nextId, reviews, dueReviewId, onOp
                 {stage.outcome}
               </ThemedText>
             </ThemedView>
+            {stageExtra?.(stageIndex)}
 
             {entries.map((entry, indexInStage) => {
               const index = firstIndex[stageIndex] + indexInStage;
