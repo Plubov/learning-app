@@ -1,0 +1,87 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+
+import { ProjectRoadmap, type RoadmapActions } from '@/components/project-roadmap';
+import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useFocusQuery } from '@/hooks/use-focus-query';
+import { useTheme } from '@/hooks/use-theme';
+import { useT } from '@/lib/i18n';
+import { activitiesIn } from '@/lib/roadmap';
+import { addActivity, addMilestone, loadProjectPlan, updateActivity, updateMilestone } from '@/lib/roadmap-data';
+
+/**
+ * A plain project: its goal, the roadmap of milestones that leads there and
+ * the activities of each milestone. The current milestone (the first not
+ * reached) is open; tapping another opens it. ⚙ leads to the timer
+ * settings (weekly goal, links, name, delete).
+ */
+export default function ProjectScreen() {
+  const { courseId } = useLocalSearchParams<{ courseId: string }>();
+  const theme = useTheme();
+  const { t } = useT();
+  const [reload, setReload] = useState(0);
+  const load = useCallback(
+    () =>
+      loadProjectPlan(courseId).then(
+        (data) => ({ data, error: null }),
+        (reason: unknown) => ({ data: null, error: { message: String(reason) } }),
+      ),
+    // `reload` is not read inside: changing it re-runs the query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [courseId, reload],
+  );
+  const { data: plan, error } = useFocusQuery(load);
+  const refresh = () => setReload((n) => n + 1);
+  const actions: RoadmapActions | null = plan && {
+    toggleActivity: async (activity, done) => {
+      await updateActivity(activity.id, { done });
+      refresh();
+    },
+    addActivity: async (milestone, title) => {
+      const after = activitiesIn(plan.activities, { milestoneId: milestone.id });
+      await addActivity(plan.id, { milestoneId: milestone.id }, title, after);
+      refresh();
+    },
+    markReached: async (milestone) => {
+      await updateMilestone(milestone.id, { reached: true });
+      refresh();
+    },
+    addMilestone: async (title) => {
+      await addMilestone(plan.id, title, plan.milestones);
+      refresh();
+    },
+    openActivity: (activity) => router.push(`/activities/${activity.id}`),
+    openMilestone: (milestone) => router.push(`/milestones/${milestone.id}`),
+    editGoal: () => router.push(`/projects/${plan.id}/goal`),
+    workNow: () => router.push(`/timer/${plan.id}`),
+  };
+
+  return (
+    <Screen>
+      <Stack.Screen
+        options={{
+          title: plan?.title ?? '',
+          headerRight: () => (
+            <Pressable
+              onPress={() => router.push(`/projects/${courseId}/settings`)}
+              accessibilityRole="button"
+              accessibilityLabel={t('project.settings')}
+              hitSlop={Spacing.three}>
+              <ThemedText style={styles.gear}>⚙︎</ThemedText>
+            </Pressable>
+          ),
+        }}
+      />
+      {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
+      {!plan && !error && <ThemedText themeColor="textSecondary">{t('common.loading')}</ThemedText>}
+      {plan && actions && <ProjectRoadmap plan={plan} actions={actions} />}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  gear: { fontSize: 22, lineHeight: 28, paddingHorizontal: Spacing.two },
+});

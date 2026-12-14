@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppearancePicker } from '@/components/appearance-picker';
 import { Button } from '@/components/button';
 import { DesignPanel } from '@/components/design-panel';
+import { ProjectRoadmap } from '@/components/project-roadmap';
+import { Screen } from '@/components/screen';
 import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { usePop } from '@/components/session/motion';
@@ -31,6 +33,8 @@ import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
 import { lastDays } from '@/lib/trend';
+import type { Activity } from '@/lib/roadmap';
+import type { ProjectPlan } from '@/lib/roadmap-data';
 
 /**
  * Design preview, only in development (`npx expo start`, then open
@@ -99,6 +103,118 @@ const ICONS: AppIconName[] = [
   'wave',
 ];
 
+/** A project with a goal and roadmap, kept in memory: ticking and adding work, nothing is saved. */
+const SAMPLE_PROJECT: ProjectPlan = {
+  id: 'sample-project',
+  title: 'Thesis',
+  goal: 'Hand in the master thesis with a good grade',
+  why: 'So I can start the job in spring.',
+  targetDate: '2027-06-30',
+  milestones: [
+    {
+      id: 'm1',
+      position: 0,
+      title: 'Topic and outline',
+      dueDate: '2027-01-15',
+      reachedAt: '2026-12-01T10:00:00Z',
+    },
+    { id: 'm2', position: 1, title: 'Literature review', dueDate: '2027-02-28', reachedAt: null },
+    { id: 'm3', position: 2, title: 'Experiments', dueDate: null, reachedAt: null },
+    { id: 'm4', position: 3, title: 'Write and hand in', dueDate: '2027-06-30', reachedAt: null },
+  ],
+  activities: [
+    {
+      id: 'a1',
+      milestoneId: 'm2',
+      stage: null,
+      position: 0,
+      title: 'Collect 20 key papers',
+      estimateMinutes: 120,
+      doneAt: '2026-12-10T10:00:00Z',
+    },
+    {
+      id: 'a2',
+      milestoneId: 'm2',
+      stage: null,
+      position: 1,
+      title: 'Summarise the five most cited ones',
+      estimateMinutes: 240,
+      doneAt: null,
+    },
+    {
+      id: 'a3',
+      milestoneId: 'm2',
+      stage: null,
+      position: 2,
+      title: 'Write the related-work chapter',
+      estimateMinutes: 480,
+      doneAt: null,
+    },
+    {
+      id: 'a4',
+      milestoneId: 'm1',
+      stage: null,
+      position: 0,
+      title: 'Agree on the topic',
+      estimateMinutes: null,
+      doneAt: '2026-11-20T10:00:00Z',
+    },
+  ],
+  spentMs: new Map([['a2', 95 * 60_000]]),
+};
+
+function SampleProject({ onClose }: { onClose: () => void }) {
+  const [plan, setPlan] = useState(SAMPLE_PROJECT);
+  const noop = () => {};
+  const addActivity = async (milestoneId: string, title: string) =>
+    setPlan((p) => ({
+      ...p,
+      activities: [
+        ...p.activities,
+        {
+          id: `a${p.activities.length + 10}`,
+          milestoneId,
+          stage: null,
+          position: 99,
+          title,
+          estimateMinutes: null,
+          doneAt: null,
+        } satisfies Activity,
+      ],
+    }));
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <ProjectRoadmap
+        plan={plan}
+        actions={{
+          toggleActivity: async () => {},
+          addActivity: (milestone, title) => addActivity(milestone.id, title),
+          markReached: async (milestone) =>
+            setPlan((p) => ({
+              ...p,
+              milestones: p.milestones.map((m) =>
+                m.id === milestone.id ? { ...m, reachedAt: new Date().toISOString() } : m,
+              ),
+            })),
+          addMilestone: async (title) =>
+            setPlan((p) => ({
+              ...p,
+              milestones: [
+                ...p.milestones,
+                { id: `m${p.milestones.length + 10}`, position: 99, title, dueDate: null, reachedAt: null },
+              ],
+            })),
+          openActivity: noop,
+          openMilestone: noop,
+          editGoal: noop,
+          workNow: noop,
+        }}
+      />
+    </Screen>
+  );
+}
+
 function Preview() {
   const [sample, setSample] = useState<RunMode | null>(null);
   const [correct, setCorrect] = useState(true);
@@ -107,7 +223,10 @@ function Preview() {
   const theme = useTheme();
   const noop = () => {};
 
+  const [project, setProject] = useState(false);
+
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
+  if (project) return <SampleProject onClose={() => setProject(false)} />;
 
   return (
     <SessionLayout
@@ -127,6 +246,7 @@ function Preview() {
       }>
       <Button title="Sample lesson" onPress={() => setSample('full')} />
       <Button title="Sample: practise again" variant="secondary" onPress={() => setSample('practice')} />
+      <Button title="Sample project" variant="secondary" onPress={() => setProject(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
