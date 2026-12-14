@@ -30,14 +30,13 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Challenge } from '@/lib/challenges';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
-import type { HomeCourse } from '@/lib/courses';
+import type { CourseLesson, HomeCourse } from '@/lib/courses';
 import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
 import { lastDays } from '@/lib/trend';
 import { activitiesIn, currentStage, type Activity } from '@/lib/roadmap';
 import { reviewStops } from '@/lib/review-stops';
-import type { CourseLesson } from '@/lib/courses';
 import type { ProjectPlan } from '@/lib/roadmap-data';
 
 /**
