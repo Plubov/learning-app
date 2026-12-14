@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { DesignPanel } from '@/components/design-panel';
 import { ActivityList } from '@/components/activity-list';
 import { CoursePath } from '@/components/course-path';
+import { TimeBanner } from '@/components/time-banner';
 import { ProjectRoadmap } from '@/components/project-roadmap';
 import { TodayCard } from '@/components/today-card';
 import { Screen } from '@/components/screen';
@@ -216,6 +217,7 @@ function SampleCourse({ onClose }: { onClose: () => void }) {
   return (
     <Screen>
       <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <TimeBanner time={{ timerMs: 3 * 3_600_000, lessonMs: 95 * 60_000, reviewMs: 42 * 60_000 }} course />
       <CoursePath
         stages={SAMPLE_STAGES}
         lessons={SAMPLE_LESSONS}
@@ -357,6 +359,7 @@ function SampleProject({ onClose }: { onClose: () => void }) {
       <Button title="Back to the preview" variant="secondary" onPress={onClose} />
       <ProjectRoadmap
         plan={plan}
+        banner={<TimeBanner time={{ timerMs: 12.5 * 3_600_000, lessonMs: 0, reviewMs: 0 }} course={false} />}
         actions={{
           toggleActivity: async () => {},
           addActivity: (milestone, title) => addActivity(milestone.id, title),

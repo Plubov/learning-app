@@ -153,3 +153,24 @@ export async function saveFocusTime(
   });
   if (error) throw new Error(error.message);
 }
+
+/** All time ever spent on a project or course, by kind (see course_time in the migrations). */
+export type CourseTime = {
+  /** Focus timer time. */
+  timerMs: number;
+  /** Answer time in the course's lessons and practice. */
+  lessonMs: number;
+  /** Answer time of flashcard reviews of the course's deck. */
+  reviewMs: number;
+};
+
+export async function loadCourseTime(courseId: string): Promise<CourseTime> {
+  const { data, error } = await supabase.rpc('course_time', { p_course_id: courseId });
+  if (error) throw new Error(error.message);
+  const row = data?.[0];
+  return {
+    timerMs: Number(row?.timer_ms ?? 0),
+    lessonMs: Number(row?.lesson_ms ?? 0),
+    reviewMs: Number(row?.review_ms ?? 0),
+  };
+}

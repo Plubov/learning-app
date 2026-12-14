@@ -65,6 +65,10 @@ begin
   select count(*) into n from public.activities;
   if n <> 0 then raise exception 'FAIL: B can see the activity of A'; end if;
 
+  -- The total-time banner shows B nothing of A's time.
+  select timer_ms into n from public.course_time(ca);
+  if n <> 0 then raise exception 'FAIL: B can see the time of A'; end if;
+
   -- B cannot change or delete A's rows (no error, nothing happens).
   update public.milestones set title = 'taken' where id = ma;
   get diagnostics n = row_count;
@@ -153,6 +157,9 @@ begin
   select count(*) into n from public.activities
   where id = current_setting('test.activity_a')::uuid and done_at is null;
   if n <> 1 then raise exception 'FAIL: the activity of A was changed'; end if;
+  -- course_time adds up A's 10 minutes.
+  select timer_ms into n from public.course_time(current_setting('test.course_a')::uuid);
+  if n <> 600000 then raise exception 'FAIL: course_time gave % instead of 600000', n; end if;
   raise notice 'all project roadmap checks passed';
 end $$;
 

@@ -3,11 +3,13 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ProjectRoadmap, type RoadmapActions } from '@/components/project-roadmap';
+import { TimeBanner } from '@/components/time-banner';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
+import { loadCourseTime } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
 import { activitiesIn, MAX_MILESTONES } from '@/lib/roadmap';
 import { suggestActivities, suggestRoadmap } from '@/lib/ai';
@@ -43,6 +45,16 @@ export default function ProjectScreen() {
     [courseId, reload],
   );
   const { data: plan, error } = useFocusQuery(load);
+  const loadTime = useCallback(
+    () =>
+      loadCourseTime(courseId).then(
+        (data) => ({ data, error: null }),
+        // Without the total the page still works; the banner is left out.
+        () => ({ data: null, error: null }),
+      ),
+    [courseId],
+  );
+  const { data: time } = useFocusQuery(loadTime);
   const refresh = () => setReload((n) => n + 1);
   const actions: RoadmapActions | null = plan && {
     toggleActivity: async (activity, done) => {
@@ -108,7 +120,13 @@ export default function ProjectScreen() {
       />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
       {!plan && !error && <ThemedText themeColor="textSecondary">{t('common.loading')}</ThemedText>}
-      {plan && actions && <ProjectRoadmap plan={plan} actions={actions} />}
+      {plan && actions && (
+        <ProjectRoadmap
+          plan={plan}
+          actions={actions}
+          banner={time && <TimeBanner time={time} course={false} />}
+        />
+      )}
     </Screen>
   );
 }
