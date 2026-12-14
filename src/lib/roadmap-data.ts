@@ -65,10 +65,10 @@ export async function loadActivities(
 export async function loadProjectPlan(courseId: string): Promise<ProjectPlan> {
   const [course, milestones, rest] = await Promise.all([
     supabase.from('courses').select('id, title, goal, why, target_date').eq('id', courseId).single(),
-    supabase.from('milestones').select('id, position, title, due_date, reached_at').eq('course_id', courseId),
+    loadMilestones(courseId),
     loadActivities(courseId),
   ]);
-  fail(course.error ?? milestones.error);
+  fail(course.error);
   if (!course.data) throw new Error('Project not found');
   return {
     id: course.data.id,
@@ -76,15 +76,25 @@ export async function loadProjectPlan(courseId: string): Promise<ProjectPlan> {
     goal: course.data.goal,
     why: course.data.why,
     targetDate: course.data.target_date,
-    milestones: (milestones.data ?? []).map((m) => ({
-      id: m.id,
-      position: m.position,
-      title: m.title,
-      dueDate: m.due_date,
-      reachedAt: m.reached_at,
-    })),
+    milestones,
     ...rest,
   };
+}
+
+/** The milestones of a project (none for a course). */
+export async function loadMilestones(courseId: string): Promise<Milestone[]> {
+  const { data, error } = await supabase
+    .from('milestones')
+    .select('id, position, title, due_date, reached_at')
+    .eq('course_id', courseId);
+  fail(error);
+  return (data ?? []).map((m) => ({
+    id: m.id,
+    position: m.position,
+    title: m.title,
+    dueDate: m.due_date,
+    reachedAt: m.reached_at,
+  }));
 }
 
 /** Saves a project's goal, why and target date (empty why or date = none). */

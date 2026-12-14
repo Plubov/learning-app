@@ -232,6 +232,7 @@ function SampleCourse({ onClose }: { onClose: () => void }) {
                 spentMs={new Map([['c1', 40 * 60_000]])}
                 onToggle={async () => {}}
                 onOpen={() => {}}
+                onStart={() => {}}
                 onAdd={
                   stageIndex === stageNow
                     ? async (title) =>
@@ -301,6 +302,7 @@ function SampleProject({ onClose }: { onClose: () => void }) {
               ],
             })),
           openActivity: noop,
+          startActivity: noop,
           openMilestone: noop,
           editGoal: noop,
           workNow: noop,

@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { ThemedView } from '@/components/themed-view';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDuration } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
@@ -18,17 +19,19 @@ type Props = {
   /** Marks an activity done or open again; the list shows the change at once. */
   onToggle: (activity: Activity, done: boolean) => Promise<void>;
   onOpen: (activity: Activity) => void;
+  /** Starts the focus timer on an open activity; leave out for no ▶ button. */
+  onStart?: (activity: Activity) => void;
   /** Adds an activity with this title; leave out for a list without "+ Add activity". */
   onAdd?: (title: string) => Promise<void>;
 };
 
 /**
- * The activities of a milestone or course stage: a circle to tick each one
- * off, its title, estimate and time spent; tapping the row opens it for
- * editing. "+ Add activity" turns into a field that stays open for the next
+ * The activities of a milestone or course stage, each in its own box: a
+ * circle to tick it off, its title, estimate and time spent (tapping them
+ * opens it for editing, › hints at that), and ▶ to start the timer on it. "+ Add activity" turns into a field that stays open for the next
  * one after Enter.
  */
-export function ActivityList({ activities, spentMs, onToggle, onOpen, onAdd }: Props) {
+export function ActivityList({ activities, spentMs, onToggle, onOpen, onStart, onAdd }: Props) {
   const theme = useTheme();
   const { t } = useT();
   // Ticks not reloaded yet: shown at once, taken back if saving fails.
@@ -78,7 +81,7 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onAdd }: P
           spent >= MINUTE && t('activity.spent', { time: formatDuration(spent) }),
         ].filter(Boolean);
         return (
-          <View key={activity.id} style={styles.row}>
+          <ThemedView key={activity.id} type="backgroundElement" style={[styles.row, done && styles.doneRow]}>
             <Pressable
               onPress={() => toggle(activity)}
               accessibilityRole="checkbox"
@@ -96,19 +99,38 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onAdd }: P
               onPress={() => onOpen(activity)}
               accessibilityRole="button"
               accessibilityHint={t('activity.openHint')}
-              style={({ pressed }) => [styles.grow, pressed && styles.pressed]}>
-              <ThemedText
-                style={done ? [styles.doneTitle, { color: theme.textSecondary }] : undefined}
-                numberOfLines={2}>
-                {activity.title}
-              </ThemedText>
-              {meta.length > 0 && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {meta.join(' · ')}
+              style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
+              <View style={styles.grow}>
+                <ThemedText
+                  style={done ? [styles.doneTitle, { color: theme.textSecondary }] : undefined}
+                  numberOfLines={2}>
+                  {activity.title}
                 </ThemedText>
-              )}
+                {meta.length > 0 && (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {meta.join(' · ')}
+                  </ThemedText>
+                )}
+              </View>
+              <ThemedText style={styles.chevron} themeColor="textSecondary">
+                ›
+              </ThemedText>
             </Pressable>
-          </View>
+            {onStart && !done && (
+              <Pressable
+                onPress={() => onStart(activity)}
+                accessibilityRole="button"
+                accessibilityLabel={t('activity.start', { title: activity.title })}
+                hitSlop={Spacing.one}
+                style={({ pressed }) => [
+                  styles.play,
+                  { backgroundColor: theme.tint },
+                  pressed && styles.pressed,
+                ]}>
+                <ThemedText style={[styles.playIcon, { color: theme.onTint }]}>▶</ThemedText>
+              </Pressable>
+            )}
+          </ThemedView>
         );
       })}
 
@@ -143,7 +165,21 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onAdd }: P
 
 const styles = StyleSheet.create({
   list: { gap: Spacing.two },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 44 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    minHeight: 56,
+    paddingVertical: Spacing.two,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.two,
+    borderRadius: Radius.card,
+  },
+  doneRow: { opacity: 0.75 },
+  open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 40 },
+  chevron: { fontSize: 22, lineHeight: 26 },
+  play: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  playIcon: { fontSize: 15, lineHeight: 18, marginLeft: 2 },
   circle: {
     width: 26,
     height: 26,

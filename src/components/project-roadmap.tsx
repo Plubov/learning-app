@@ -20,6 +20,7 @@ export type RoadmapActions = {
   markReached: (milestone: Milestone) => Promise<void>;
   addMilestone: (title: string) => Promise<void>;
   openActivity: (activity: Activity) => void;
+  startActivity: (activity: Activity) => void;
   openMilestone: (milestone: Milestone) => void;
   editGoal: () => void;
   workNow: () => void;
@@ -195,6 +196,7 @@ function MilestoneStep({
               spentMs={plan.spentMs}
               onToggle={actions.toggleActivity}
               onOpen={actions.openActivity}
+              onStart={actions.startActivity}
               onAdd={(title) => actions.addActivity(milestone, title)}
             />
             {!reached && activities.length > 0 && (

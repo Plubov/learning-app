@@ -319,6 +319,9 @@ export default function CourseScreen() {
                   setOwnReload((n) => n + 1);
                 }}
                 onOpen={(activity) => router.push(`/activities/${activity.id}`)}
+                onStart={(activity) =>
+                  router.push({ pathname: '/timer/[courseId]', params: { courseId, activity: activity.id } })
+                }
                 onAdd={
                   stageIndex === stageNow
                     ? async (title) => {

@@ -144,11 +144,20 @@ export async function deleteProject(courseId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** Saves one stretch of uninterrupted work. Stretches under a second are skipped. */
-export async function saveFocusTime(courseId: string, startedAt: number, endedAt: number): Promise<void> {
+/**
+ * Saves one stretch of uninterrupted work, booked on an activity or (null)
+ * on the project as a whole. Stretches under a second are skipped.
+ */
+export async function saveFocusTime(
+  courseId: string,
+  startedAt: number,
+  endedAt: number,
+  activityId: string | null = null,
+): Promise<void> {
   if (endedAt - startedAt < 1000) return;
   const { error } = await supabase.from('focus_time').insert({
     course_id: courseId,
+    activity_id: activityId,
     started_at: new Date(startedAt).toISOString(),
     ended_at: new Date(endedAt).toISOString(),
     device_id: await getDeviceId(),
