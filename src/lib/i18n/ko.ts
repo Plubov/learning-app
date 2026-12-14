@@ -379,6 +379,8 @@ export const ko: Record<TextKey, string> = {
   'signUp.passwordShort': '비밀번호는 최소 {n}자가 필요해요.',
   'signUp.passwordMismatch': '두 비밀번호가 같지 않아요.',
   'signIn.noAccount': '처음이세요? 계정 만들기',
+  'signIn.or': '또는',
+  'signIn.with': '{name}(으)로 계속하기',
   'signIn.email': '이메일',
   'signIn.password': '비밀번호',
   'signIn.submit': '로그인',

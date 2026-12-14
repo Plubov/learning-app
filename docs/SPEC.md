@@ -404,8 +404,12 @@ letting users pick their model needs no change to screens or prompts.
 - Signing in is by email and password. A new account is made on its own
   screen ("New here? Create an account" on sign-in), where the email and
   the password are each typed twice and must match (`src/lib/sign-up.ts`);
-  Supabase then sends a confirmation link. New sign-ups are switched off in
-  Supabase Auth while the address is public.
+  Supabase then sends a confirmation link. Whether new accounts can be
+  made is a switch in Supabase Auth ("Allow new users to sign up").
+- Signing in with Google or Facebook (`src/lib/oauth.ts`): each button
+  appears on the sign-in screen only once that provider is switched on in
+  Supabase Auth (the app reads Supabase's public auth settings). An existing
+  account with the same email is used for it.
 - Admin access to user content is restricted and, from the friends stage on,
   not used for looking at content.
 - User API keys encrypted at rest. No logging of prompts or content. (The

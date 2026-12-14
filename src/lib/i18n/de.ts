@@ -379,6 +379,8 @@ export const de: Record<TextKey, string> = {
   'signUp.passwordShort': 'Das Passwort braucht mindestens {n} Zeichen.',
   'signUp.passwordMismatch': 'Die beiden Passwörter sind nicht gleich.',
   'signIn.noAccount': 'Neu hier? Konto erstellen',
+  'signIn.or': 'oder',
+  'signIn.with': 'Weiter mit {name}',
   'signIn.email': 'E-Mail',
   'signIn.password': 'Passwort',
   'signIn.submit': 'Anmelden',

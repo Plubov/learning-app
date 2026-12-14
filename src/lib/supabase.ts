@@ -16,6 +16,9 @@ if (!supabaseUrl || !supabasePublishableKey) {
   );
 }
 
+/** The project's address and public key, for the few requests made without the client. */
+export const supabaseConfig = { url: supabaseUrl, key: supabasePublishableKey };
+
 /** The one Supabase client the whole app shares. */
 // <Database> makes every query typed from the generated schema types.
 export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey, {
@@ -26,8 +29,10 @@ export const supabase = createClient<Database>(supabaseUrl, supabasePublishableK
     storage: Platform.OS === 'web' ? undefined : AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    // Only needed for links that log you in (magic links, OAuth); not used yet.
-    detectSessionInUrl: false,
+    // On the web, signing in with Google or Facebook comes back to the app
+    // with the session in the address, which supabase-js reads. On phones
+    // the session is taken from the address by src/lib/oauth.ts instead.
+    detectSessionInUrl: Platform.OS === 'web',
   },
 });
 
