@@ -75,17 +75,35 @@ export default function NewCourseScreen() {
     return course.data.id;
   }
 
+  /**
+   * Whether the course already has its plan. Planning takes a minute or
+   * two, and a phone can lose the answer (the browser is put in the
+   * background, the connection drops) while the server finishes anyway;
+   * then the course is opened instead of planning it again.
+   */
+  async function isPlanned(id: string): Promise<boolean> {
+    const { count, error } = await supabase
+      .from('lessons')
+      .select('id', { count: 'exact', head: true })
+      .eq('course_id', id);
+    return !error && (count ?? 0) > 0;
+  }
+
   async function submit() {
     setBusy(true);
     setError(null);
+    // Replace, so "back" from the course goes home, not to this form.
+    const open = (id: string) => router.replace(`/courses/${id}`);
+    let id = courseId;
     try {
-      const id = courseId ?? (await createCourse());
+      if (id && kind === 'guided' && (await isPlanned(id))) return open(id);
+      id = id ?? (await createCourse());
       setCourseId(id);
       // A study course is planned from its files, which are added next.
       if (kind === 'guided') await planCourse(id);
-      // Replace, so "back" from the course goes home, not to this form.
-      router.replace(`/courses/${id}`);
+      open(id);
     } catch (reason) {
+      if (id && kind === 'guided' && (await isPlanned(id).catch(() => false))) return open(id);
       setError(reason instanceof Error ? reason.message : String(reason));
       setBusy(false);
     }
