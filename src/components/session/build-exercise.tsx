@@ -25,6 +25,8 @@ import { insertionIndex, isOver, placeAt, type TileBox } from '@/lib/tile-order'
 
 /** A word tile moving between the bank and the sentence: on-screen movement, so ease-in-out. */
 const FLIGHT = { duration: 260, easing: Easing.bezier(0.77, 0, 0.175, 1) };
+/** A dragged tile let go settling into its place: it is already moving, so a strong ease-out. */
+const SETTLE = { duration: 240, easing: Easing.bezier(0.23, 1, 0.32, 1) };
 /** A tile let go where it cannot go springs back. */
 const SNAP_BACK = { duration: 400, dampingRatio: 0.8 };
 /** How long the other tiles of the line slide after a change. */
@@ -178,6 +180,8 @@ export function BuildExercise({
   const [sliding, setSliding] = useState(false);
   // The row a tile is dragged from, drawn above the other row.
   const [dragFrom, setDragFrom] = useState<Row | null>(null);
+  // The tile being dragged, drawn above every other tile.
+  const [held, setHeld] = useState<number | null>(null);
   const locked = given !== null;
   const words = chosen.map((index) => tiles[index]);
   // Always the latest order, for measuring during a drop.
@@ -191,7 +195,7 @@ export function BuildExercise({
   const inLine = useRef(new Map<number, Drawn>());
   const inBank = useRef(new Map<number, Drawn>());
   // The tile whose (new) place in the sentence is not drawn yet; it flies there when it is.
-  const waiting = useRef<{ index: number; from: TileBox } | null>(null);
+  const waiting = useRef<{ index: number; from: TileBox; curve: typeof FLIGHT } | null>(null);
   const slideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -209,22 +213,25 @@ export function BuildExercise({
   }
 
   /** Flies the copy of tile `index` between two places on the screen. */
-  async function fly(index: number, from: TileBox, to: TileBox) {
+  async function fly(index: number, from: TileBox, to: TileBox, curve = FLIGHT) {
     const origin = await measure(exercise.current);
     if (!origin) return land(index);
-    x.set(withSequence(withTiming(from.x - origin.x, { duration: 0 }), withTiming(to.x - origin.x, FLIGHT)));
+    x.set(withSequence(withTiming(from.x - origin.x, { duration: 0 }), withTiming(to.x - origin.x, curve)));
     y.set(
       withSequence(
         withTiming(from.y - origin.y, { duration: 0 }),
-        withTiming(to.y - origin.y, FLIGHT, (finished) => {
+        withTiming(to.y - origin.y, curve, (finished) => {
           if (finished) scheduleOnRN(land, index);
         }),
       ),
     );
   }
 
-  /** Puts tile `index` at `position` in the line; it flies there from `from` once its place is drawn. */
-  async function intoLine(index: number, position: number, from: TileBox | null) {
+  /**
+   * Puts tile `index` at `position` in the line; it flies there from `from`
+   * once its place is drawn (`curve`: SETTLE after a drag).
+   */
+  async function intoLine(index: number, position: number, from: TileBox | null, curve = FLIGHT) {
     const origin = await measure(exercise.current);
     setChosen((current) => placeAt(current, index, position));
     slide();
@@ -232,7 +239,7 @@ export function BuildExercise({
     // The copy starts where the tile was, until the flight begins.
     x.set(from.x - origin.x);
     y.set(from.y - origin.y);
-    waiting.current = { index, from };
+    waiting.current = { index, from, curve };
     setFlying({ index, toLine: true });
     // If its place does not move, no new layout comes: show it anyway.
     setTimeout(() => {
@@ -243,14 +250,14 @@ export function BuildExercise({
   }
 
   /** Takes tile `index` out of the line; it flies to its place in the bank from `from`. */
-  async function outOfLine(index: number, from: TileBox | null) {
+  async function outOfLine(index: number, from: TileBox | null, curve = FLIGHT) {
     setChosen((current) => current.filter((other) => other !== index));
     slide();
     if (waiting.current?.index === index) waiting.current = null;
     const to = await measure(inBank.current.get(index));
     if (reduced || !from || !to) return;
     setFlying({ index, toLine: false });
-    await fly(index, from, to);
+    await fly(index, from, to, curve);
   }
 
   /** A tile of the line got its (new) place: the waiting copy flies there. */
@@ -259,13 +266,14 @@ export function BuildExercise({
     if (pending?.index !== index) return;
     waiting.current = null;
     const to = await measure(inLine.current.get(index));
-    if (to) await fly(index, pending.from, to);
+    if (to) await fly(index, pending.from, to, pending.curve);
     else land(index);
   }
 
   /** A tile of `row` let go at the finger's place; true when it found a new place. */
   async function dropped(row: Row, index: number, fingerX: number, fingerY: number, tile: TileBox | null) {
     setDragFrom(null);
+    setHeld(null);
     const area = await measure(line.current);
     if (area && isOver(area, fingerX, fingerY)) {
       const others = order.current.filter((other) => other !== index);
@@ -273,11 +281,11 @@ export function BuildExercise({
       const position = insertionIndex(boxes, fingerX, fingerY);
       // Let go where it already was.
       if (row === 'line' && order.current.indexOf(index) === position) return false;
-      await intoLine(index, position, tile);
+      await intoLine(index, position, tile, SETTLE);
       return true;
     }
     if (row === 'line') {
-      await outOfLine(index, tile);
+      await outOfLine(index, tile, SETTLE);
       return true;
     }
     return false;
@@ -296,7 +304,13 @@ export function BuildExercise({
         ref={line}
         style={[styles.sentence, { borderColor: theme.border }, dragFrom === 'line' && styles.lifted]}>
         {chosen.map((index) => (
-          <Animated.View key={index} layout={lineSlide} onLayout={() => drawnInLine(index)}>
+          <Animated.View
+            key={index}
+            // The tile that moved goes straight to its new place (hidden while
+            // its copy flies there); only the others slide.
+            layout={flying?.index === index ? undefined : lineSlide}
+            onLayout={() => drawnInLine(index)}
+            style={held === index && styles.lifted}>
             <View
               ref={(node) => {
                 if (node) inLine.current.set(index, node);
@@ -309,7 +323,10 @@ export function BuildExercise({
                 disabled={locked}
                 hidden={flying?.index === index && flying.toLine}
                 onTap={async () => outOfLine(index, await measure(inLine.current.get(index)))}
-                onLift={() => setDragFrom('line')}
+                onLift={() => {
+                  setDragFrom('line');
+                  setHeld(index);
+                }}
                 onDrop={(fx, fy, tile) => dropped('line', index, fx, fy, tile)}
               />
             </View>
@@ -327,7 +344,8 @@ export function BuildExercise({
                 if (node) inBank.current.set(index, node);
                 else inBank.current.delete(index);
               }}
-              collapsable={false}>
+              collapsable={false}
+              style={held === index && styles.lifted}>
               <DragTile
                 label={tile}
                 state={away ? 'done' : 'idle'}
@@ -335,7 +353,10 @@ export function BuildExercise({
                 onTap={async () =>
                   intoLine(index, order.current.length, await measure(inBank.current.get(index)))
                 }
-                onLift={() => setDragFrom('bank')}
+                onLift={() => {
+                  setDragFrom('bank');
+                  setHeld(index);
+                }}
                 onDrop={(fx, fy, box) => dropped('bank', index, fx, fy, box)}
               />
             </View>
