@@ -4,7 +4,8 @@ import {
   currentMilestone,
   currentStage,
   finishesMilestone,
-  openInOrder,
+  timeByMilestone,
+  timerChoices,
   nextPosition,
   timeByActivity,
   type Activity,
@@ -112,7 +113,10 @@ describe('cleanTitle', () => {
   });
 });
 
-describe('openInOrder', () => {
+describe('timerChoices', () => {
+  const ids = (choices: ReturnType<typeof timerChoices>) =>
+    choices.map((c) => (c.kind === 'activity' ? c.activity.id : `milestone ${c.milestone.id}`));
+
   it('lists open activities in roadmap order and skips reached milestones', () => {
     const milestones = [milestone('late', 1), milestone('early', 0), milestone('gone', 2, true)];
     const list = [
@@ -122,12 +126,37 @@ describe('openInOrder', () => {
       activity('done', 2, { milestoneId: 'early' }, true),
       activity('old', 0, { milestoneId: 'gone' }),
     ];
-    expect(openInOrder(list, milestones).map((a) => a.id)).toEqual(['a1', 'a2', 'b']);
+    expect(ids(timerChoices(list, milestones))).toEqual(['a1', 'a2', 'b']);
+  });
+
+  it('offers a milestone itself only when it has no activities', () => {
+    const milestones = [
+      milestone('empty', 0),
+      milestone('full', 1),
+      milestone('allDone', 2),
+      milestone('empty2', 3),
+    ];
+    const list = [
+      activity('f', 0, { milestoneId: 'full' }),
+      activity('d', 0, { milestoneId: 'allDone' }, true),
+    ];
+    expect(ids(timerChoices(list, milestones))).toEqual(['milestone empty', 'f', 'milestone empty2']);
   });
 
   it('orders course activities by stage', () => {
     const list = [activity('s1', 0, { stage: 1 }), activity('s0', 5, { stage: 0 })];
-    expect(openInOrder(list, []).map((a) => a.id)).toEqual(['s0', 's1']);
+    expect(ids(timerChoices(list, []))).toEqual(['s0', 's1']);
+  });
+});
+
+describe('timeByMilestone', () => {
+  it('adds up time booked on each milestone', () => {
+    const totals = timeByMilestone([
+      { milestone_id: 'm', started_at: '2026-12-14T10:00:00Z', ended_at: '2026-12-14T10:20:00Z' },
+      { milestone_id: null, started_at: '2026-12-14T11:00:00Z', ended_at: '2026-12-14T12:00:00Z' },
+    ]);
+    expect(totals.get('m')).toBe(20 * 60_000);
+    expect(totals.size).toBe(1);
   });
 });
 

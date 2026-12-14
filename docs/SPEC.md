@@ -546,9 +546,13 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   ▶ was pressed, or, when the timer is started from the Focus card or
   "Work now", the one picked first from the open activities in roadmap
   order ("Just the project" books it on the project as a whole; without
-  open activities the timer starts at once). After Finish it asks "Is …
-  done?" and, when that was the last open activity of its milestone,
-  "Milestone reached?"; yes ends with confetti.
+  open activities the timer starts at once). A milestone with no
+  activities yet can be worked on itself: its ▶ "Work on this milestone"
+  and its entry in the list book the time on the milestone; once it has
+  activities, time goes on those. After Finish it asks "Is … done?" and,
+  when that was the last open activity of its milestone (or the time was
+  on the milestone itself), "Milestone reached?"; yes ends with confetti.
+  A milestone shows the time spent on it and its activities together.
 - Project page (tap a card in the Focus tab): goal card, then the roadmap as
   a path. The current milestone (the first not reached) is open and shows
   its activities with "+ Add activity"; the others are folded and open on

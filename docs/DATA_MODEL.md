@@ -193,11 +193,11 @@ and with their milestone.
 
 ### focus_time (append-only)
 One stretch of uninterrupted work on a course or project, measured by the
-focus timer: `course_id`, `activity_id` (null = the project as a whole),
-`started_at`, `ended_at` (device time, at most 6 hours apart),
-`device_id`. Deleting an activity sets `activity_id` to null; that is the
-only change ever made to a stored row, so the time stays with the
-project. The app writes a row when the timer stops
+focus timer: `course_id`, `activity_id` or `milestone_id` (never both;
+both null = the project as a whole), `started_at`, `ended_at` (device
+time, at most 6 hours apart), `device_id`. Deleting an activity or
+milestone sets its column to null; that is the only change ever made to a
+stored row, so the time stays with the project. The app writes a row when the timer stops
 counting (pause, finish, leaving the screen or the app) and every minute
 while it counts, so closing the app loses at most a minute. Read and insert
 only, like `review_events`; rows disappear only with their project (cascade)

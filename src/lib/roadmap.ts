@@ -56,11 +56,26 @@ export function nextPosition(entries: readonly { position: number }[]): number {
 export function timeByActivity(
   rows: readonly { activity_id: string | null; started_at: string; ended_at: string }[],
 ): Map<string, number> {
+  return timeBy(rows, (row) => row.activity_id);
+}
+
+/** Time booked directly on each milestone (not through its activities), in milliseconds. */
+export function timeByMilestone(
+  rows: readonly { milestone_id: string | null; started_at: string; ended_at: string }[],
+): Map<string, number> {
+  return timeBy(rows, (row) => row.milestone_id);
+}
+
+function timeBy<Row extends { started_at: string; ended_at: string }>(
+  rows: readonly Row[],
+  keyOf: (row: Row) => string | null,
+): Map<string, number> {
   const totals = new Map<string, number>();
   for (const row of rows) {
-    if (!row.activity_id) continue;
+    const key = keyOf(row);
+    if (!key) continue;
     const ms = Date.parse(row.ended_at) - Date.parse(row.started_at);
-    if (ms > 0) totals.set(row.activity_id, (totals.get(row.activity_id) ?? 0) + ms);
+    if (ms > 0) totals.set(key, (totals.get(key) ?? 0) + ms);
   }
   return totals;
 }
@@ -80,17 +95,41 @@ export function currentStage(
   return last;
 }
 
+/** What the timer's time can be booked on. */
+export type TimerChoice =
+  { kind: 'activity'; activity: Activity } | { kind: 'milestone'; milestone: Milestone };
+
 /**
- * The open activities to offer when the timer starts: in roadmap order
- * (by milestone or stage, then position), reached milestones left out.
+ * What to offer when the timer starts, in roadmap order: the open
+ * activities, and milestones that have no activities at all (only then can
+ * a milestone itself be worked on). Reached milestones are left out.
  */
-export function openInOrder(activities: readonly Activity[], milestones: readonly Milestone[]): Activity[] {
+export function timerChoices(
+  activities: readonly Activity[],
+  milestones: readonly Milestone[],
+): TimerChoice[] {
   const milestoneAt = new Map(milestones.map((m) => [m.id, m]));
-  const rank = (a: Activity) =>
-    a.milestoneId !== null ? (milestoneAt.get(a.milestoneId)?.position ?? Infinity) : (a.stage ?? Infinity);
-  return activities
-    .filter((a) => a.doneAt === null && !(a.milestoneId && milestoneAt.get(a.milestoneId)?.reachedAt))
-    .sort((a, b) => rank(a) - rank(b) || a.position - b.position);
+  const withActivities = new Set(activities.map((a) => a.milestoneId));
+  const entries: { rank: number; position: number; choice: TimerChoice }[] = [
+    ...activities
+      .filter((a) => a.doneAt === null && !(a.milestoneId && milestoneAt.get(a.milestoneId)?.reachedAt))
+      .map((activity) => ({
+        rank:
+          activity.milestoneId !== null
+            ? (milestoneAt.get(activity.milestoneId)?.position ?? Infinity)
+            : (activity.stage ?? Infinity),
+        position: activity.position,
+        choice: { kind: 'activity', activity } as const,
+      })),
+    ...milestones
+      .filter((m) => m.reachedAt === null && !withActivities.has(m.id))
+      .map((milestone) => ({
+        rank: milestone.position,
+        position: -1,
+        choice: { kind: 'milestone', milestone } as const,
+      })),
+  ];
+  return entries.sort((a, b) => a.rank - b.rank || a.position - b.position).map((entry) => entry.choice);
 }
 
 /**

@@ -164,6 +164,7 @@ const SAMPLE_PROJECT: ProjectPlan = {
     },
   ],
   spentMs: new Map([['a2', 95 * 60_000]]),
+  milestoneSpentMs: new Map([['m3', 50 * 60_000]]),
 };
 
 /** A course path with the learner's own activities under the current stage. */
@@ -303,6 +304,7 @@ function SampleProject({ onClose }: { onClose: () => void }) {
             })),
           openActivity: noop,
           startActivity: noop,
+          startMilestone: noop,
           openMilestone: noop,
           editGoal: noop,
           workNow: noop,

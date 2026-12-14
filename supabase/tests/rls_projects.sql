@@ -104,6 +104,23 @@ begin
   insert into public.focus_time (course_id, activity_id, started_at, ended_at)
   values (c, act, now() - interval '5 minutes', now());
 
+  -- Time can be booked on B's own milestone, not on A's, and not on a
+  -- milestone and an activity at once.
+  insert into public.focus_time (course_id, milestone_id, started_at, ended_at)
+  values (c, m, now() - interval '5 minutes', now());
+  begin
+    insert into public.focus_time (course_id, milestone_id, started_at, ended_at)
+    values (c, ma, now() - interval '5 minutes', now());
+    raise exception 'FAIL: B booked time on the milestone of A';
+  exception when foreign_key_violation or insufficient_privilege then null;
+  end;
+  begin
+    insert into public.focus_time (course_id, milestone_id, activity_id, started_at, ended_at)
+    values (c, m, act, now() - interval '5 minutes', now());
+    raise exception 'FAIL: time was booked on a milestone and an activity';
+  exception when check_violation then null;
+  end;
+
   -- An activity is in a milestone or a stage, never both.
   begin
     insert into public.activities (course_id, milestone_id, stage, position, title)
@@ -114,7 +131,8 @@ begin
 
   -- Deleting the activity keeps its time, without the activity.
   delete from public.activities where id = act;
-  select count(*) into n from public.focus_time where course_id = c and activity_id is null;
+  select count(*) into n from public.focus_time
+  where course_id = c and activity_id is null and milestone_id is null;
   if n <> 1 then raise exception 'FAIL: deleting an activity lost its time'; end if;
 
   -- B still cannot change focus time.
