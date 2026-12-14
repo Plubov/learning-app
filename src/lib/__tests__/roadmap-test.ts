@@ -3,6 +3,8 @@ import {
   cleanTitle,
   currentMilestone,
   currentStage,
+  finishesMilestone,
+  openInOrder,
   nextPosition,
   timeByActivity,
   type Activity,
@@ -107,5 +109,41 @@ describe('cleanTitle', () => {
     expect(cleanTitle('   ')).toBeNull();
     expect(cleanTitle('x'.repeat(250))).toHaveLength(200);
     expect(cleanTitle('가')).toBe('가');
+  });
+});
+
+describe('openInOrder', () => {
+  it('lists open activities in roadmap order and skips reached milestones', () => {
+    const milestones = [milestone('late', 1), milestone('early', 0), milestone('gone', 2, true)];
+    const list = [
+      activity('b', 0, { milestoneId: 'late' }),
+      activity('a2', 1, { milestoneId: 'early' }),
+      activity('a1', 0, { milestoneId: 'early' }),
+      activity('done', 2, { milestoneId: 'early' }, true),
+      activity('old', 0, { milestoneId: 'gone' }),
+    ];
+    expect(openInOrder(list, milestones).map((a) => a.id)).toEqual(['a1', 'a2', 'b']);
+  });
+
+  it('orders course activities by stage', () => {
+    const list = [activity('s1', 0, { stage: 1 }), activity('s0', 5, { stage: 0 })];
+    expect(openInOrder(list, []).map((a) => a.id)).toEqual(['s0', 's1']);
+  });
+});
+
+describe('finishesMilestone', () => {
+  const list = [
+    activity('a', 0, { milestoneId: 'm' }, true),
+    activity('b', 1, { milestoneId: 'm' }),
+    activity('c', 0, { milestoneId: 'other' }),
+  ];
+
+  it('is true for the last open activity of a milestone', () => {
+    expect(finishesMilestone(list, list[1])).toBe(true);
+  });
+
+  it('is false while others are open, and outside milestones', () => {
+    expect(finishesMilestone([...list, activity('d', 2, { milestoneId: 'm' })], list[1])).toBe(false);
+    expect(finishesMilestone(list, activity('s', 0, { stage: 0 }))).toBe(false);
   });
 });

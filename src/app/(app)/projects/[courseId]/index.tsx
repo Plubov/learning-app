@@ -10,7 +10,13 @@ import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 import { activitiesIn } from '@/lib/roadmap';
-import { addActivity, addMilestone, loadProjectPlan, updateActivity, updateMilestone } from '@/lib/roadmap-data';
+import {
+  addActivity,
+  addMilestone,
+  loadProjectPlan,
+  updateActivity,
+  updateMilestone,
+} from '@/lib/roadmap-data';
 
 /**
  * A plain project: its goal, the roadmap of milestones that leads there and
@@ -54,6 +60,8 @@ export default function ProjectScreen() {
       refresh();
     },
     openActivity: (activity) => router.push(`/activities/${activity.id}`),
+    startActivity: (activity) =>
+      router.push({ pathname: '/timer/[courseId]', params: { courseId: plan.id, activity: activity.id } }),
     openMilestone: (milestone) => router.push(`/milestones/${milestone.id}`),
     editGoal: () => router.push(`/projects/${plan.id}/goal`),
     workNow: () => router.push(`/timer/${plan.id}`),

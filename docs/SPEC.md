@@ -538,9 +538,17 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   learner's own activities outside the app ("Watch one episode with Korean
   subtitles").
 - Activity. A title (at most 200 characters), an optional estimate (15 min
-  to 8 h) and the time already spent on it with the timer. Tapping the
-  circle marks it done (and back). In a project it belongs to a milestone,
-  in a course to a stage.
+  to 8 h) and the time already spent on it with the timer. Each is a box:
+  the circle marks it done (and back), the text with › opens it for
+  editing, ▶ starts the timer on it. In a project it belongs to a
+  milestone, in a course to a stage.
+- Timer and activities. Timer time is booked on an activity: the one whose
+  ▶ was pressed, or, when the timer is started from the Focus card or
+  "Work now", the one picked first from the open activities in roadmap
+  order ("Just the project" books it on the project as a whole; without
+  open activities the timer starts at once). After Finish it asks "Is …
+  done?" and, when that was the last open activity of its milestone,
+  "Milestone reached?"; yes ends with confetti.
 - Project page (tap a card in the Focus tab): goal card, then the roadmap as
   a path. The current milestone (the first not reached) is open and shows
   its activities with "+ Add activity"; the others are folded and open on
@@ -550,9 +558,7 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
 - Course page: the course's own activities appear in the current stage of
   the path, with "+ Add activity".
 
-Not built yet, in this order: booking timer time on an activity (▶ on an
-activity, Finish asks "Activity done?" and, for the last open one of a
-milestone, "Milestone reached?" with confetti); a Today list in the Focus
+Not built yet, in this order: a Today list in the Focus
 tab (up to 5 activities and lessons planned for today, "Plan today",
 yesterday's open ones offered again; a lesson in it opens the lesson, not
 the timer); AI suggestions ("Suggest roadmap" for a project's goal as an

@@ -80,6 +80,30 @@ export function currentStage(
   return last;
 }
 
+/**
+ * The open activities to offer when the timer starts: in roadmap order
+ * (by milestone or stage, then position), reached milestones left out.
+ */
+export function openInOrder(activities: readonly Activity[], milestones: readonly Milestone[]): Activity[] {
+  const milestoneAt = new Map(milestones.map((m) => [m.id, m]));
+  const rank = (a: Activity) =>
+    a.milestoneId !== null ? (milestoneAt.get(a.milestoneId)?.position ?? Infinity) : (a.stage ?? Infinity);
+  return activities
+    .filter((a) => a.doneAt === null && !(a.milestoneId && milestoneAt.get(a.milestoneId)?.reachedAt))
+    .sort((a, b) => rank(a) - rank(b) || a.position - b.position);
+}
+
+/**
+ * Whether marking this activity done finishes its milestone: every other
+ * activity of the milestone is done. Always false outside a milestone.
+ */
+export function finishesMilestone(activities: readonly Activity[], activity: Activity): boolean {
+  if (activity.milestoneId === null) return false;
+  return activities.every(
+    (a) => a.id === activity.id || a.milestoneId !== activity.milestoneId || a.doneAt !== null,
+  );
+}
+
 /** A title as stored: NFC, trimmed, at most 200 characters; null when empty. */
 export function cleanTitle(text: string): string | null {
   const title = text.normalize('NFC').trim().slice(0, 200);
