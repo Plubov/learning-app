@@ -146,7 +146,9 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | column | type | note |
 |---|---|---|
 | kind | text | 'guided' (default), 'study' (a university course with uploaded material and homework) or 'project' (only a name, e.g. "Work", for the focus timer: no plan, lessons or deck; `goal` and `title` hold the name) |
-| goal | text | what the learner typed (max 2000 characters) |
+| goal | text | what the learner typed (max 2000 characters); for a plain project its goal, empty for projects from before 2026-12-14 (until then it held the name, which is in `title`) |
+| why | text null | plain projects: why the goal matters (max 500 characters) |
+| target_date | date null | plain projects: when the goal should be reached |
 | level | text null | what they already know |
 | weeks | int null | wanted duration; null = the planner decides |
 | minutes_per_day | int | default 20 |
@@ -162,10 +164,40 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | focus_links | jsonb | focus timer: allowed links, `[{"label", "url"}]`, at most 20; opening one from the timer keeps it running |
 | removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
 
+### milestones
+The roadmap of a plain project (see "Focus: projects" in SPEC.md); 1 to 7
+per project, enforced by the app. Deleted with the project.
+
+| column | type | note |
+|---|---|---|
+| course_id | uuid | the project (`courses`, kind 'project') |
+| position | int | order on the roadmap |
+| title | text | 1 to 200 characters |
+| due_date | date null | optional |
+| reached_at | timestamptz null | set when the learner ticks it off |
+
+### activities
+Concrete things to do for a project or course. Deleted with the project,
+and with their milestone.
+
+| column | type | note |
+|---|---|---|
+| course_id | uuid | |
+| milestone_id | uuid null | plain projects: the milestone |
+| stage | int null | learning courses: index into `courses.roadmap`. Never set together with `milestone_id` |
+| position | int | order within the milestone or stage |
+| title | text | 1 to 200 characters |
+| estimate_minutes | int null | 15 to 480 |
+| done_at | timestamptz null | null = open |
+| planned_for | date null | on the Today list of this day (device date); used from the Today list on |
+
 ### focus_time (append-only)
 One stretch of uninterrupted work on a course or project, measured by the
-focus timer: `course_id`, `started_at`, `ended_at` (device time, at most 6
-hours apart), `device_id`. The app writes a row when the timer stops
+focus timer: `course_id`, `activity_id` (null = the project as a whole),
+`started_at`, `ended_at` (device time, at most 6 hours apart),
+`device_id`. Deleting an activity sets `activity_id` to null; that is the
+only change ever made to a stored row, so the time stays with the
+project. The app writes a row when the timer stops
 counting (pause, finish, leaving the screen or the app) and every minute
 while it counts, so closing the app loses at most a minute. Read and insert
 only, like `review_events`; rows disappear only with their project (cascade)

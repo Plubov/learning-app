@@ -31,7 +31,9 @@ begin
   insert into public.focus_time (user_id, course_id, started_at, ended_at)
   values (b, project, midnight + interval '1 minute', midnight + interval '31 minutes');
   insert into public.challenge_claims (user_id, challenge, period_start, rubies)
-  values (a, 'day_goal', current_date, 10);
+  values (a, 'day_goal', current_date, 10)
+  -- A may have claimed it for real today.
+  on conflict do nothing;
 end $$;
 
 -- From here on act exactly like the app does for logged-in user B.

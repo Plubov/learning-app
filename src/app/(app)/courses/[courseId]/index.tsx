@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ActivityList } from '@/components/activity-list';
 import { AppIcon, isAppIcon, type AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { IconTile } from '@/components/icon-tile';
@@ -21,6 +22,8 @@ import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/
 import { daysUntil, isValidDate } from '@/lib/exam';
 import { useT } from '@/lib/i18n';
 import { courseWeek } from '@/lib/proficiency';
+import { activitiesIn, currentStage } from '@/lib/roadmap';
+import { addActivity, loadActivities, updateActivity } from '@/lib/roadmap-data';
 
 /**
  * A course: where the learner stands, the button into the next lesson, the
@@ -48,6 +51,19 @@ export default function CourseScreen() {
     [courseId, reload],
   );
   const { data: course, error, loading } = useFocusQuery(load);
+  // The learner's own activities in the course's stages (outside the app).
+  const [ownReload, setOwnReload] = useState(0);
+  const loadOwn = useCallback(
+    () =>
+      loadActivities(courseId).then(
+        (data) => ({ data, error: null }),
+        (reason: unknown) => ({ data: null, error: { message: String(reason) } }),
+      ),
+    // `ownReload` is not read inside: changing it re-runs the query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [courseId, ownReload],
+  );
+  const { data: own } = useFocusQuery(loadOwn);
 
   async function dropSchedule() {
     setPlanError(null);
@@ -105,9 +121,7 @@ export default function CourseScreen() {
         <ThemedText style={styles.title}>{course.goal}</ThemedText>
         {study ? (
           <>
-            <ThemedText themeColor="textSecondary">
-              {t('course.twoSteps')}
-            </ThemedText>
+            <ThemedText themeColor="textSecondary">{t('course.twoSteps')}</ThemedText>
             <ToolCard
               icon="📚"
               title={t('course.addMaterial')}
@@ -142,6 +156,7 @@ export default function CourseScreen() {
   }
 
   const lessons = course.lessons;
+  const stageNow = currentStage(course.stages.length, lessons);
   const done = lessons.filter((l) => l.completed).length;
   const next = lessons.find((l) => !l.completed) ?? null;
   const reviews = reviewStops(
@@ -225,9 +240,7 @@ export default function CourseScreen() {
             </Pressable>
           </>
         ) : (
-          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>
-            {t('course.allDone')}
-          </ThemedText>
+          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>{t('course.allDone')}</ThemedText>
         )}
       </View>
 
@@ -280,6 +293,44 @@ export default function CourseScreen() {
         dueReviewId={due?.afterId ?? null}
         onOpen={(lesson) => openLesson(lesson.id)}
         onReview={(stop) => openReview(stop.afterId)}
+        stageExtra={(stageIndex) => {
+          // Like lessons, activities of a stage a newer, shorter plan no
+          // longer has are shown in the last stage.
+          const lastStage = course.stages.length - 1;
+          const inStage = own
+            ? activitiesIn(
+                own.activities.map((a) =>
+                  a.stage === null ? a : { ...a, stage: Math.min(a.stage, lastStage) },
+                ),
+                { stage: stageIndex },
+              )
+            : [];
+          if (!own || (stageIndex !== stageNow && inStage.length === 0)) return null;
+          return (
+            <View style={styles.own}>
+              <ThemedText type="smallBold" themeColor="textSecondary">
+                {t('course.ownActivities')}
+              </ThemedText>
+              <ActivityList
+                activities={inStage}
+                spentMs={own.spentMs}
+                onToggle={async (activity, isDone) => {
+                  await updateActivity(activity.id, { done: isDone });
+                  setOwnReload((n) => n + 1);
+                }}
+                onOpen={(activity) => router.push(`/activities/${activity.id}`)}
+                onAdd={
+                  stageIndex === stageNow
+                    ? async (title) => {
+                        await addActivity(courseId, { stage: stageIndex }, title, inStage);
+                        setOwnReload((n) => n + 1);
+                      }
+                    : undefined
+                }
+              />
+            </View>
+          );
+        }}
       />
 
       {deck && (
@@ -379,6 +430,7 @@ function ToolCard({
 }
 
 const styles = StyleSheet.create({
+  own: { gap: Spacing.two, marginTop: Spacing.three, marginBottom: Spacing.two },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
   pressed: { opacity: 0.8 },

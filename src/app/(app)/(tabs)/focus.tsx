@@ -118,14 +118,18 @@ function ProjectCard({ project }: { project: FocusProject }) {
   );
   const weekGoal = project.weeklyMinutes === null ? null : project.weeklyMinutes * MINUTE;
   const weekMet = weekGoal !== null && project.weekMs >= weekGoal;
-  const openSettings = () => router.push(`/projects/${project.id}`);
+  const openSettings = () => router.push(`/projects/${project.id}/settings`);
+  // A plain project opens its goal and roadmap, a course the course screen.
+  const openPage = () =>
+    router.push(project.kind === 'project' ? `/projects/${project.id}` : `/courses/${project.id}`);
 
   return (
     <ColorCard
       id={project.id}
+      onPress={openPage}
       onLongPress={openSettings}
       accessibilityLabel={project.title}
-      accessibilityHint={t('focus.openSettings')}
+      accessibilityHint={t('focus.openHint')}
       action={<PlayButton label={t('focus.workNow')} onPress={() => router.push(`/timer/${project.id}`)} />}
       footer={
         weekGoal === null && (

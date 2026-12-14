@@ -41,7 +41,11 @@ export default function AppLayout() {
         {/* A review stop is a full-screen session, like a lesson's. */}
         <Stack.Screen name="courses/[courseId]/review/[lessonId]" options={{ headerShown: false }} />
         <Stack.Screen name="projects/new" options={{ title: '' }} />
-        <Stack.Screen name="projects/[courseId]" options={{ title: '' }} />
+        <Stack.Screen name="projects/[courseId]/index" options={{ title: '' }} />
+        <Stack.Screen name="projects/[courseId]/settings" options={{ title: '' }} />
+        <Stack.Screen name="projects/[courseId]/goal" options={{ title: t('project.goalTitle') }} />
+        <Stack.Screen name="milestones/[milestoneId]" options={{ title: t('milestone.title') }} />
+        <Stack.Screen name="activities/[activityId]" options={{ title: t('activity.title') }} />
         {/* The running timer is a full-screen session, like a lesson. */}
         <Stack.Screen name="timer/[courseId]" options={{ headerShown: false }} />
       </Stack>

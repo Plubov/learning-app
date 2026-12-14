@@ -124,7 +124,8 @@ function Settings({ project }: { project: FocusProject }) {
     setError(null);
     try {
       await deleteProject(project.id);
-      router.back();
+      // Back past the deleted project's page, if it was opened from there.
+      router.dismissTo('/focus');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
       setDeleting(false);

@@ -14,6 +14,67 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          course_id: string
+          created_at: string
+          done_at: string | null
+          estimate_minutes: number | null
+          id: string
+          milestone_id: string | null
+          planned_for: string | null
+          position: number
+          stage: number | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          done_at?: string | null
+          estimate_minutes?: number | null
+          id?: string
+          milestone_id?: string | null
+          planned_for?: string | null
+          position: number
+          stage?: number | null
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          done_at?: string | null
+          estimate_minutes?: number | null
+          id?: string
+          milestone_id?: string | null
+          planned_for?: string | null
+          position?: number
+          stage?: number | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activities_course_id_user_id_fkey"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "activities_milestone_id_user_id_fkey"
+            columns: ["milestone_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       ai_usage: {
         Row: {
           connection_id: string | null
@@ -211,11 +272,13 @@ export type Database = {
           scheduled: boolean
           source_id: string | null
           summary: string | null
+          target_date: string | null
           title: string | null
           updated_at: string
           user_id: string
           weekly_minutes: number | null
           weeks: number | null
+          why: string | null
         }
         ComputedFields: never
         Insert: {
@@ -235,11 +298,13 @@ export type Database = {
           scheduled?: boolean
           source_id?: string | null
           summary?: string | null
+          target_date?: string | null
           title?: string | null
           updated_at?: string
           user_id?: string
           weekly_minutes?: number | null
           weeks?: number | null
+          why?: string | null
         }
         Update: {
           content_lang?: string | null
@@ -258,11 +323,13 @@ export type Database = {
           scheduled?: boolean
           source_id?: string | null
           summary?: string | null
+          target_date?: string | null
           title?: string | null
           updated_at?: string
           user_id?: string
           weekly_minutes?: number | null
           weeks?: number | null
+          why?: string | null
         }
         Relationships: [
           {
@@ -378,6 +445,7 @@ export type Database = {
       }
       focus_time: {
         Row: {
+          activity_id: string | null
           course_id: string
           created_at: string
           device_id: string | null
@@ -388,6 +456,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activity_id?: string | null
           course_id: string
           created_at?: string
           device_id?: string | null
@@ -397,6 +466,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          activity_id?: string | null
           course_id?: string
           created_at?: string
           device_id?: string | null
@@ -406,6 +476,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "focus_time_activity_fkey"
+            columns: ["activity_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id", "user_id"]
+          },
           {
             foreignKeyName: "focus_time_course_id_user_id_fkey"
             columns: ["course_id", "user_id"]
@@ -620,6 +697,51 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "lessons_course_id_user_id_fkey"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      milestones: {
+        Row: {
+          course_id: string
+          created_at: string
+          due_date: string | null
+          id: string
+          position: number
+          reached_at: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          position: number
+          reached_at?: string | null
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          position?: number
+          reached_at?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_course_id_user_id_fkey"
             columns: ["course_id", "user_id"]
             isOneToOne: false
             referencedRelation: "courses"

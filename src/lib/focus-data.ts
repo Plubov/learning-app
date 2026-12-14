@@ -96,12 +96,26 @@ export async function loadFocusProject(courseId: string): Promise<FocusProject> 
   return project;
 }
 
-/** Creates a plain project (only a name) and returns its id. */
-export async function createProject(name: string, weeklyMinutes: number | null): Promise<string> {
-  const title = name.normalize('NFC').trim();
+/** Creates a plain project and returns its id. Empty why or target date = none. */
+export async function createProject(project: {
+  name: string;
+  goal: string;
+  why: string;
+  targetDate: string;
+  weeklyMinutes: number | null;
+}): Promise<string> {
+  const title = project.name.normalize('NFC').trim();
+  const why = project.why.normalize('NFC').trim();
   const { data, error } = await supabase
     .from('courses')
-    .insert({ goal: title, title, kind: 'project', weekly_minutes: weeklyMinutes })
+    .insert({
+      title,
+      goal: project.goal.normalize('NFC').trim(),
+      why: why === '' ? null : why,
+      target_date: project.targetDate.trim() === '' ? null : project.targetDate.trim(),
+      kind: 'project',
+      weekly_minutes: project.weeklyMinutes,
+    })
     .select('id')
     .single();
   if (error) throw new Error(error.message);
@@ -113,12 +127,8 @@ export async function updateFocusSettings(
   courseId: string,
   change: { name?: string; weeklyMinutes?: number | null; links?: FocusLink[] },
 ): Promise<void> {
-  const update: { goal?: string; title?: string; weekly_minutes?: number | null; focus_links?: FocusLink[] } = {};
-  if (change.name !== undefined) {
-    const title = change.name.normalize('NFC').trim();
-    update.goal = title;
-    update.title = title;
-  }
+  const update: { title?: string; weekly_minutes?: number | null; focus_links?: FocusLink[] } = {};
+  if (change.name !== undefined) update.title = change.name.normalize('NFC').trim();
   if (change.weeklyMinutes !== undefined) update.weekly_minutes = change.weeklyMinutes;
   if (change.links !== undefined) update.focus_links = change.links;
   let query = supabase.from('courses').update(update).eq('id', courseId);
