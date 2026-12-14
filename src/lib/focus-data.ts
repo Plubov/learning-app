@@ -8,8 +8,6 @@ import { supabase } from '@/lib/supabase';
 import { deviceTimeZone } from '@/lib/time-zone';
 import { focusByDay, lastDays } from '@/lib/trend';
 
-export type FocusLink = { label: string; url: string };
-
 /** A course or project as the focus timer sees it. */
 export type FocusProject = {
   id: string;
@@ -17,21 +15,10 @@ export type FocusProject = {
   /** 'project': only a name, for time tracking. The others are learning courses. */
   kind: 'guided' | 'study' | 'project';
   weeklyMinutes: number | null;
-  links: FocusLink[];
   /** Time this week so far, today included. */
   weekMs: number;
   todayMs: number;
 };
-
-/** The stored list of links; anything that is not {label, url} is skipped. */
-function parseLinks(value: unknown): FocusLink[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((entry: unknown) => {
-    if (typeof entry !== 'object' || entry === null) return [];
-    const { label, url } = entry as Record<string, unknown>;
-    return typeof url === 'string' ? [{ url, label: typeof label === 'string' ? label : url }] : [];
-  });
-}
 
 function kindOf(kind: string): FocusProject['kind'] {
   return kind === 'study' || kind === 'project' ? kind : 'guided';
@@ -45,7 +32,7 @@ export async function loadFocusProjects(): Promise<FocusProject[]> {
   const [courses, totals] = await Promise.all([
     supabase
       .from('courses')
-      .select('id, title, goal, kind, weekly_minutes, focus_links, created_at')
+      .select('id, title, goal, kind, weekly_minutes, created_at')
       .is('removed_at', null)
       .order('created_at', { ascending: false }),
     supabase.rpc('focus_totals', { p_time_zone: deviceTimeZone(), p_today: toIsoDate(new Date()) }),
@@ -59,7 +46,6 @@ export async function loadFocusProjects(): Promise<FocusProject[]> {
       title: course.title ?? course.goal,
       kind: kindOf(course.kind),
       weeklyMinutes: course.weekly_minutes,
-      links: parseLinks(course.focus_links),
       weekMs: byCourse.get(course.id)?.week_ms ?? 0,
       todayMs: byCourse.get(course.id)?.today_ms ?? 0,
     }))
@@ -125,12 +111,11 @@ export async function createProject(project: {
 /** Changes the timer settings of a course or project; `name` only for projects. */
 export async function updateFocusSettings(
   courseId: string,
-  change: { name?: string; weeklyMinutes?: number | null; links?: FocusLink[] },
+  change: { name?: string; weeklyMinutes?: number | null },
 ): Promise<void> {
-  const update: { title?: string; weekly_minutes?: number | null; focus_links?: FocusLink[] } = {};
+  const update: { title?: string; weekly_minutes?: number | null } = {};
   if (change.name !== undefined) update.title = change.name.normalize('NFC').trim();
   if (change.weeklyMinutes !== undefined) update.weekly_minutes = change.weeklyMinutes;
-  if (change.links !== undefined) update.focus_links = change.links;
   let query = supabase.from('courses').update(update).eq('id', courseId);
   // A learning course keeps its own goal and title.
   if (change.name !== undefined) query = query.eq('kind', 'project');

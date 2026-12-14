@@ -557,7 +557,7 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   a path. The current milestone (the first not reached) is open and shows
   its activities with "+ Add activity"; the others are folded and open on
   tap; reached ones show a tick. "+ Add milestone" ends the path (at most
-  7). Weekly goal, allowed links, name and deleting are in the settings
+  7). Weekly goal, name and deleting are in the settings
   (⚙ on the page, or holding the card as before).
 - Course page: the course's own activities appear in the current stage of
   the path, with "+ Add activity".
@@ -592,17 +592,21 @@ the time the learner works on their courses and on plain projects.
   of today, divided by the days left (today included). Weeks start on
   Monday. The screens show what was achieved against the goals ("Today
   40 min of 1 h", "This week 3 h 10 of 7 h"), never what is still missing.
-- Timer. "Work now" opens a full-screen session that counts up. It counts
-  only while the timer screen is on view and the app is in front; leaving
-  the screen or the app (on the web: another tab or another program in
-  front) pauses it, and coming back continues it, with a note how long the
-  learner was away. Pause and Finish are buttons; Finish ends with a short
-  summary and confetti.
-- Allowed links. Each course or project can have a list of sites needed
-  while working (e.g. a dictionary). Opening one from the timer keeps it
-  counting until the learner is back. The app cannot see or block other
-  sites or apps, so this works on trust; a browser extension with a real
-  block list would be a separate project.
+- Timer. "Work now" opens a full-screen session that counts up. It keeps
+  counting while the learner is away (another tab or app in front, the
+  phone on standby): neither browsers nor phones tell standby apart from
+  another app, nor which site or app was opened, so nothing like Instagram
+  can be detected. Back within two minutes, the time away simply counts;
+  after longer, a card asks "You were away 14 min. Were you working?" (yes
+  counts it, no leaves it out, no answer counts it; "don't ask again this
+  session" counts every later absence). If the app was frozen without
+  noticing that it left, a gap of more than 10 seconds between ticks is
+  treated the same way. Pause and Finish are buttons; Finish ends with a
+  short summary and confetti. Closing the app ends the session; time since
+  the last save (at most a minute) is lost. On a computer, another program
+  in front of the visible browser window does not count as away. Allowed
+  links (sites that kept the old pausing timer running) were removed on
+  2026-12-14.
 - Celebrations. Every 25 minutes of a session (small), and when today's or
   the week's goal is reached (big, with confetti and sound).
 

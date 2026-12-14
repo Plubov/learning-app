@@ -1,28 +1,34 @@
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking } from 'react-native';
 
 import { useAppActive } from '@/hooks/use-app-active';
+import { awayNeedsQuestion, splitStretch } from '@/lib/focus';
 import { saveFocusTime } from '@/lib/focus-data';
 
 /** A running stretch is saved at least this often, so closing the app loses little. */
 const SAVE_EVERY_MS = 60_000;
-/** After opening an allowed link the app must lose focus within this time, or the permission lapses. */
-const LEAVE_WITHIN_MS = 3000;
+/**
+ * Ticks come every second while the app runs. A longer gap means the app
+ * was frozen in the background (a phone may freeze it before it can notice
+ * leaving): the gap is time away.
+ */
+const GAP_MS = 10_000;
 
 type Stretch = { start: number; end: number };
 
 /**
- * The focus timer. It counts while all of these hold:
- *  - it was started and not stopped or paused by the learner,
- *  - the timer screen is the screen on view,
- *  - the app is in front, or the learner just opened one of the allowed
- *    links from the timer screen (the app trusts them to stay there).
- * Leaving in any other way pauses it; coming back continues it.
+ * The focus timer. It runs from the start until the learner pauses or
+ * finishes, also while they are away: another tab or app in front, or the
+ * phone on standby (neither the browser nor the phone tells these apart,
+ * nor which site or app was opened). Back after more than two minutes, the
+ * time away is held as a question ("Were you working?"): yes or no answer
+ * decides; left unanswered it counts. "Don't ask again" makes every later
+ * absence of this session count without asking. Closing the app ends the
+ * timer; time since the last save (at most a minute) is then lost.
  *
- * Time is saved as stretches of uninterrupted work (focus_time): when the
- * timer stops counting, and every minute while it counts. A stretch that
- * could not be saved is kept and retried with the next one.
+ * Time is saved as stretches of work (focus_time): every minute while the
+ * learner is here, when they leave, and the time away once it counts. A
+ * stretch that could not be saved is kept and retried with the next one.
  *
  * @param ready false until the project has loaded; the timer waits for it.
  * @param activityId the activity the time is booked on, or
@@ -38,26 +44,28 @@ export function useFocusTimer(
   const appActive = useAppActive();
   const [stopped, setStopped] = useState(false);
   const [paused, setPaused] = useState(false);
-  /** Label of the allowed site the learner went to; null when not on one. */
-  const [onAllowedSite, setOnAllowedSite] = useState<string | null>(null);
   /** Time saved (or waiting to be saved) in this session. */
   const [banked, setBanked] = useState(0);
   /** Start of the stretch that is counting now; null while not counting. */
   const [countingSince, setCountingSince] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [saveError, setSaveError] = useState<string | null>(null);
-  /** How long the timer was paused while the learner was away; shown once on return. */
-  const [awayMs, setAwayMs] = useState<number | null>(null);
+  /** Time away waiting for "Were you working?"; it is shown as counted. */
+  const [question, setQuestion] = useState<Stretch | null>(null);
 
   const pending = useRef<Stretch[]>([]);
   const saving = useRef(false);
-  const leftForSite = useRef(false);
+  /** When the learner left while the timer ran; null while here. */
   const awaySince = useRef<number | null>(null);
+  /** The same as `question`, for the effects and handlers (no double counting). */
+  const openQuestion = useRef<Stretch | null>(null);
+  /** "Don't ask again": every absence of this session counts. */
+  const askingOffRef = useRef(false);
 
-  const counting =
-    ready && !stopped && !paused && screenFocused && (appActive || onAllowedSite !== null);
-  /** Away = paused by leaving, not by the pause button. */
-  const away = ready && !stopped && !paused && !counting;
+  const running = ready && !stopped && !paused;
+  const here = screenFocused && appActive;
+  /** Counting live, with the learner here; away time is added on return. */
+  const counting = running && here;
 
   /** Saves every waiting stretch in order; stops at the first failure and keeps the rest. */
   const saveWaiting = useCallback(async () => {
@@ -81,14 +89,30 @@ export function useFocusTimer(
     (start: number, end: number) => {
       if (end <= start) return;
       setBanked((total) => total + (end - start));
-      pending.current.push({ start, end });
+      pending.current.push(...splitStretch(start, end));
       saveWaiting();
     },
     [saveWaiting],
   );
 
-  // Counting: a stretch begins now, is saved every minute, and ends (and is
-  // saved) when counting stops for any reason, including leaving the screen.
+  /** Adds time away: at once when short, as a question when long. */
+  const cameBack = useCallback(
+    (since: number, back: number) => {
+      if (!awayNeedsQuestion(back - since, askingOffRef.current)) {
+        bank(since, back);
+        return;
+      }
+      // An earlier question still open counts, as unanswered ones do.
+      const open = openQuestion.current;
+      if (open) bank(open.start, open.end);
+      openQuestion.current = { start: since, end: back };
+      setQuestion(openQuestion.current);
+    },
+    [bank],
+  );
+
+  // Counting while here: a stretch begins now, is saved every minute, and
+  // ends (and is saved) when the learner leaves, pauses or finishes.
   useEffect(() => {
     if (!counting) return;
     let start = Date.now();
@@ -97,9 +121,18 @@ export function useFocusTimer(
       setCountingSince(start);
       setNow(start);
     }, 0);
+    let last = start;
     const tick = setInterval(() => {
       const time = Date.now();
       setNow(time);
+      if (time - last > GAP_MS) {
+        // Frozen in the background without noticing: the gap is time away.
+        bank(start, last);
+        cameBack(last, time);
+        start = time;
+        setCountingSince(time);
+      }
+      last = time;
       if (time - start >= SAVE_EVERY_MS) {
         bank(start, time);
         start = time;
@@ -112,58 +145,51 @@ export function useFocusTimer(
       bank(start, Date.now());
       setCountingSince(null);
     };
-  }, [counting, bank]);
+  }, [counting, bank, cameBack]);
 
-  // Note when the learner left, and how long they were away once they are back.
+  // Leaving while the timer runs starts the time away; coming back adds it,
+  // or holds it as a question when it was long.
   useEffect(() => {
-    if (away) {
-      awaySince.current = Date.now();
-    } else if (awaySince.current !== null) {
-      const since = awaySince.current;
-      awaySince.current = null;
-      if (counting) setAwayMs(Date.now() - since);
+    if (running && !here) {
+      if (awaySince.current === null) awaySince.current = Date.now();
+      return;
     }
-  }, [away, counting]);
+    const since = awaySince.current;
+    awaySince.current = null;
+    if (since !== null && running) cameBack(since, Date.now());
+  }, [running, here, cameBack]);
 
-  // Back from an allowed site (the app is in front again): the permission ends.
-  useEffect(() => {
-    if (!appActive) {
-      leftForSite.current = true;
-    } else if (leftForSite.current) {
-      leftForSite.current = false;
-      setOnAllowedSite(null);
-    }
-  }, [appActive]);
-
-  /** Opens an allowed link; the timer keeps counting while the learner is there. */
-  function openAllowed(url: string, label: string) {
-    leftForSite.current = false;
-    setOnAllowedSite(label);
-    setAwayMs(null);
-    Linking.openURL(url).catch(() => setOnAllowedSite(null));
-    // If the link did not take the learner away (e.g. a blocked pop-up),
-    // the permission must not linger and excuse a later distraction.
-    setTimeout(() => {
-      if (!leftForSite.current) setOnAllowedSite(null);
-    }, LEAVE_WITHIN_MS);
+  /** Answers "Were you working?": yes counts the time away, no leaves it out. */
+  function answer(working: boolean, dontAskAgain = false) {
+    const open = openQuestion.current;
+    if (open && working) bank(open.start, open.end);
+    openQuestion.current = null;
+    setQuestion(null);
+    if (dontAskAgain) askingOffRef.current = true;
   }
 
+  /** Ends the session; an unanswered question counts. */
+  function stop() {
+    const open = openQuestion.current;
+    if (open) bank(open.start, open.end);
+    openQuestion.current = null;
+    setQuestion(null);
+    setStopped(true);
+  }
+
+  const live = countingSince !== null ? Math.max(0, now - countingSince) : 0;
   return {
-    /** Time counted in this session, live. */
-    sessionMs: banked + (countingSince !== null ? Math.max(0, now - countingSince) : 0),
+    /** Time counted in this session, live; time away waiting for an answer is included. */
+    sessionMs: banked + live + (question ? question.end - question.start : 0),
     counting,
     paused,
     stopped,
-    onAllowedSite,
-    awayMs,
+    /** Time away waiting for "Were you working?"; null when there is no question. */
+    awayMs: question ? question.end - question.start : null,
     saveError,
-    togglePause: () => {
-      setAwayMs(null);
-      setPaused((p) => !p);
-    },
-    stop: () => setStopped(true),
-    dismissAwayNote: () => setAwayMs(null),
-    openAllowed,
+    togglePause: () => setPaused((p) => !p),
+    stop,
+    answer,
     retrySave: saveWaiting,
   };
 }
