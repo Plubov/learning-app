@@ -27,6 +27,7 @@ import { ThemedView } from '@/components/themed-view';
 import { TrendChart } from '@/components/trend-chart';
 import { UnfoldCard } from '@/components/unfold-card';
 import { Radius, Spacing } from '@/constants/theme';
+import { useFocusTimer } from '@/hooks/use-focus-timer';
 import { useTheme } from '@/hooks/use-theme';
 import type { Challenge } from '@/lib/challenges';
 import { buildLessonRun, teachUnits, type RunMode } from '@/lib/lesson-run';
@@ -34,6 +35,7 @@ import type { CourseLesson, HomeCourse } from '@/lib/courses';
 import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
+import { formatClock } from '@/lib/focus';
 import { lastDays } from '@/lib/trend';
 import { activitiesIn, currentStage, type Activity } from '@/lib/roadmap';
 import { reviewStops } from '@/lib/review-stops';
@@ -260,6 +262,31 @@ function SampleCourse({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * The focus timer's counting with a made-up project: saving fails (no
+ * sign-in), but leaving the tab and the "Were you working?" question can be
+ * tried here.
+ */
+function SampleTimer({ onClose }: { onClose: () => void }) {
+  const timer = useFocusTimer('sample-timer', true);
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <ThemedText type="subtitle" testID="sample-clock">
+        {formatClock(timer.sessionMs)}
+      </ThemedText>
+      <ThemedText>{timer.counting ? 'counting' : 'not counting'}</ThemedText>
+      {timer.awayMs !== null && (
+        <>
+          <ThemedText>Away {formatClock(timer.awayMs)}. Were you working?</ThemedText>
+          <Button title="Yes, count it" onPress={() => timer.answer(true)} />
+          <Button title="No, remove it" variant="secondary" onPress={() => timer.answer(false)} />
+        </>
+      )}
+    </Screen>
+  );
+}
+
 function SampleProject({ onClose }: { onClose: () => void }) {
   const [plan, setPlan] = useState(SAMPLE_PROJECT);
   const noop = () => {};
@@ -324,10 +351,12 @@ function Preview() {
 
   const [project, setProject] = useState(false);
   const [course, setCourse] = useState(false);
+  const [sampleTimer, setSampleTimer] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
   if (course) return <SampleCourse onClose={() => setCourse(false)} />;
+  if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
 
   return (
     <SessionLayout
@@ -349,6 +378,7 @@ function Preview() {
       <Button title="Sample: practise again" variant="secondary" onPress={() => setSample('practice')} />
       <Button title="Sample project" variant="secondary" onPress={() => setProject(true)} />
       <Button title="Sample course path" variant="secondary" onPress={() => setCourse(true)} />
+      <Button title="Sample timer" variant="secondary" onPress={() => setSampleTimer(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>

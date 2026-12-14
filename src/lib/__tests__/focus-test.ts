@@ -1,13 +1,13 @@
 import {
+  awayNeedsQuestion,
   daysLeftInWeek,
   formatClock,
   formatDuration,
   isoWeekday,
-  linkLabel,
   milestonePassed,
-  normalizeLink,
   reached,
   share,
+  splitStretch,
   stepGoal,
   todayGoalMs,
   weekStart,
@@ -104,15 +104,19 @@ describe('goal steps', () => {
   });
 });
 
-describe('allowed links', () => {
-  test('adds https and rejects what is not an address', () => {
-    expect(normalizeLink(' dict.naver.com ')).toBe('https://dict.naver.com/');
-    expect(normalizeLink('https://www.deepl.com/translator')).toBe('https://www.deepl.com/translator');
-    expect(normalizeLink('')).toBeNull();
-    expect(normalizeLink('hello')).toBeNull();
+describe('away from the timer', () => {
+  test('asks only after more than two minutes, unless asking is off', () => {
+    expect(awayNeedsQuestion(2 * 60_000, false)).toBe(false);
+    expect(awayNeedsQuestion(2 * 60_000 + 1, false)).toBe(true);
+    expect(awayNeedsQuestion(60 * 60_000, true)).toBe(false);
   });
 
-  test('shows the host without www', () => {
-    expect(linkLabel('https://www.deepl.com/translator')).toBe('deepl.com');
+  test('cuts long stretches into pieces', () => {
+    expect(splitStretch(0, 150 * 60_000)).toEqual([
+      { start: 0, end: 60 * 60_000 },
+      { start: 60 * 60_000, end: 120 * 60_000 },
+      { start: 120 * 60_000, end: 150 * 60_000 },
+    ]);
+    expect(splitStretch(5, 5)).toEqual([]);
   });
 });

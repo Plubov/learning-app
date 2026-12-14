@@ -99,25 +99,29 @@ export function stepGoal(current: number | null, direction: -1 | 1): number | nu
   return Math.min(MAX_WEEKLY_MINUTES, next);
 }
 
-/** An allowed link as typed: trimmed, "https://" added when missing; null when it is not a web address. */
-export function normalizeLink(text: string): string | null {
-  const trimmed = text.trim();
-  if (trimmed === '') return null;
-  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const url = new URL(withScheme);
-    if (!url.hostname.includes('.')) return null;
-    return url.toString();
-  } catch {
-    return null;
-  }
+/**
+ * Being away from the timer (another tab or app, the phone on standby)
+ * does not pause it. Back after more than this, the learner is asked
+ * whether they were working; shorter absences just count.
+ */
+export const ASK_AFTER_AWAY_MS = 2 * MINUTE;
+
+/** Whether coming back after `awayMs` asks "Were you working?". */
+export function awayNeedsQuestion(awayMs: number, askingOff: boolean): boolean {
+  return !askingOff && awayMs > ASK_AFTER_AWAY_MS;
 }
 
-/** The short name shown for a link: its host without "www." */
-export function linkLabel(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
+/**
+ * A stretch of time cut into pieces of at most `maxMs` (a stored stretch
+ * may be at most 6 hours; a phone left on standby overnight is longer).
+ */
+export function splitStretch(
+  start: number,
+  end: number,
+  maxMs = 60 * MINUTE,
+): { start: number; end: number }[] {
+  const pieces: { start: number; end: number }[] = [];
+  for (let from = start; from < end; from += maxMs)
+    pieces.push({ start: from, end: Math.min(end, from + maxMs) });
+  return pieces;
 }

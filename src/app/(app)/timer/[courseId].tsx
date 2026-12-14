@@ -260,9 +260,7 @@ export default function TimerScreen() {
     );
   }
 
-  let status = t('timer.focusing');
-  if (timer.paused) status = t('timer.paused');
-  else if (timer.onAllowedSite) status = t('timer.onSite', { site: timer.onAllowedSite });
+  const status = timer.paused ? t('timer.paused') : t('timer.focusing');
 
   return (
     <View style={styles.fill}>
@@ -298,49 +296,31 @@ export default function TimerScreen() {
           </ThemedText>
           <ThemedText themeColor="textSecondary">{t('timer.session')}</ThemedText>
           <ThemedText type="smallBold" style={{ color: timer.paused ? theme.textSecondary : theme.tint }}>
-            {timer.counting && !timer.onAllowedSite ? '● ' : ''}
+            {timer.counting ? '● ' : ''}
             {status}
           </ThemedText>
         </View>
 
-        {timer.awayMs !== null && timer.awayMs >= 1000 && (
-          <Pressable onPress={timer.dismissAwayNote} accessibilityRole="button">
-            <ThemedView type="tintSoft" style={styles.note}>
-              <ThemedText type="small">
-                {t('timer.welcomeBack', { time: formatClock(timer.awayMs) })}
+        {timer.awayMs !== null && (
+          <ThemedView type="tintSoft" style={styles.card}>
+            <ThemedText type="smallBold">
+              {t('timer.awayQuestion', { time: formatDuration(timer.awayMs) })}
+            </ThemedText>
+            <Button title={t('timer.awayYes')} onPress={() => timer.answer(true)} />
+            <Button title={t('timer.awayNo')} variant="secondary" onPress={() => timer.answer(false)} />
+            <Pressable
+              onPress={() => timer.answer(true, true)}
+              accessibilityRole="button"
+              hitSlop={Spacing.two}
+              style={styles.dontAsk}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t('timer.awayDontAsk')}
               </ThemedText>
-            </ThemedView>
-          </Pressable>
+            </Pressable>
+          </ThemedView>
         )}
 
         {totals}
-
-        {project.links.length > 0 && (
-          <View style={styles.links}>
-            <ThemedText type="smallBold">{t('timer.allowed')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('timer.allowedHint')}
-            </ThemedText>
-            <View style={styles.chips}>
-              {project.links.map((link) => (
-                <Pressable
-                  key={link.url}
-                  accessibilityRole="link"
-                  disabled={timer.paused}
-                  onPress={() => timer.openAllowed(link.url, link.label)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    { borderColor: theme.tint, backgroundColor: theme.tintSoft },
-                    (pressed || timer.paused) && styles.pressed,
-                  ]}>
-                  <ThemedText type="small" numberOfLines={1}>
-                    {link.label} ↗
-                  </ThemedText>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        )}
 
         {timer.saveError && <SaveError message={timer.saveError} onRetry={timer.retrySave} />}
       </SessionLayout>
@@ -461,18 +441,9 @@ const styles = StyleSheet.create({
   label: { textTransform: 'uppercase', letterSpacing: 0.5 },
   clockBox: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.four },
   clock: { fontSize: 72, lineHeight: 84, fontWeight: 700, fontVariant: ['tabular-nums'] },
-  note: { padding: Spacing.three, borderRadius: Spacing.three },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   links: { gap: Spacing.two },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: {
-    maxWidth: '100%',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 999,
-    borderWidth: 2,
-  },
-  pressed: { opacity: 0.6 },
+  dontAsk: { alignSelf: 'center', paddingVertical: Spacing.one },
   result: { alignItems: 'center', gap: Spacing.three },
   trophy: { fontSize: 88, lineHeight: 104 },
   center: { textAlign: 'center' },

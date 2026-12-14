@@ -22,7 +22,7 @@ import {
  * A plain project: its goal, the roadmap of milestones that leads there and
  * the activities of each milestone. The current milestone (the first not
  * reached) is open; tapping another opens it. ⚙ leads to the timer
- * settings (weekly goal, links, name, delete).
+ * settings (weekly goal, name, delete).
  */
 export default function ProjectScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
