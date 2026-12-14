@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -7,6 +7,7 @@ import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/compo
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { TodayCard, type TodayActions } from '@/components/today-card';
 import { TrendChart } from '@/components/trend-chart';
 import { UnfoldCard } from '@/components/unfold-card';
 import { CardInk, Radius, Spacing } from '@/constants/theme';
@@ -15,7 +16,10 @@ import { useTheme, useTokens } from '@/hooks/use-theme';
 import { formatDuration, share, todayGoalMs } from '@/lib/focus';
 import { loadFocusProjects, loadFocusWeek, type FocusProject, type FocusWeek } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
+import { updateActivity } from '@/lib/roadmap-data';
 import { toIsoDate } from '@/lib/streak';
+import { leftOver, MAX_TODAY, todayList } from '@/lib/today';
+import { carryOver, loadTodayData } from '@/lib/today-data';
 
 const MINUTE = 60_000;
 
@@ -30,25 +34,54 @@ const MINUTE = 60_000;
 export default function FocusScreen() {
   const { t } = useT();
   const theme = useTheme();
+  const [reload, setReload] = useState(0);
   const load = useCallback(
     () =>
-      loadFocusProjects()
-        .then(async (projects) => ({
+      Promise.all([loadFocusProjects(), loadTodayData()])
+        .then(async ([projects, today]) => ({
           projects,
+          today,
           week: await loadFocusWeek(projects.map((p) => p.id)),
         }))
         .then(
           (data) => ({ data, error: null }),
           (reason: unknown) => ({ data: null, error: { message: String(reason) } }),
         ),
-    [],
+    // `reload` is not read inside: changing it re-runs the query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [reload],
   );
   const { data, error, loading } = useFocusQuery(load);
   const projects = data?.projects;
+  const today = toIsoDate(new Date());
+  const refresh = () => setReload((n) => n + 1);
+  const todayActions: TodayActions = {
+    toggle: async (entry, done) => {
+      await updateActivity(entry.id, { done });
+      refresh();
+    },
+    start: (entry) =>
+      entry.kind === 'activity'
+        ? router.push({ pathname: '/timer/[courseId]', params: { courseId: entry.courseId, activity: entry.id } })
+        : entry.lessonId && router.push(`/courses/${entry.courseId}/lessons/${entry.lessonId}`),
+    plan: () => router.push('/today'),
+    carryOver: async () => {
+      if (!data) return;
+      await carryOver(leftOver(data.today.entries, today).slice(0, MAX_TODAY), today);
+      refresh();
+    },
+  };
 
   return (
     <Screen>
       <ThemedText themeColor="textSecondary">{t('focus.subtitle')}</ThemedText>
+      {data && data.projects.length > 0 && (
+        <TodayCard
+          list={todayList(data.today.entries, today)}
+          leftOver={leftOver(data.today.entries, today)}
+          actions={todayActions}
+        />
+      )}
       {data && data.projects.length > 0 && <WeekBanner week={data.week} />}
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
       {loading && !data && <ThemedText themeColor="textSecondary">{t('common.loading')}</ThemedText>}

@@ -263,6 +263,7 @@ export type Database = {
           goal: string
           id: string
           kind: string
+          lesson_planned_for: string | null
           level: string | null
           minutes_per_day: number
           plan_model: string | null
@@ -289,6 +290,7 @@ export type Database = {
           goal: string
           id?: string
           kind?: string
+          lesson_planned_for?: string | null
           level?: string | null
           minutes_per_day?: number
           plan_model?: string | null
@@ -314,6 +316,7 @@ export type Database = {
           goal?: string
           id?: string
           kind?: string
+          lesson_planned_for?: string | null
           level?: string | null
           minutes_per_day?: number
           plan_model?: string | null

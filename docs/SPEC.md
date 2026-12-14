@@ -562,10 +562,19 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
 - Course page: the course's own activities appear in the current stage of
   the path, with "+ Add activity".
 
-Not built yet, in this order: a Today list in the Focus
-tab (up to 5 activities and lessons planned for today, "Plan today",
-yesterday's open ones offered again; a lesson in it opens the lesson, not
-the timer); AI suggestions ("Suggest roadmap" for a project's goal as an
+- Today list, at the top of the Focus tab: up to 5 things to get done
+  today, activities of any project or course and the next lesson of a
+  course. "Plan today" opens a list of every project and course with its
+  next lesson and open activities in roadmap order; the learner picks up
+  to 5. On the card, activities are ticked off with their circle, a
+  lesson ticks itself once a lesson of that course is finished on or
+  after the planned day; ▶ starts the timer on an activity, or opens the
+  lesson itself (lesson time is counted on its own). "1 of 3 done", and
+  "All done for today!" at the end. Without a plan for today, entries
+  that stayed open on one of the last 7 days can be carried over with one
+  button.
+
+Not built yet, in this order: AI suggestions ("Suggest roadmap" for a project's goal as an
 editable draft, "Suggest activities" for a course's current stage); a
 total-time banner on project and course pages (timer time, and for courses
 also the answer time of lessons and flashcards, split on tap).
