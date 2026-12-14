@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -35,25 +36,6 @@ export default function SignInScreen() {
       setMessage({
         kind: 'error',
         text: error.code === 'invalid_credentials' ? t('signIn.invalid') : error.message,
-      });
-    }
-  }
-
-  async function signUp() {
-    setBusy(true);
-    setMessage(null);
-    const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
-    setBusy(false);
-    if (error) {
-      setMessage({
-        kind: 'error',
-        text: error.code === 'signup_disabled' ? t('signIn.signupDisabled') : error.message,
-      });
-    } else if (!data.session) {
-      // Supabase requires email confirmation by default: no session until then.
-      setMessage({
-        kind: 'info',
-        text: t('signIn.created'),
       });
     }
   }
@@ -96,10 +78,10 @@ export default function SignInScreen() {
 
           <Button title={t('signIn.submit')} onPress={signIn} disabled={!canSubmit} busy={busy} />
           <Button
-            title={t('signIn.create')}
+            title={t('signIn.noAccount')}
             variant="secondary"
-            onPress={signUp}
-            disabled={!canSubmit}
+            onPress={() => router.push('/sign-up')}
+            disabled={busy}
           />
         </View>
       </SafeAreaView>
