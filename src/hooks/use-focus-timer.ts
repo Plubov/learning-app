@@ -13,6 +13,10 @@ const SAVE_EVERY_MS = 60_000;
  * leaving): the gap is time away.
  */
 const GAP_MS = 10_000;
+/** Failed saves in a row before the error is shown. */
+const SAVE_TRIES = 3;
+/** Failed saves in a row after which retrying stops (about 5 minutes). */
+const MAX_RETRIES = 12;
 
 type Stretch = { start: number; end: number };
 
@@ -55,6 +59,9 @@ export function useFocusTimer(
 
   const pending = useRef<Stretch[]>([]);
   const saving = useRef(false);
+  /** Failed saves in a row; a retry follows each, the message only after several. */
+  const failures = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** When the learner left while the timer ran; null while here. */
   const awaySince = useRef<number | null>(null);
   /** The same as `question`, for the effects and handlers (no double counting). */
@@ -67,23 +74,47 @@ export function useFocusTimer(
   /** Counting live, with the learner here; away time is added on return. */
   const counting = running && here;
 
-  /** Saves every waiting stretch in order; stops at the first failure and keeps the rest. */
-  const saveWaiting = useCallback(async () => {
-    if (saving.current) return;
-    saving.current = true;
-    try {
-      while (pending.current.length > 0) {
-        const stretch = pending.current[0];
-        await saveFocusTime(courseId, stretch.start, stretch.end, { activityId, milestoneId });
-        pending.current.shift();
+  /**
+   * Saves every waiting stretch in order; stops at the first failure and
+   * keeps the rest. A failure is retried on its own: the save made when the
+   * learner leaves often fails because the browser or phone cuts the
+   * connection, and that is no reason for a message. Only when saving keeps
+   * failing (SAVE_TRIES in a row) is the error shown.
+   */
+  const saveWaiting = useCallback(() => {
+    const run = async (): Promise<void> => {
+      if (saving.current) return;
+      if (retryTimer.current) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
+      saving.current = true;
+      try {
+        while (pending.current.length > 0) {
+          const stretch = pending.current[0];
+          await saveFocusTime(courseId, stretch.start, stretch.end, { activityId, milestoneId });
+          pending.current.shift();
+        }
+        failures.current = 0;
+        setSaveError(null);
+      } catch (reason) {
+        failures.current += 1;
+        if (failures.current >= SAVE_TRIES)
+          setSaveError(reason instanceof Error ? reason.message : String(reason));
+        // 5 s, 10 s, 20 s, then every 30 s.
+        const delay = Math.min(30_000, 5_000 * 2 ** (failures.current - 1));
+        // Retries go on after the screen is closed, so time saved on leaving is
+        // not lost; they stop after a while (the time stays unsaved then).
+        if (failures.current < MAX_RETRIES) retryTimer.current = setTimeout(() => void run(), delay);
+      } finally {
+        saving.current = false;
       }
-      setSaveError(null);
-    } catch (reason) {
-      setSaveError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      saving.current = false;
-    }
+    };
+    return run();
   }, [courseId, activityId, milestoneId]);
+
+  // Coming back saves what is still waiting at once (the connection is back).
+  useEffect(() => {
+    if (here && pending.current.length > 0) void saveWaiting();
+  }, [here, saveWaiting]);
 
   const bank = useCallback(
     (start: number, end: number) => {
@@ -190,6 +221,9 @@ export function useFocusTimer(
     togglePause: () => setPaused((p) => !p),
     stop,
     answer,
-    retrySave: saveWaiting,
+    retrySave: () => {
+      failures.current = 0;
+      void saveWaiting();
+    },
   };
 }

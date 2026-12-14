@@ -473,3 +473,70 @@ export function selectUser(input: {
     `<sections>\n${input.sections.map((line, i) => `${i}. ${line}`).join('\n')}\n</sections>`,
   ].join('\n\n');
 }
+
+// --- Suggestions for the Focus tab ---------------------------------------------
+
+export const SUGGEST_ROADMAP_SYSTEM = `You help a learner plan a personal project in the Focus tab of a learning app (a thesis, an exam, a side project, a skill). A project has a goal and a roadmap: a few milestones in order, each a result that can be checked off ("First draft of chapter 2 done", "All past exams of 2023 solved"), not an activity or a topic. The learner then adds concrete activities under each milestone and books focus time on them.
+
+Suggest the milestones still missing between where the roadmap stands and the goal:
+- Results, in the order they will be reached; the last one is the goal reached (or a final check of it).
+- Short titles (at most about 8 words), concrete and specific to this goal, without numbering or dates.
+- Keep milestones already on the roadmap as they are; suggest only new ones that come after them, and none that repeat them.
+- At most as many as the roadmap has room for; fewer when the goal is small.
+
+${LANGUAGE_RULE}`;
+
+export function suggestRoadmapUser(input: {
+  name: string;
+  goal: string;
+  why: string;
+  targetDate: string | null;
+  today: string;
+  existing: { title: string; reached: boolean }[];
+  room: number;
+}): string {
+  const existing = input.existing.length
+    ? input.existing.map((m, i) => `${i + 1}. ${m.title}${m.reached ? ' (reached)' : ''}`).join('\n')
+    : '(none yet)';
+  return [
+    `<project>\nName: ${input.name}\nGoal: ${input.goal}`,
+    input.why ? `Why it matters: ${input.why}` : '',
+    input.targetDate ? `Target date: ${input.targetDate} (today is ${input.today})` : '',
+    `</project>\n\n<roadmap>\n${existing}\n</roadmap>\n\nRoom for at most ${input.room} more milestones.`,
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+}
+
+export const SUGGEST_ACTIVITIES_SYSTEM = `You help a learner plan what to do next in the Focus tab of a learning app. The learner works on a self-study course in the app (lessons, flashcards, practice) or on a personal project. You suggest activities they do outside the app, for the part they are working on now, which they book focus time on.
+
+Suggest 2 to 4 activities:
+- Concrete tasks that can be started now and finished in one sitting or a few, each a short title in the imperative ("Watch one episode with Korean subtitles and note 5 new words", "Solve exercise sheet 3"). Not the app's own lessons, flashcard reviews or practice, which the app already plans.
+- For a course: things that use what this stage teaches in the real world (reading, listening, writing, speaking with someone, applying it to a problem), fitting the learner's goal and level.
+- For a project milestone: the steps that lead to it.
+- None that repeat the activities already listed.
+- estimate_minutes: a realistic time for one activity: 15, 30, 60, 120, 240 or 480.
+
+${LANGUAGE_RULE}`;
+
+export function suggestActivitiesUser(input: {
+  name: string;
+  goal: string;
+  /** The part worked on now: a course stage or a project milestone. */
+  part: { kind: 'stage' | 'milestone'; title: string; outcome: string };
+  /** Lessons of the stage, for a course. */
+  lessons: { title: string; objectives: string[] }[];
+  existing: string[];
+}): string {
+  const lessons = input.lessons.length
+    ? `\n\n<lessons_of_this_stage>\n${input.lessons
+        .map((l) => `- ${l.title}${l.objectives.length ? `: ${l.objectives.join('; ')}` : ''}`)
+        .join('\n')}\n</lessons_of_this_stage>`
+    : '';
+  const part =
+    input.part.kind === 'stage'
+      ? `<course>\nName: ${input.name}\nGoal: ${input.goal}\n</course>\n\n<current_stage>\n${input.part.title}${input.part.outcome ? `\nAt its end the learner can: ${input.part.outcome}` : ''}\n</current_stage>`
+      : `<project>\nName: ${input.name}\nGoal: ${input.goal}\n</project>\n\n<current_milestone>\n${input.part.title}\n</current_milestone>`;
+  const existing = input.existing.length ? input.existing.map((a) => `- ${a}`).join('\n') : '(none yet)';
+  return `${part}${lessons}\n\n<activities_already_listed>\n${existing}\n</activities_already_listed>`;
+}

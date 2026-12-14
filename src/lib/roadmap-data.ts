@@ -199,6 +199,50 @@ export async function addActivity(
   fail(error);
 }
 
+/** Adds several milestones at the end of the roadmap, in order (suggestions kept by the learner). */
+export async function addMilestones(
+  courseId: string,
+  titles: readonly string[],
+  after: readonly Milestone[],
+): Promise<void> {
+  const first = nextPosition(after);
+  const rows = titles
+    .map(cleanTitle)
+    .filter((title): title is string => title !== null)
+    .map((title, i) => ({ course_id: courseId, title, position: first + i }));
+  if (rows.length === 0) return;
+  const { error } = await supabase.from('milestones').insert(rows);
+  fail(error);
+}
+
+/** Adds several activities at the end of a milestone or stage, in order, with their estimates. */
+export async function addActivities(
+  courseId: string,
+  where: { milestoneId: string } | { stage: number },
+  entries: readonly { title: string; estimateMinutes: number | null }[],
+  after: readonly Activity[],
+): Promise<void> {
+  const first = nextPosition(after);
+  const place = 'milestoneId' in where ? { milestone_id: where.milestoneId } : { stage: where.stage };
+  const rows = entries.flatMap((entry, i) => {
+    const title = cleanTitle(entry.title);
+    return title
+      ? [
+          {
+            course_id: courseId,
+            title,
+            estimate_minutes: entry.estimateMinutes,
+            position: first + i,
+            ...place,
+          },
+        ]
+      : [];
+  });
+  if (rows.length === 0) return;
+  const { error } = await supabase.from('activities').insert(rows);
+  fail(error);
+}
+
 export async function loadActivity(
   activityId: string,
 ): Promise<Activity & { courseId: string; spentMs: number }> {

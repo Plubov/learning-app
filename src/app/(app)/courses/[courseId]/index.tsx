@@ -9,13 +9,14 @@ import { IconTile } from '@/components/icon-tile';
 import { CoursePath } from '@/components/course-path';
 import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
+import { SuggestionDraft } from '@/components/suggestion-draft';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CardShadow, glow, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
-import { planCourse } from '@/lib/ai';
+import { planCourse, suggestActivities } from '@/lib/ai';
 import { stepLabel } from '@/lib/course-progress';
 import { dueReview, reviewStops } from '@/lib/review-stops';
 import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/lib/courses';
@@ -23,7 +24,7 @@ import { daysUntil, isValidDate } from '@/lib/exam';
 import { useT } from '@/lib/i18n';
 import { courseWeek } from '@/lib/proficiency';
 import { activitiesIn, currentStage } from '@/lib/roadmap';
-import { addActivity, loadActivities, updateActivity } from '@/lib/roadmap-data';
+import { addActivities, addActivity, loadActivities, updateActivity } from '@/lib/roadmap-data';
 
 /**
  * A course: where the learner stands, the button into the next lesson, the
@@ -331,6 +332,16 @@ export default function CourseScreen() {
                     : undefined
                 }
               />
+              {stageIndex === stageNow && (
+                <SuggestionDraft
+                  label={`✨ ${t('suggest.activities')}`}
+                  suggest={() => suggestActivities(courseId, { stage: stageIndex })}
+                  add={async (kept) => {
+                    await addActivities(courseId, { stage: stageIndex }, kept, inStage);
+                    setOwnReload((n) => n + 1);
+                  }}
+                />
+              )}
             </View>
           );
         }}

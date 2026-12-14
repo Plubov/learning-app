@@ -32,7 +32,8 @@ works; do not add libraries or infrastructure without saying why.
    Functions. User-supplied keys are stored encrypted, never logged.
 4. App code never names a specific AI provider or model. It calls the
    internal AI interface in `src/lib/ai.ts` (`planCourse`, `prepareLesson`,
-   `generatePractice`, `prepareConversation`, `askTutor`, `glossSentences`, `checkAnswer`; later
+   `generatePractice`, `prepareConversation`, `askTutor`, `glossSentences`, `checkAnswer`,
+   `suggestRoadmap`, `suggestActivities`; later
    `generateItems`, `gradeAnswer`).
    On the server, tasks ask for a tier ('plan' or 'light'); provider
    adapters live behind `supabase/functions/ai/provider.ts`.

@@ -10,6 +10,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { getLanguage } from '@/lib/i18n';
+import { toIsoDate } from '@/lib/streak';
 import { translate } from '@/lib/i18n/translate';
 import { supabase } from '@/lib/supabase';
 
@@ -126,4 +127,37 @@ export async function checkAnswer(
   const result = (data as { result?: unknown } | null)?.result as Partial<AnswerVerdict> | undefined;
   if (typeof result?.correct !== 'boolean') throw new Error('No verdict');
   return { correct: result.correct, feedback: typeof result.feedback === 'string' ? result.feedback : '' };
+}
+
+/**
+ * Suggests the missing milestones of a project's roadmap, for its goal. The
+ * answer is a draft: nothing is stored until the learner adds what they keep.
+ */
+export async function suggestRoadmap(courseId: string): Promise<string[]> {
+  const data = await callAi({ task: 'suggest_roadmap', courseId, today: toIsoDate(new Date()) });
+  const result = (data as { result?: { milestones?: unknown } } | null)?.result;
+  if (!Array.isArray(result?.milestones)) throw new Error('No suggestions');
+  return result.milestones.filter((m): m is string => typeof m === 'string');
+}
+
+export type SuggestedActivity = { title: string; estimateMinutes: number | null };
+
+/**
+ * Suggests 2 to 4 activities outside the app: for a stage of a course, or a
+ * milestone of a project. A draft, like suggestRoadmap.
+ */
+export async function suggestActivities(
+  courseId: string,
+  where: { stage: number } | { milestoneId: string },
+): Promise<SuggestedActivity[]> {
+  const data = await callAi({ task: 'suggest_activities', courseId, ...where });
+  const result = (data as { result?: { activities?: unknown } } | null)?.result;
+  if (!Array.isArray(result?.activities)) throw new Error('No suggestions');
+  return result.activities.flatMap((entry: unknown) => {
+    const a = entry as { title?: unknown; estimate_minutes?: unknown };
+    if (typeof a.title !== 'string') return [];
+    return [
+      { title: a.title, estimateMinutes: typeof a.estimate_minutes === 'number' ? a.estimate_minutes : null },
+    ];
+  });
 }
