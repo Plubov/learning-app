@@ -404,9 +404,10 @@ letting users pick their model needs no change to screens or prompts.
 - Signing in is by email and password. A new account is made on its own
   screen ("New here? Create an account" on sign-in), where the email and
   the password are each typed twice and must match (`src/lib/sign-up.ts`);
-  Supabase then sends a confirmation link. Whether new accounts can be
-  made is a switch in Supabase Auth ("Allow new users to sign up").
-- Signing in with Google or Facebook (`src/lib/oauth.ts`): each button
+  Supabase then sends a confirmation link. New accounts are allowed
+  ("Allow new users to sign up" is on in Supabase Auth), although the
+  address is public; the daily AI limits cap what one account can use.
+- Signing in with Google (on) or Facebook (not set up) (`src/lib/oauth.ts`): each button
   appears on the sign-in screen only once that provider is switched on in
   Supabase Auth (the app reads Supabase's public auth settings). An existing
   account with the same email is used for it.
