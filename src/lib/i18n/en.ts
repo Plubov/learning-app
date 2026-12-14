@@ -381,6 +381,8 @@ export const en = {
   'signUp.passwordShort': 'The password needs at least {n} characters.',
   'signUp.passwordMismatch': 'The two passwords are not the same.',
   'signIn.noAccount': 'New here? Create an account',
+  'signIn.or': 'or',
+  'signIn.with': 'Continue with {name}',
   'signIn.email': 'Email',
   'signIn.password': 'Password',
   'signIn.submit': 'Sign in',
