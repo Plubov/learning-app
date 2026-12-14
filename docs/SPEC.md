@@ -401,6 +401,11 @@ letting users pick their model needs no change to screens or prompts.
 ## Privacy
 
 - Accounts are separated by Row Level Security.
+- Signing in is by email and password. A new account is made on its own
+  screen ("New here? Create an account" on sign-in), where the email and
+  the password are each typed twice and must match (`src/lib/sign-up.ts`);
+  Supabase then sends a confirmation link. New sign-ups are switched off in
+  Supabase Auth while the address is public.
 - Admin access to user content is restricted and, from the friends stage on,
   not used for looking at content.
 - User API keys encrypted at rest. No logging of prompts or content. (The
