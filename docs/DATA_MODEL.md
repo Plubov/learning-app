@@ -149,6 +149,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | goal | text | what the learner typed (max 2000 characters); for a plain project its goal, empty for projects from before 2026-12-14 (until then it held the name, which is in `title`) |
 | why | text null | plain projects: why the goal matters (max 500 characters) |
 | target_date | date null | plain projects: when the goal should be reached |
+| lesson_planned_for | date null | learning courses: the next lesson is on the Today list of this day (device date) |
 | level | text null | what they already know |
 | weeks | int null | wanted duration; null = the planner decides |
 | minutes_per_day | int | default 20 |
@@ -189,7 +190,7 @@ and with their milestone.
 | title | text | 1 to 200 characters |
 | estimate_minutes | int null | 15 to 480 |
 | done_at | timestamptz null | null = open |
-| planned_for | date null | on the Today list of this day (device date); used from the Today list on |
+| planned_for | date null | on the Today list of this day (device date) |
 
 ### focus_time (append-only)
 One stretch of uninterrupted work on a course or project, measured by the

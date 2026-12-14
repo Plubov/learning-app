@@ -8,6 +8,7 @@ import { DesignPanel } from '@/components/design-panel';
 import { ActivityList } from '@/components/activity-list';
 import { CoursePath } from '@/components/course-path';
 import { ProjectRoadmap } from '@/components/project-roadmap';
+import { TodayCard } from '@/components/today-card';
 import { Screen } from '@/components/screen';
 import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
@@ -36,6 +37,7 @@ import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
 import { formatClock } from '@/lib/focus';
+import type { TodayEntry } from '@/lib/today';
 import { lastDays } from '@/lib/trend';
 import { activitiesIn, currentStage, type Activity } from '@/lib/roadmap';
 import { reviewStops } from '@/lib/review-stops';
@@ -267,6 +269,50 @@ function SampleCourse({ onClose }: { onClose: () => void }) {
  * sign-in), but leaving the tab and the "Were you working?" question can be
  * tried here.
  */
+/** The Today card with a sample plan, and the card without a plan below it. */
+const SAMPLE_TODAY: TodayEntry[] = [
+  {
+    kind: 'activity',
+    id: 't1',
+    courseId: 'p',
+    project: 'Thesis',
+    title: 'Summarise the five most cited papers',
+    done: false,
+    plannedFor: '',
+  },
+  {
+    kind: 'lesson',
+    id: 'k',
+    courseId: 'k',
+    project: 'Korean',
+    lessonId: 'l4',
+    title: 'Hello',
+    done: false,
+    plannedFor: '',
+  },
+  {
+    kind: 'activity',
+    id: 't2',
+    courseId: 'p',
+    project: 'Thesis',
+    title: 'Ask the supervisor for feedback',
+    done: true,
+    plannedFor: '',
+  },
+];
+
+function SampleToday({ onClose }: { onClose: () => void }) {
+  const noop = () => {};
+  const actions = { toggle: async () => {}, start: noop, plan: noop, carryOver: async () => {} };
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <TodayCard list={SAMPLE_TODAY} leftOver={[]} actions={actions} />
+      <TodayCard list={[]} leftOver={SAMPLE_TODAY.slice(0, 2)} actions={actions} />
+    </Screen>
+  );
+}
+
 function SampleTimer({ onClose }: { onClose: () => void }) {
   const timer = useFocusTimer('sample-timer', true);
   return (
@@ -352,11 +398,13 @@ function Preview() {
   const [project, setProject] = useState(false);
   const [course, setCourse] = useState(false);
   const [sampleTimer, setSampleTimer] = useState(false);
+  const [sampleToday, setSampleToday] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
   if (course) return <SampleCourse onClose={() => setCourse(false)} />;
   if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
+  if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
 
   return (
     <SessionLayout
@@ -379,6 +427,7 @@ function Preview() {
       <Button title="Sample project" variant="secondary" onPress={() => setProject(true)} />
       <Button title="Sample course path" variant="secondary" onPress={() => setCourse(true)} />
       <Button title="Sample timer" variant="secondary" onPress={() => setSampleTimer(true)} />
+      <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
