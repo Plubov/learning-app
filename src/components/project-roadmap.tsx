@@ -9,6 +9,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil } from '@/lib/exam';
+import { formatDuration } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
 import { activitiesIn, currentMilestone, MAX_MILESTONES, type Activity, type Milestone } from '@/lib/roadmap';
 import type { ProjectPlan } from '@/lib/roadmap-data';
@@ -21,6 +22,8 @@ export type RoadmapActions = {
   addMilestone: (title: string) => Promise<void>;
   openActivity: (activity: Activity) => void;
   startActivity: (activity: Activity) => void;
+  /** Starts the timer on a milestone itself; offered only while it has no activities. */
+  startMilestone: (milestone: Milestone) => void;
   openMilestone: (milestone: Milestone) => void;
   editGoal: () => void;
   workNow: () => void;
@@ -141,9 +144,14 @@ function MilestoneStep({
   const activities = activitiesIn(plan.activities, { milestoneId: milestone.id });
   const done = activities.filter((a) => a.doneAt !== null).length;
   const allDone = activities.length > 0 && done === activities.length;
+  // Time on the milestone itself and on its activities.
+  const spent =
+    (plan.milestoneSpentMs.get(milestone.id) ?? 0) +
+    activities.reduce((sum, a) => sum + (plan.spentMs.get(a.id) ?? 0), 0);
   const subtitle = [
     milestone.dueDate && t('milestone.due', { date: milestone.dueDate }),
     activities.length > 0 && t('milestone.count', { done, total: activities.length }),
+    spent >= 60_000 && t('activity.spent', { time: formatDuration(spent) }),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -199,7 +207,14 @@ function MilestoneStep({
               onStart={actions.startActivity}
               onAdd={(title) => actions.addActivity(milestone, title)}
             />
-            {!reached && activities.length > 0 && (
+            {!reached && activities.length === 0 && (
+              <Button
+                title={t('milestone.workOn')}
+                size="small"
+                onPress={() => actions.startMilestone(milestone)}
+              />
+            )}
+            {!reached && (
               <Button
                 title={t('milestone.markReached')}
                 variant={allDone ? 'primary' : 'secondary'}

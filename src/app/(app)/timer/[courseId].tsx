@@ -19,7 +19,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatClock, formatDuration, milestonePassed, reached, share, todayGoalMs } from '@/lib/focus';
 import { loadFocusProject, type FocusProject } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
-import { finishesMilestone, openInOrder, type Activity, type Milestone } from '@/lib/roadmap';
+import {
+  finishesMilestone,
+  timerChoices,
+  type Activity,
+  type Milestone,
+  type TimerChoice,
+} from '@/lib/roadmap';
 import { loadActivities, loadMilestones, updateActivity, updateMilestone } from '@/lib/roadmap-data';
 import { playSound } from '@/lib/sounds';
 import { toIsoDate } from '@/lib/streak';
@@ -37,15 +43,18 @@ type Celebration = { icon: AppIconName; title: string; detail: string; big: bool
  *
  * The time is booked on an activity: the one whose ▶ was pressed
  * (`?activity=`), or the one picked first from the open activities
- * ("Just the project" books it on the project as a whole). After Finish the
- * timer asks whether the activity is done, and if that was the last open
- * one of its milestone, whether the milestone is reached.
+ * ("Just the project" books it on the project as a whole). A milestone
+ * without activities can be worked on itself (`?milestone=`). After Finish
+ * the timer asks whether the activity is done, and if that was the last
+ * open one of its milestone (or the time was on the milestone itself),
+ * whether the milestone is reached.
  */
 export default function TimerScreen() {
-  const { courseId, activity: activityParam } = useLocalSearchParams<{
-    courseId: string;
-    activity?: string;
-  }>();
+  const {
+    courseId,
+    activity: activityParam,
+    milestone: milestoneParam,
+  } = useLocalSearchParams<{ courseId: string; activity?: string; milestone?: string }>();
   const { t } = useT();
   const theme = useTheme();
   const { sound, toggleSound } = useSoundSetting();
@@ -57,26 +66,38 @@ export default function TimerScreen() {
 
   const [activities, setActivities] = useState<Activity[]>([]);
   const [milestones, setMilestones] = useState<Milestone[]>([]);
-  // The activity the time is booked on; null = the project as a whole,
+  // What the time is booked on; null = the project as a whole,
   // undefined = not chosen yet (the picker shows).
-  const [choice, setChoice] = useState<Activity | null | undefined>(undefined);
+  const [choice, setChoice] = useState<TimerChoice | null | undefined>(undefined);
 
   useEffect(() => {
     Promise.all([loadFocusProject(courseId), loadActivities(courseId), loadMilestones(courseId)]).then(
       ([loaded, own, steps]) => {
         setActivities(own.activities);
         setMilestones(steps);
-        const open = openInOrder(own.activities, steps);
-        const given = own.activities.find((a) => a.id === activityParam);
-        // Nothing to choose from: start at once on the project.
-        if (given || open.length === 0) setChoice(given ?? null);
+        const choices = timerChoices(own.activities, steps);
+        const given = choices.find((c) =>
+          c.kind === 'activity' ? c.activity.id === activityParam : c.milestone.id === milestoneParam,
+        );
+        // Chosen already, or nothing to choose from: start at once.
+        if (given || choices.length === 0) setChoice(given ?? null);
         setProject(loaded);
       },
       (reason: unknown) => setLoadError(reason instanceof Error ? reason.message : String(reason)),
     );
-  }, [courseId, activityParam]);
+  }, [courseId, activityParam, milestoneParam]);
 
-  const timer = useFocusTimer(courseId, project !== null && choice !== undefined, choice?.id ?? null);
+  const timer = useFocusTimer(
+    courseId,
+    project !== null && choice !== undefined,
+    choice?.kind === 'activity' ? choice.activity.id : null,
+    choice?.kind === 'milestone' ? choice.milestone.id : null,
+  );
+  const choiceTitle = !choice
+    ? null
+    : choice.kind === 'activity'
+      ? choice.activity.title
+      : choice.milestone.title;
 
   // Totals as they were when the timer opened, plus this session.
   const baseToday = project?.todayMs ?? 0;
@@ -160,15 +181,25 @@ export default function TimerScreen() {
           {project.title}
         </ThemedText>
         <ThemedText type="subtitle">{t('timer.pickTitle')}</ThemedText>
-        {openInOrder(activities, milestones).map((activity) => (
-          <OptionCard
-            key={activity.id}
-            label={activity.title}
-            marker="▶"
-            state="idle"
-            onPress={() => setChoice(activity)}
-          />
-        ))}
+        {timerChoices(activities, milestones).map((option) =>
+          option.kind === 'activity' ? (
+            <OptionCard
+              key={option.activity.id}
+              label={option.activity.title}
+              marker="▶"
+              state="idle"
+              onPress={() => setChoice(option)}
+            />
+          ) : (
+            <OptionCard
+              key={option.milestone.id}
+              label={t('timer.pickMilestone', { title: option.milestone.title })}
+              marker="🚩"
+              state="idle"
+              onPress={() => setChoice(option)}
+            />
+          ),
+        )}
         <OptionCard label={t('timer.pickNone')} marker="⏱" state="idle" onPress={() => setChoice(null)} />
       </SessionLayout>
     );
@@ -209,12 +240,17 @@ export default function TimerScreen() {
             <ThemedText themeColor="textSecondary" style={styles.center}>
               {t('timer.doneText', {
                 time: formatDuration(timer.sessionMs),
-                project: choice?.title ?? project.title,
+                project: choiceTitle ?? project.title,
               })}
             </ThemedText>
           </View>
           {choice && (
-            <DoneQuestion activity={choice} activities={activities} milestones={milestones} sound={sound === true} />
+            <DoneQuestion
+              choice={choice}
+              activities={activities}
+              milestones={milestones}
+              sound={sound === true}
+            />
           )}
           {totals}
           {timer.saveError && <SaveError message={timer.saveError} onRetry={timer.retrySave} />}
@@ -250,7 +286,7 @@ export default function TimerScreen() {
         </ThemedText>
         {choice && (
           <ThemedText type="subtitle" numberOfLines={2}>
-            {choice.title}
+            {choiceTitle}
           </ThemedText>
         )}
 
@@ -324,24 +360,29 @@ export default function TimerScreen() {
 
 /**
  * After Finish: "Is the activity done?" and, when that finishes its
- * milestone, "Milestone reached?" — answered yes, with confetti.
+ * milestone (or the time was on the milestone itself), "Milestone
+ * reached?" — answered yes, with confetti.
  */
 function DoneQuestion({
-  activity,
+  choice,
   activities,
   milestones,
   sound,
 }: {
-  activity: Activity;
+  choice: TimerChoice;
   activities: Activity[];
   milestones: Milestone[];
   sound: boolean;
 }) {
   const { t } = useT();
   const theme = useTheme();
-  const milestone = milestones.find((m) => m.id === activity.milestoneId && m.reachedAt === null) ?? null;
+  const activity = choice.kind === 'activity' ? choice.activity : null;
+  const milestone =
+    choice.kind === 'milestone'
+      ? choice.milestone
+      : (milestones.find((m) => m.id === choice.activity.milestoneId && m.reachedAt === null) ?? null);
   const [step, setStep] = useState<'activity' | 'milestone' | 'reached' | 'answered'>(
-    activity.doneAt === null ? 'activity' : 'answered',
+    activity ? (activity.doneAt === null ? 'activity' : 'answered') : 'milestone',
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -373,13 +414,15 @@ function DoneQuestion({
       </>
     );
   }
-  const asking = step === 'activity';
+  const asking = step === 'activity' && activity !== null;
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <ThemedText type="smallBold">
         {asking
           ? t('timer.activityDone', { title: activity.title })
-          : t('timer.milestoneDone', { title: milestone?.title ?? '' })}
+          : activity
+            ? t('timer.milestoneDone', { title: milestone?.title ?? '' })
+            : t('timer.milestoneReachedQ', { title: milestone?.title ?? '' })}
       </ThemedText>
       <Button
         title={t('timer.yesDone')}

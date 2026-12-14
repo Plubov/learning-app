@@ -60,6 +60,8 @@ export default function ProjectScreen() {
       refresh();
     },
     openActivity: (activity) => router.push(`/activities/${activity.id}`),
+    startMilestone: (milestone) =>
+      router.push({ pathname: '/timer/[courseId]', params: { courseId: plan.id, milestone: milestone.id } }),
     startActivity: (activity) =>
       router.push({ pathname: '/timer/[courseId]', params: { courseId: plan.id, activity: activity.id } }),
     openMilestone: (milestone) => router.push(`/milestones/${milestone.id}`),

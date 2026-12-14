@@ -2,7 +2,14 @@
  * Loads and saves project goals, milestones and activities. The rules are in
  * roadmap.ts; this file only talks to the database.
  */
-import { cleanTitle, nextPosition, timeByActivity, type Activity, type Milestone } from '@/lib/roadmap';
+import {
+  cleanTitle,
+  nextPosition,
+  timeByActivity,
+  timeByMilestone,
+  type Activity,
+  type Milestone,
+} from '@/lib/roadmap';
 import { supabase } from '@/lib/supabase';
 
 /** A plain project with its goal, roadmap and activities. */
@@ -16,6 +23,8 @@ export type ProjectPlan = {
   activities: Activity[];
   /** Focus time per activity, in milliseconds. */
   spentMs: Map<string, number>;
+  /** Focus time booked on a milestone itself (not on its activities). */
+  milestoneSpentMs: Map<string, number>;
 };
 
 type ActivityRow = {
@@ -49,17 +58,21 @@ function fail(error: { message: string } | null): void {
 /** The activities of a project or course and the time spent on each. */
 export async function loadActivities(
   courseId: string,
-): Promise<{ activities: Activity[]; spentMs: Map<string, number> }> {
+): Promise<{ activities: Activity[]; spentMs: Map<string, number>; milestoneSpentMs: Map<string, number> }> {
   const [activities, time] = await Promise.all([
     supabase.from('activities').select(ACTIVITY_COLUMNS).eq('course_id', courseId),
     supabase
       .from('focus_time')
-      .select('activity_id, started_at, ended_at')
+      .select('activity_id, milestone_id, started_at, ended_at')
       .eq('course_id', courseId)
-      .not('activity_id', 'is', null),
+      .or('activity_id.not.is.null,milestone_id.not.is.null'),
   ]);
   fail(activities.error ?? time.error);
-  return { activities: (activities.data ?? []).map(toActivity), spentMs: timeByActivity(time.data ?? []) };
+  return {
+    activities: (activities.data ?? []).map(toActivity),
+    spentMs: timeByActivity(time.data ?? []),
+    milestoneSpentMs: timeByMilestone(time.data ?? []),
+  };
 }
 
 export async function loadProjectPlan(courseId: string): Promise<ProjectPlan> {

@@ -451,6 +451,7 @@ export type Database = {
           device_id: string | null
           ended_at: string
           id: string
+          milestone_id: string | null
           started_at: string
           user_id: string
         }
@@ -462,6 +463,7 @@ export type Database = {
           device_id?: string | null
           ended_at: string
           id?: string
+          milestone_id?: string | null
           started_at: string
           user_id?: string
         }
@@ -472,6 +474,7 @@ export type Database = {
           device_id?: string | null
           ended_at?: string
           id?: string
+          milestone_id?: string | null
           started_at?: string
           user_id?: string
         }
@@ -488,6 +491,13 @@ export type Database = {
             columns: ["course_id", "user_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "focus_time_milestone_fkey"
+            columns: ["milestone_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
             referencedColumns: ["id", "user_id"]
           },
         ]

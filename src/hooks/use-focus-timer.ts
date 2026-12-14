@@ -25,9 +25,15 @@ type Stretch = { start: number; end: number };
  * could not be saved is kept and retried with the next one.
  *
  * @param ready false until the project has loaded; the timer waits for it.
- * @param activityId the activity the time is booked on; null = the project as a whole.
+ * @param activityId the activity the time is booked on, or
+ * @param milestoneId the milestone; both null = the project as a whole.
  */
-export function useFocusTimer(courseId: string, ready: boolean, activityId: string | null = null) {
+export function useFocusTimer(
+  courseId: string,
+  ready: boolean,
+  activityId: string | null = null,
+  milestoneId: string | null = null,
+) {
   const screenFocused = useIsFocused();
   const appActive = useAppActive();
   const [stopped, setStopped] = useState(false);
@@ -60,7 +66,7 @@ export function useFocusTimer(courseId: string, ready: boolean, activityId: stri
     try {
       while (pending.current.length > 0) {
         const stretch = pending.current[0];
-        await saveFocusTime(courseId, stretch.start, stretch.end, activityId);
+        await saveFocusTime(courseId, stretch.start, stretch.end, { activityId, milestoneId });
         pending.current.shift();
       }
       setSaveError(null);
@@ -69,7 +75,7 @@ export function useFocusTimer(courseId: string, ready: boolean, activityId: stri
     } finally {
       saving.current = false;
     }
-  }, [courseId, activityId]);
+  }, [courseId, activityId, milestoneId]);
 
   const bank = useCallback(
     (start: number, end: number) => {
