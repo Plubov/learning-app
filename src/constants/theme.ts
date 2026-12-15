@@ -39,6 +39,10 @@ export const Colors = {
     // Flashcards are colour coded violet wherever they are offered.
     flashcards: '#6B4F9E',
     flashcardsSoft: '#ECE6F4',
+    // Two more colours for numbers and small accents (statistics): blue
+    // and a warm orange-brown, both at least 4.8:1 on white.
+    info: '#1F6F94',
+    warm: '#B4570F',
     border: '#E3EBE7',
   },
   dark: {
@@ -60,6 +64,8 @@ export const Colors = {
     successSoft: '#18301F',
     flashcards: '#B9A2E0',
     flashcardsSoft: '#2A2238',
+    info: '#7CC6EA',
+    warm: '#F2A65A',
     border: '#3A4240',
   },
 } as const;

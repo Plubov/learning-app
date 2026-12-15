@@ -122,6 +122,16 @@ modes. `IconTile` takes `icon` for one of them, or `label` for a letter,
 a sign or an emoji where no icon fits. The tab bar keeps its thin outline
 icons; feedback marks (✓, ✕), the speaker and other emoji stay as they are.
 `Button` takes `icon` to show one in front of its title.
+With `background="icon"` an `IconTile` takes a see-through shade of its
+icon's own colour (the Today card: blue for a lesson, sage for an
+activity). Titles use an icon where one fits (Today: `daily`, the project
+goal: `goal`); emoji stay where none does (✨ for AI suggestions, 🎉, 💼).
+
+Numbers on the Stats tab are coloured by meaning and use tabular figures
+(`fontVariant: ['tabular-nums']`), so they line up: reviews `tint`, new
+words `flashcards`, remembered and coming up `info` (blue), time studied
+and words still learning `warm` (orange-brown), known words `success`.
+`info` and `warm` exist only for such accents.
 
 ## 7-day trends
 
