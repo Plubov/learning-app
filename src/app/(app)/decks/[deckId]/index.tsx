@@ -2,6 +2,7 @@ import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AreaPicker } from '@/components/area-picker';
 import { Button } from '@/components/button';
 import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
@@ -10,6 +11,8 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
+import { isArea, type Area } from '@/lib/areas';
+import { setDeckArea } from '@/lib/areas-data';
 import { removeDeck } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -98,6 +101,8 @@ export default function DeckScreen() {
       )}
       {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
 
+      <DeckArea deckId={deckId} />
+
       {deck && deck.items.length === 0 && (
         <ThemedText themeColor="textSecondary">{t('deck.empty')}</ThemedText>
       )}
@@ -133,6 +138,50 @@ export default function DeckScreen() {
         />
       )}
     </Screen>
+  );
+}
+
+/**
+ * The deck's area of life, for the spider chart on Stats. Only for decks
+ * without a course: a course's deck counts for the course's area, chosen in
+ * the course's settings.
+ */
+function DeckArea({ deckId }: { deckId: string }) {
+  const theme = useTheme();
+  const load = useCallback(async () => {
+    const [deck, courses] = await Promise.all([
+      supabase.from('decks').select('area').eq('id', deckId).single(),
+      supabase.from('courses').select('id').eq('deck_id', deckId).limit(1),
+    ]);
+    const error = deck.error ?? courses.error;
+    if (error) return { data: null, error };
+    return {
+      data: { area: isArea(deck.data?.area) ? deck.data.area : null, ofCourse: (courses.data ?? []).length > 0 },
+      error: null,
+    };
+  }, [deckId]);
+  const { data } = useFocusQuery(load);
+  const [area, setArea] = useState<Area | null | undefined>(undefined);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!data || data.ofCourse) return null;
+  const shown = area === undefined ? data.area : area;
+
+  function change(next: Area | null) {
+    const previous = shown;
+    setArea(next);
+    setError(null);
+    setDeckArea(deckId, next).catch((reason: unknown) => {
+      setArea(previous);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    });
+  }
+
+  return (
+    <>
+      <AreaPicker value={shown} onChange={change} />
+      {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
+    </>
   );
 }
 

@@ -1,4 +1,4 @@
-import { barHeights, formatDuration, rememberedPercent, weekdayLabel } from '@/lib/stats';
+import { barHeights, formatDuration, rememberedPercent, shortDuration, weekdayLabel } from '@/lib/stats';
 
 describe('rememberedPercent', () => {
   test('no reviews gives no percentage', () => {
@@ -55,5 +55,14 @@ describe('weekdayLabel', () => {
     expect(weekdayLabel('2026-11-17', 'de')).toBe('Di');
     expect(weekdayLabel('2026-11-13', 'ko')).toBe('금');
     expect(weekdayLabel('2026-11-15', 'es')).toBe('do');
+  });
+});
+
+describe('shortDuration', () => {
+  it('shows minutes below an hour and whole hours above', () => {
+    expect(shortDuration(45 * 60_000)).toBe('45 min');
+    expect(shortDuration(9 * 3600_000 + 20 * 60_000)).toBe('9 h');
+    expect(shortDuration(5 * 3600_000 + 45 * 60_000)).toBe('6 h');
+    expect(shortDuration(-1)).toBe('0 min');
   });
 });
