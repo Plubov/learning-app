@@ -15,18 +15,18 @@ import { useT } from '@/lib/i18n';
 export default function AppLayout() {
   const { t } = useT();
   // Has the learner picked their 5 areas of life? Until they have, the app
-  // shows only that choice (once, right after the first sign-in). If the
-  // profile cannot be read (offline), the app opens as usual.
-  const [areasChosen, setAreasChosen] = useState<boolean | null>(null);
+  // shows only that choice (once, right after the first sign-in). While the
+  // answer is on its way, and if the profile cannot be read (offline), the
+  // app opens as usual, so a start never waits for it.
+  const [areasMissing, setAreasMissing] = useState(false);
   useEffect(() => {
     loadChosenAreas().then(
-      (areas) => setAreasChosen(areas !== null),
-      () => setAreasChosen(true),
+      (areas) => setAreasMissing(areas === null),
+      () => {},
     );
   }, []);
 
-  if (areasChosen === null) return null;
-  if (!areasChosen) return <AreaChoice initial={[]} first onSaved={() => setAreasChosen(true)} />;
+  if (areasMissing) return <AreaChoice initial={[]} first onSaved={() => setAreasMissing(false)} />;
 
   // Titles of dynamic screens (deck, course, lesson, project) are set inside the screens.
   return (

@@ -621,7 +621,7 @@ under Settings. The area of a project or course is chosen when it is
 made and in its settings (gear on its page); a deck's on the deck's page,
 only for decks without a course (a course's deck counts for the course).
 The choice offers the 5 areas; one that is no longer among them can be
-kept but does not show on the chart.
+kept but does not show on the chart. A course can also be given its area in the settings box on its page.
 
 At the top of Stats a spider chart has the 5 areas as its axes, for the
 last 30 days. The filled shape is the time spent: focus timer time plus

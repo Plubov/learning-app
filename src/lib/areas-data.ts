@@ -37,7 +37,7 @@ export type AreaValue = { area: Area; ms: number; milestones: number };
 export type AreaChart = {
   /** The learner's 5 areas in their order, with time and milestones. */
   values: AreaValue[];
-  /** Projects and courses without one of the 5 areas (not on the chart). */
+  /** Projects, courses and decks without one of the 5 areas (not on the chart). */
   outside: number;
 };
 
@@ -52,14 +52,23 @@ export async function loadAreaChart(now: Date = new Date()): Promise<AreaChart |
   const chosen = await loadChosenAreas();
   if (!chosen) return null;
   const since = new Date(now.getTime() - AREA_CHART_DAYS * 24 * 60 * 60 * 1000);
-  const [stats, courses] = await Promise.all([
+  const [stats, courses, decks] = await Promise.all([
     supabase.rpc('area_stats', { p_since: since.toISOString() }),
-    supabase.from('courses').select('area').is('removed_at', null),
+    supabase.from('courses').select('area, deck_id').is('removed_at', null),
+    supabase.from('decks').select('id, area').is('removed_at', null),
   ]);
-  if (stats.error) throw new Error(stats.error.message);
-  if (courses.error) throw new Error(courses.error.message);
+  const failed = stats.error ?? courses.error ?? decks.error;
+  if (failed) throw new Error(failed.message);
+  const courseRows = courses.data ?? [];
+  const deckRows = decks.data ?? [];
+  // A course's deck counts for the course, so only decks without one are counted.
+  const courseDecks = new Set(courseRows.map((c) => c.deck_id));
+  const outside = [
+    ...courseRows,
+    ...deckRows.filter((d) => !courseDecks.has(d.id)),
+  ].filter((row) => !isArea(row.area) || !chosen.includes(row.area)).length;
   const byArea = new Map(
-    stats.data.filter((row) => isArea(row.area)).map((row) => [row.area as Area, row]),
+    (stats.data ?? []).filter((row) => isArea(row.area)).map((row) => [row.area as Area, row]),
   );
   return {
     values: chosen.map((area) => ({
@@ -67,6 +76,6 @@ export async function loadAreaChart(now: Date = new Date()): Promise<AreaChart |
       ms: Number(byArea.get(area)?.time_ms ?? 0),
       milestones: Number(byArea.get(area)?.milestones ?? 0),
     })),
-    outside: courses.data.filter((c) => !isArea(c.area) || !chosen.includes(c.area)).length,
+    outside,
   };
 }

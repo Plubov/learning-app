@@ -729,5 +729,5 @@ export const es: Record<TextKey, string> = {
   'area.settingsOpen': 'Cambiar áreas',
   'area.chartTitle': 'Áreas de vida · últimos {n} días',
   'area.chartEmpty': 'Asigna un área a tus proyectos, cursos y mazos (en sus ajustes) para ver aquí tu equilibrio.',
-  'area.outside': '{n} proyectos o cursos sin una de tus áreas no están en el gráfico.',
+  'area.outside': '{n} proyectos, cursos o mazos sin una de tus áreas no están en el gráfico.',
 };

@@ -729,5 +729,5 @@ export const ko: Record<TextKey, string> = {
   'area.settingsOpen': '영역 바꾸기',
   'area.chartTitle': '삶의 영역 · 최근 {n}일',
   'area.chartEmpty': '프로젝트, 코스, 덱에 영역을 정하면(각 설정에서) 여기서 균형을 볼 수 있어요.',
-  'area.outside': '내 영역이 없는 프로젝트·코스 {n}개는 차트에 없어요.',
+  'area.outside': '내 영역이 없는 프로젝트·코스·덱 {n}개는 차트에 없어요.',
 };

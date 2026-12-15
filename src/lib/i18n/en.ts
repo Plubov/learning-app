@@ -731,7 +731,7 @@ export const en = {
   'area.settingsOpen': 'Change areas',
   'area.chartTitle': 'Areas of life · last {n} days',
   'area.chartEmpty': 'Give your projects, courses and decks an area (in their settings) to see your balance here.',
-  'area.outside': '{n} projects or courses without one of your areas are not in the chart.',
+  'area.outside': '{n} projects, courses or decks without one of your areas are not in the chart.',
 } as const;
 
 export type TextKey = keyof typeof en;

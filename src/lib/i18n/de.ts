@@ -729,5 +729,5 @@ export const de: Record<TextKey, string> = {
   'area.settingsOpen': 'Bereiche ändern',
   'area.chartTitle': 'Lebensbereiche · letzte {n} Tage',
   'area.chartEmpty': 'Gib deinen Projekten, Kursen und Decks einen Bereich (in ihren Einstellungen), dann siehst du hier deine Balance.',
-  'area.outside': '{n} Projekte oder Kurse ohne einen deiner Bereiche sind nicht im Diagramm.',
+  'area.outside': '{n} Projekte, Kurse oder Decks ohne einen deiner Bereiche sind nicht im Diagramm.',
 };
