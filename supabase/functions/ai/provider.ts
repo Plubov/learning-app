@@ -8,11 +8,17 @@
  *   'light' - the small, cheap model for lesson content, practice and chat
  *   'read'  - the model that reads uploaded files into text: many pages, so
  *             speed and price matter, but formulas and handwriting must be right
- * The provider decides which model a tier means. Today that comes from the
- * function's secrets; when users choose their own model (ai_connections),
- * getProvider() is the one place that has to look at their choice.
+ * Each tier goes to its own provider, and the provider decides which model
+ * the tier means. Today both come from the function's secrets:
+ *   AI_PROVIDER_<TIER>  'anthropic' or 'openrouter' (default: AI_PROVIDER,
+ *                       else 'anthropic')
+ *   AI_MODEL_<TIER>     the model, in that provider's naming
+ * so, e.g., the cheap 'light' tasks can run on another service than plans.
+ * When users choose their own model (ai_connections), getProvider() is the
+ * one place that has to look at their choice.
  */
 import { AnthropicProvider } from './anthropic.ts';
+import { OpenRouterProvider } from './openrouter.ts';
 
 export type Tier = 'plan' | 'light' | 'read';
 
@@ -58,8 +64,24 @@ export class AiError extends Error {
   }
 }
 
-export function getProvider(): AiProvider {
-  const name = Deno.env.get('AI_PROVIDER') ?? 'anthropic';
+const PROVIDER_SECRETS: Record<Tier, string> = {
+  plan: 'AI_PROVIDER_PLAN',
+  light: 'AI_PROVIDER_LIGHT',
+  read: 'AI_PROVIDER_READ',
+};
+
+/** The adapter a tier is sent to. */
+function providerFor(tier: Tier): AiProvider {
+  const name = Deno.env.get(PROVIDER_SECRETS[tier]) || Deno.env.get('AI_PROVIDER') || 'anthropic';
   if (name === 'anthropic') return new AnthropicProvider();
+  if (name === 'openrouter') return new OpenRouterProvider();
   throw new AiError(`Unknown AI provider "${name}"`, 500);
+}
+
+/** Sends each request to the provider of its tier. */
+export function getProvider(): AiProvider {
+  return {
+    modelFor: (tier) => providerFor(tier).modelFor(tier),
+    complete: (request) => providerFor(request.tier).complete(request),
+  };
 }

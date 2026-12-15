@@ -51,8 +51,9 @@ Project:
 
 - [x] Edge Function with the internal AI interface and one provider adapter
 - [x] ai_usage (server key as a secret for now)
-- [ ] Second provider adapter: Google Gemini (cheaper per call), chosen on
-      the server; app code and prompts stay provider-neutral
+- [x] Second provider adapter: OpenRouter (many models, e.g. cheaper ones
+      for the 'light' tier), chosen per tier on the server; app code and
+      prompts stay provider-neutral
 - [ ] ai_connections; own API key and model entered in settings
 - [ ] Paste a word list or text, review proposed items, confirm to save
 - [x] Output validation against a schema

@@ -356,11 +356,12 @@ Claude subscriptions cannot be connected; Anthropic permits API keys only.
 The user picks connection and model in settings. One tested default model is
 recommended. The app works without AI for plain reviewing.
 
-Current state: one connection only. The server holds a single provider key as
-an Edge Function secret, used for every account, with a daily limit of AI
-calls per user. Code asks for a tier ('plan' = strong model, 'light' = small
-model), never for a model; which model a tier means is decided in one place
-on the server (today from secrets, later from the user's own choice), so
+Current state: no user connections yet. The server holds the provider keys
+(Anthropic, OpenRouter) as Edge Function secrets, used for every account,
+with a daily limit of AI calls per user. Code asks for a tier ('plan' =
+strong model, 'light' = small model, 'read' = reading files), never for a
+model; which provider and model a tier means is decided in one place on the
+server (today from secrets, per tier, later from the user's own choice), so
 letting users pick their model needs no change to screens or prompts.
 
 ## Gamification
