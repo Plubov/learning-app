@@ -193,17 +193,12 @@ export function TabBarView({
     <View pointerEvents="box-none" style={[styles.place, { bottom: insets.bottom + GAP }]}>
       <View
         accessibilityRole="tablist"
-        // The inner width, without the 1-pixel border on each side.
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width - 2)}
-        style={[
-          styles.bar,
-          cardShadow,
-          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-        ]}>
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        style={[styles.bar, cardShadow, { backgroundColor: theme.backgroundElement }]}>
         {width > 0 && highlighted && (
           <Animated.View
             pointerEvents="none"
-            style={[styles.highlight, { backgroundColor: theme.tintSoft, transform: [{ translateX }] }]}
+            style={[styles.highlight, { backgroundColor: theme.tint, transform: [{ translateX }] }]}
           />
         )}
         {TABS.map((tab, i) => {
@@ -227,7 +222,7 @@ export function TabBarView({
                   <TabIcon name={tab.name} color={theme.textSecondary} />
                   {highlighted && (
                     <Animated.View style={[StyleSheet.absoluteFill, styles.center, { opacity: near }]}>
-                      <TabIcon name={tab.name} color={theme.tint} />
+                      <TabIcon name={tab.name} color={theme.onTint} />
                     </Animated.View>
                   )}
                 </View>
@@ -248,7 +243,6 @@ const styles = StyleSheet.create({
     maxWidth: MAX_BAR_WIDTH,
     height: BAR_HEIGHT,
     borderRadius: BAR_HEIGHT / 2,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },

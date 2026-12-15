@@ -1,16 +1,18 @@
 import { router, usePathname } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
 import { useMemo, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TABS, tabOf, TabPositionBridge, useTabPosition } from '@/components/floating-tab-bar';
 import { GoalBar } from '@/components/goal-bar';
 import { PressScale } from '@/components/press-scale';
 import { SwipeLock } from '@/components/swipe-lock';
+import { TabIcon } from '@/components/tab-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useT, type TextKey } from '@/lib/i18n';
 
 /** The title of each tab, shown in the shared header. */
@@ -31,6 +33,7 @@ export const unstable_settings = { initialRouteName: 'index' };
 /** The gear at the top left of every tab: opens the settings (language, sound, voices, keyboard, account). */
 function SettingsButton() {
   const { t } = useT();
+  const theme = useTheme();
   return (
     <PressScale
       small
@@ -38,7 +41,7 @@ function SettingsButton() {
       accessibilityRole="button"
       accessibilityLabel={t('settings.title')}
       hitSlop={Spacing.two}>
-      <Text style={styles.gear}>⚙️</Text>
+      <TabIcon name="settings" color={theme.textSecondary} />
     </PressScale>
   );
 }
@@ -143,6 +146,5 @@ const styles = StyleSheet.create({
   },
   titles: { flex: 1, height: 26 },
   titleBox: { justifyContent: 'center' },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
-  gear: { fontSize: 22, lineHeight: 28 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: 700 },
 });

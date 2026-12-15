@@ -64,7 +64,7 @@ export function GoalBar() {
               </ThemedText>
             )}
           </View>
-          <ProgressBar value={progress} />
+          <ProgressBar value={progress} kind="goal" />
         </View>
       }>
       <View style={styles.row}>
