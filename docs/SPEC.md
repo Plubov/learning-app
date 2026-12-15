@@ -265,7 +265,9 @@ connection, and the browser asks once for the microphone). In the phone
 app and in browsers without it, answers are typed. A development build
 with a recognition package would bring it to the phone app later.
 
-The app has four tabs at the bottom, from left to right; it opens on Home:
+The app has four tabs at the bottom, from left to right; it opens on Home.
+Swiping left or right on a tab moves to the next one (the header with the
+goal stays in place):
 
 - Stats has the statistics and the daily goals. It starts with the
   areas chart (see "Areas of life").
