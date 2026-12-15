@@ -356,12 +356,25 @@ Claude subscriptions cannot be connected; Anthropic permits API keys only.
 The user picks connection and model in settings. One tested default model is
 recommended. The app works without AI for plain reviewing.
 
-Current state: one connection only. The server holds a single provider key as
-an Edge Function secret, used for every account, with a daily limit of AI
-calls per user. Code asks for a tier ('plan' = strong model, 'light' = small
-model), never for a model; which model a tier means is decided in one place
-on the server (today from secrets, later from the user's own choice), so
+Current state: no user connections yet. The server holds the provider keys
+(Anthropic, OpenRouter) as Edge Function secrets, used for every account,
+with a daily limit of AI calls per user. Code asks for a tier ('plan' =
+strong model, 'light' = small model, 'read' = reading files), never for a
+model; which provider and model a tier means is decided in one place on the
+server (today from secrets, per tier, later from the user's own choice), so
 letting users pick their model needs no change to screens or prompts.
+
+Own model per tier (Settings → AI models): for "Lessons and translations"
+(light) and "Course plans and homework checks" (plan) the learner picks the
+standard or one of the models on the server's allowed lists (secrets
+`AI_LIGHT_MODELS`, `AI_PLAN_MODELS`: OpenRouter model ids, comma-separated;
+nobody can pick a model outside them). Each row shows the model's price per
+million tokens (from OpenRouter's public model list) and the learner's own
+calls and average cost per call over 30 days (from `ai_usage`), so models
+can be compared by switching. The choice applies from the next call;
+requests with files (homework photos, uploads) always use the standard,
+as a chosen model may not read images or PDFs. Reading files ('read' tier)
+cannot be chosen.
 
 ## Gamification
 

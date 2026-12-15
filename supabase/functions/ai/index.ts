@@ -23,6 +23,8 @@
  *                      as a draft the learner edits (stored by the app)
  *   suggest_activities on demand: 2 to 4 activities outside the app for a
  *                      course's stage or a project's milestone (a draft too)
+ *   list_models        no AI call: the models the learner may choose for the
+ *                      light tasks, with prices and their own usage
  *
  * Rules kept here (CLAUDE.md): the provider key stays on the server, output
  * is validated before it is stored, every call writes one ai_usage row, and
@@ -77,7 +79,10 @@ import {
 import { cleanChoice, sectionPreview, splitSections } from '../_shared/material-sections.ts';
 import {
   AiError,
+  allowedModels,
+  CHOOSABLE_TIERS,
   getProvider,
+  type ModelChoices,
   type AiAttachment,
   type AiMessage,
   type AiRequest,
@@ -200,7 +205,8 @@ async function runAi<T>(
   request: AiRequest,
   validate: (value: unknown) => Validated<T>,
 ): Promise<{ value: T; model: string }> {
-  const provider = getProvider();
+  // A request with files keeps the standard model: a chosen one may not read images or PDFs.
+  const provider = getProvider(request.attachments?.length ? {} : await modelChoices(ctx));
   let messages = request.messages;
   let problem = '';
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -239,6 +245,25 @@ async function runAi<T>(
     ];
   }
   throw new AiError(`The AI answer was not usable (${problem}). Try again.`, 502);
+}
+
+/**
+ * The learner's own models per tier, each only while it is still on the
+ * allowed list; a tier without a choice uses the server's standard.
+ */
+async function modelChoices(ctx: Context): Promise<ModelChoices> {
+  const { data } = await ctx.supabase
+    .from('profiles')
+    .select('ai_light_model, ai_plan_model')
+    .eq('user_id', userId(ctx))
+    .maybeSingle();
+  const row = data as { ai_light_model: string | null; ai_plan_model: string | null } | null;
+  const choices: ModelChoices = {};
+  const light = row?.ai_light_model;
+  const plan = row?.ai_plan_model;
+  if (light && allowedModels('light').includes(light)) choices.light = light;
+  if (plan && allowedModels('plan').includes(plan)) choices.plan = plan;
+  return choices;
 }
 
 type LessonRow = {
@@ -1151,6 +1176,84 @@ function isoDay(value: unknown): string {
     : new Date().toISOString().slice(0, 10);
 }
 
+type ModelInfo = { name: string; inputPerM: number | null; outputPerM: number | null };
+
+/** OpenRouter's public model list (names, prices), kept while the function instance lives. */
+let modelInfo: { at: number; byId: Map<string, ModelInfo> } | null = null;
+
+async function loadModelInfo(): Promise<Map<string, ModelInfo>> {
+  if (modelInfo && Date.now() - modelInfo.at < 60 * 60 * 1000) return modelInfo.byId;
+  const byId = new Map<string, ModelInfo>();
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(10_000) });
+    const list = ((await response.json()) as { data?: unknown[] }).data ?? [];
+    for (const entry of list) {
+      const m = entry as { id?: string; name?: string; pricing?: { prompt?: string; completion?: string } };
+      if (!m.id) continue;
+      const perM = (price?: string) => (price === undefined || isNaN(Number(price)) ? null : Number(price) * 1e6);
+      byId.set(m.id, { name: m.name ?? m.id, inputPerM: perM(m.pricing?.prompt), outputPerM: perM(m.pricing?.completion) });
+    }
+    modelInfo = { at: Date.now(), byId };
+  } catch {
+    // Without the list the ids are shown without names and prices.
+  }
+  return byId;
+}
+
+/**
+ * Per choosable tier (light, plan): the server's standard and the allowed
+ * models (secrets AI_LIGHT_MODELS, AI_PLAN_MODELS) with names and prices,
+ * the learner's choice, and their own calls and average cost per model over
+ * the last 30 days, for comparing. No AI call, no usage row.
+ */
+async function listModels(ctx: Context): Promise<unknown> {
+  const [info, chosen, usage] = await Promise.all([
+    loadModelInfo(),
+    modelChoices(ctx),
+    ctx.supabase
+      .from('ai_usage')
+      .select('model, cost_estimate, ok')
+      .gte('created_at', new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+      .limit(5000),
+  ]);
+  if (usage.error) throw new AiError(`Database error (usage): ${usage.error.message}`, 500);
+  const stats = new Map<string, { calls: number; failed: number; cost: number; priced: number }>();
+  for (const row of usage.data as { model: string; cost_estimate: number | null; ok: boolean }[]) {
+    const entry = stats.get(row.model) ?? { calls: 0, failed: 0, cost: 0, priced: 0 };
+    entry.calls += 1;
+    if (!row.ok) entry.failed += 1;
+    if (row.cost_estimate !== null) {
+      entry.cost += Number(row.cost_estimate);
+      entry.priced += 1;
+    }
+    stats.set(row.model, entry);
+  }
+  const describe = (id: string) => {
+    const known = info.get(id);
+    const used = stats.get(id);
+    return {
+      id,
+      name: known?.name ?? id,
+      inputPerM: known?.inputPerM ?? null,
+      outputPerM: known?.outputPerM ?? null,
+      calls: used?.calls ?? 0,
+      failed: used?.failed ?? 0,
+      avgCost: used && used.priced > 0 ? used.cost / used.priced : null,
+    };
+  };
+  const standard = getProvider();
+  return Object.fromEntries(
+    CHOOSABLE_TIERS.map((tier) => [
+      tier,
+      {
+        standard: describe(standard.modelFor(tier)),
+        models: allowedModels(tier).map(describe),
+        chosen: chosen[tier] ?? null,
+      },
+    ]),
+  );
+}
+
 const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   plan_course: planCourse,
   prepare_lesson: prepareLesson,
@@ -1163,7 +1266,11 @@ const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   check_answer: checkAnswer,
   suggest_roadmap: suggestRoadmap,
   suggest_activities: suggestActivities,
+  list_models: listModels,
 };
+
+/** Tasks that make no AI call: not held back by the daily limit. */
+const FREE_TASKS = new Set(['list_models']);
 
 const handle = withSupabase({ auth: 'user' }, async (req, ctx) => {
   let task = 'unknown';
@@ -1172,7 +1279,7 @@ const handle = withSupabase({ auth: 'user' }, async (req, ctx) => {
     task = typeof body?.task === 'string' ? body.task : 'unknown';
     const run = TASKS[task];
     if (!body || !run) throw new AiError('Unknown task', 400);
-    if ((await usageSince(ctx)) >= DAILY_CALLS) {
+    if (!FREE_TASKS.has(task) && (await usageSince(ctx)) >= DAILY_CALLS) {
       throw new AiError('The daily AI limit is reached. Try again tomorrow.', 429);
     }
     const result = await run(ctx, body);

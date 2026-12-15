@@ -436,7 +436,11 @@ role; the owner can read it. It also backs the daily limit per user.
 `user_id` (primary key), `display_name`, `timezone` (IANA name, default
 'UTC'; the app keeps it equal to the device's), `reminder_time`,
 `daily_goal` (reviews per day, default 20), `daily_points` (points per day,
-default 100; reaching either goal completes the day), `push_token` null.
+default 100; reaching either goal completes the day), `push_token` null,
+`ai_light_model` and `ai_plan_model` null (the learner's own AI model for
+the light and plan tasks, an OpenRouter id; null = the server's standard;
+the Edge Function uses it only while it is on the allowed list in the
+secrets `AI_LIGHT_MODELS` / `AI_PLAN_MODELS`).
 Created automatically for each new user by the `on_auth_user_created`
 trigger.
 

@@ -161,3 +161,43 @@ export async function suggestActivities(
     ];
   });
 }
+
+/** A model on offer for one tier, with prices and the learner's own use of it. */
+export type ModelOption = {
+  id: string;
+  name: string;
+  /** US dollars per million tokens; null when unknown. */
+  inputPerM: number | null;
+  outputPerM: number | null;
+  /** The learner's calls with it in the last 30 days, and how many failed. */
+  calls: number;
+  failed: number;
+  /** Average US dollars per call over those calls; null when unknown. */
+  avgCost: number | null;
+};
+
+export type ModelTier = 'light' | 'plan';
+
+export type TierModels = { standard: ModelOption; models: ModelOption[]; chosen: string | null };
+
+/**
+ * The models the learner may choose for the light and plan tasks (the list
+ * is kept on the server), with prices and their own usage. Makes no AI call.
+ */
+export async function listModels(): Promise<Record<ModelTier, TierModels>> {
+  const data = await callAi({ task: 'list_models' });
+  const result = (data as { result?: Record<ModelTier, TierModels> } | null)?.result;
+  if (!result?.light || !result?.plan) throw new Error('No model list');
+  return result;
+}
+
+/** Saves the learner's model for a tier; null goes back to the standard. */
+export async function chooseModel(tier: ModelTier, id: string | null): Promise<void> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error('Not logged in');
+  const { error } = await supabase
+    .from('profiles')
+    .update(tier === 'light' ? { ai_light_model: id } : { ai_plan_model: id })
+    .eq('user_id', auth.user.id);
+  if (error) throw new Error(error.message);
+}

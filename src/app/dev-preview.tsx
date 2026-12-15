@@ -8,6 +8,7 @@ import { DesignPanel } from '@/components/design-panel';
 import { ActivityList } from '@/components/activity-list';
 import { CoursePath } from '@/components/course-path';
 import { TimeBanner } from '@/components/time-banner';
+import { ModelTierPicker } from '@/components/model-tier-picker';
 import { ProjectRoadmap } from '@/components/project-roadmap';
 import { TodayCard } from '@/components/today-card';
 import { Screen } from '@/components/screen';
@@ -425,6 +426,48 @@ function SampleProject({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The AI models screen with sample models (the real list comes from the server). */
+function SampleModels({ onClose }: { onClose: () => void }) {
+  const option = (id: string, name: string, input: number, output: number, calls = 0, avgCost: number | null = null) => ({
+    id,
+    name,
+    inputPerM: input,
+    outputPerM: output,
+    calls,
+    failed: 0,
+    avgCost,
+  });
+  const wait = () => new Promise<void>((resolve) => setTimeout(resolve, 300));
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <ModelTierPicker
+        tier="light"
+        choose={wait}
+        models={{
+          standard: option('claude-haiku-5-5', 'claude-haiku-5-5', 0.1, 0.5, 62, 0.0016),
+          chosen: 'deepseek/deepseek-v4.1-flash',
+          models: [
+            option('google/gemini-3.5-flash-lite', 'Google: Gemini 3.5 Flash Lite', 0.3, 2.5),
+            option('mistralai/mistral-small-2603', 'Mistral: Mistral Small 4', 0.15, 0.6),
+            option('deepseek/deepseek-v4.1-flash', 'DeepSeek: DeepSeek V4.1 Flash', 0.05, 0.48, 12, 0.0011),
+            option('z-ai/glm-5.3-flash', 'Z.ai: GLM 5.3 Flash', 0.042, 0.184),
+          ],
+        }}
+      />
+      <ModelTierPicker
+        tier="plan"
+        choose={wait}
+        models={{
+          standard: option('claude-opus-5-5', 'claude-opus-5-5', 4, 20, 13, 0.22),
+          chosen: null,
+          models: [],
+        }}
+      />
+    </Screen>
+  );
+}
+
 function Preview() {
   const [sample, setSample] = useState<RunMode | null>(null);
   const [correct, setCorrect] = useState(true);
@@ -437,12 +480,14 @@ function Preview() {
   const [course, setCourse] = useState(false);
   const [sampleTimer, setSampleTimer] = useState(false);
   const [sampleToday, setSampleToday] = useState(false);
+  const [sampleModels, setSampleModels] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
   if (course) return <SampleCourse onClose={() => setCourse(false)} />;
   if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
   if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
+  if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
 
   return (
     <SessionLayout
@@ -466,6 +511,7 @@ function Preview() {
       <Button title="Sample course path" variant="secondary" onPress={() => setCourse(true)} />
       <Button title="Sample timer" variant="secondary" onPress={() => setSampleTimer(true)} />
       <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
+      <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>

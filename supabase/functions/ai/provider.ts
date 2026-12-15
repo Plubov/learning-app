@@ -8,11 +8,18 @@
  *   'light' - the small, cheap model for lesson content, practice and chat
  *   'read'  - the model that reads uploaded files into text: many pages, so
  *             speed and price matter, but formulas and handwriting must be right
- * The provider decides which model a tier means. Today that comes from the
- * function's secrets; when users choose their own model (ai_connections),
- * getProvider() is the one place that has to look at their choice.
+ * Each tier goes to its own provider, and the provider decides which model
+ * the tier means. The standard comes from the function's secrets:
+ *   AI_PROVIDER_<TIER>  'anthropic' or 'openrouter' (default: AI_PROVIDER,
+ *                       else 'anthropic')
+ *   AI_MODEL_<TIER>     the model, in that provider's naming
+ * so, e.g., the cheap 'light' tasks can run on another service than plans.
+ * A learner may also pick their own model for 'light' and 'plan' from the
+ * allowed lists (AI_LIGHT_MODELS, AI_PLAN_MODELS; stored in profiles);
+ * getProvider() is the one place that applies that choice.
  */
 import { AnthropicProvider } from './anthropic.ts';
+import { OpenRouterProvider } from './openrouter.ts';
 
 export type Tier = 'plan' | 'light' | 'read';
 
@@ -58,8 +65,51 @@ export class AiError extends Error {
   }
 }
 
-export function getProvider(): AiProvider {
-  const name = Deno.env.get('AI_PROVIDER') ?? 'anthropic';
+const PROVIDER_SECRETS: Record<Tier, string> = {
+  plan: 'AI_PROVIDER_PLAN',
+  light: 'AI_PROVIDER_LIGHT',
+  read: 'AI_PROVIDER_READ',
+};
+
+/** The adapter a tier is sent to. */
+function providerFor(tier: Tier): AiProvider {
+  const name = Deno.env.get(PROVIDER_SECRETS[tier]) || Deno.env.get('AI_PROVIDER') || 'anthropic';
   if (name === 'anthropic') return new AnthropicProvider();
+  if (name === 'openrouter') return new OpenRouterProvider();
   throw new AiError(`Unknown AI provider "${name}"`, 500);
+}
+
+/** The tiers a learner may choose a model for; 'read' (files) always uses the standard. */
+export type ChoosableTier = 'light' | 'plan';
+export const CHOOSABLE_TIERS: readonly ChoosableTier[] = ['light', 'plan'];
+
+/** The learner's own models (OpenRouter ids, already checked against the allowed lists). */
+export type ModelChoices = Partial<Record<ChoosableTier, string>>;
+
+/**
+ * Sends each request to the provider of its tier: the learner's own model
+ * when they chose one for that tier, else the server's standard.
+ */
+export function getProvider(choices: ModelChoices = {}): AiProvider {
+  const pick = (tier: Tier) => {
+    const chosen = tier === 'read' ? undefined : choices[tier];
+    return chosen ? new OpenRouterProvider(chosen) : providerFor(tier);
+  };
+  return {
+    modelFor: (tier) => pick(tier).modelFor(tier),
+    complete: (request) => pick(request.tier).complete(request),
+  };
+}
+
+const ALLOWED_SECRETS: Record<ChoosableTier, string> = {
+  light: 'AI_LIGHT_MODELS',
+  plan: 'AI_PLAN_MODELS',
+};
+
+/** The OpenRouter models learners may choose for a tier (secret AI_<TIER>_MODELS, comma-separated). */
+export function allowedModels(tier: ChoosableTier): string[] {
+  return (Deno.env.get(ALLOWED_SECRETS[tier]) ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id !== '');
 }

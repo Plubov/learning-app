@@ -123,8 +123,13 @@ guidance (always read the versioned Expo docs, not memory).
   `npx deno check --config supabase/functions/ai/deno.json supabase/functions/ai/index.ts`,
   deploy with `npx supabase functions deploy ai`
 - AI secrets (server only, never in `.env`):
-  `npx supabase secrets set ANTHROPIC_API_KEY=...`; optional
-  `AI_MODEL_PLAN`, `AI_MODEL_LIGHT`, `AI_DAILY_CALLS`, `AI_DAILY_PLANS`
+  `npx supabase secrets set ANTHROPIC_API_KEY=...` and/or
+  `OPENROUTER_API_KEY=...`; per tier (PLAN, LIGHT, READ) optional
+  `AI_PROVIDER_<TIER>` ('anthropic' default, or 'openrouter') and
+  `AI_MODEL_<TIER>` (required for an OpenRouter tier: its model id);
+  `AI_LIGHT_MODELS`, `AI_PLAN_MODELS` (OpenRouter ids learners may pick in
+  Settings → AI models, comma-separated);
+  `AI_DAILY_CALLS`, `AI_DAILY_PLANS`
 - One-time setup per machine: `npx supabase login`, then
   `npx supabase link --project-ref kwyrtvjirgqzzxzdxpqu` (asks for the
   database password)
