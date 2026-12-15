@@ -5,7 +5,7 @@ import { IconTile } from '@/components/icon-tile';
 import { PressScale } from '@/components/press-scale';
 import { usePop, useShake } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { glow, Radius, Spacing } from '@/constants/theme';
+import { raised, Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong' | 'done';
@@ -49,7 +49,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, l
   const colors = {
     idle: [{ borderColor: 'transparent', backgroundColor: theme.backgroundElement }, cardShadow],
     // Filled: "my choice". It never looks like "right" (light with a green edge).
-    selected: [{ borderColor: theme.tint, backgroundColor: theme.tint }, glow(theme.tint)],
+    selected: [{ borderColor: theme.tint, backgroundColor: theme.tint }, raised(theme.tint)],
     correct: { borderColor: theme.success, backgroundColor: theme.successSoft },
     wrong: { borderColor: theme.danger, backgroundColor: theme.dangerSoft },
     done: { borderColor: 'transparent', backgroundColor: theme.backgroundElement },
@@ -74,7 +74,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, l
           { borderRadius: compact ? radius.control : radius.card },
           colors,
           state === 'done' && styles.faded,
-          lifted && [styles.lifted, glow(theme.tint)],
+          lifted && [styles.lifted, raised(theme.tint)],
         ]}>
         {marker !== undefined && !compact && (
           <IconTile label={tile.label} background={tile.background} color={tile.color} size={34} />

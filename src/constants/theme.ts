@@ -2,30 +2,32 @@
  * The app's colours, for light and dark mode. Every screen reads its colours
  * from here, so changing a value here changes it everywhere.
  *
- * Design language: the "Todo List App" Figma community template (calm sage
- * green on light grey, white cards, Poppins). See docs/DESIGN.md for the
- * source values and why some were made a little darker.
+ * Design language: style "D1" (chosen 2026-12-15, mock-ups in the Figma
+ * file "Learning app – style directions"): a fresh green, the rounded
+ * font Nunito, white cards on a soft shadow, buttons and the big green
+ * cards with a darker raised edge (`raised()`). See docs/DESIGN.md.
  */
 
 import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    // Near white with a breath of green; AppBackground adds soft sage patches.
-    background: '#F6F8F7',
+    // A very dark green instead of black: softer, still 15:1 on white.
+    text: '#1D2925',
+    // Near white with a breath of green; AppBackground adds soft patches.
+    background: '#F3F8F5',
     // Colour of the soft patches AppBackground draws on the page.
-    backgroundAccent: '#55847A',
+    backgroundAccent: '#2FBF86',
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E2E8E6',
-    textSecondary: '#5A5A5A',
-    // Sage green, a little darker than the template's #55847A so white text
-    // on buttons and green text on grey stay easy to read.
-    tint: '#467268',
-    tintSoft: '#E8F1EE',
-    // Large coloured areas (header of home and course screens, decoration):
-    // the template's #55847A, a shade darker so small white text on it is readable.
-    hero: '#4D7A70',
+    backgroundSelected: '#E2EBE6',
+    textSecondary: '#5C6B66',
+    // Fresh green, deep enough that white button text (5.3:1) and green
+    // text on tintSoft (4.6:1) stay easy to read.
+    tint: '#1B7A52',
+    tintSoft: '#E2F4EB',
+    // The big green cards (daily session, course and lesson headers): a
+    // little brighter than tint, white text on it still 4.7:1.
+    hero: '#1E8458',
     // Text on hero areas.
     onHero: '#FFFFFF',
     // Text and icons on top of tint, hero, success, danger and flashcards.
@@ -37,7 +39,7 @@ export const Colors = {
     // Flashcards are colour coded violet wherever they are offered.
     flashcards: '#6B4F9E',
     flashcardsSoft: '#ECE6F4',
-    border: '#E1E6E4',
+    border: '#E3EBE7',
   },
   dark: {
     text: '#F2F2F2',
@@ -46,9 +48,10 @@ export const Colors = {
     backgroundElement: '#222826',
     backgroundSelected: '#2C3532',
     textSecondary: '#A7B0AC',
-    tint: '#8DBDB1',
-    tintSoft: '#22332F',
-    hero: '#355E55',
+    tint: '#5FD3A0',
+    tintSoft: '#1C3A2E',
+    // The same green cards as in light mode, white text on them.
+    hero: '#1E8458',
     onHero: '#FFFFFF',
     onTint: '#0F1412',
     danger: '#F07A73',
@@ -73,7 +76,7 @@ export type AppearanceMode = 'system' | ColorScheme;
  * soft patches on it. Buttons and links stay sage green in every one.
  */
 export const PASTELS = {
-  sage: { background: '#F6F8F7', accent: '#55847A' },
+  sage: { background: '#F3F8F5', accent: '#2FBF86' },
   mint: { background: '#EFF8F2', accent: '#6DBB92' },
   sky: { background: '#EFF5FB', accent: '#7FAEDB' },
   lavender: { background: '#F4F1FB', accent: '#A898D9' },
@@ -164,6 +167,9 @@ export const CardInk = {
   button: '#17171A',
   onButton: '#FFFFFF',
 } as const;
+
+/** Today's goal bar (orange, like the streak flame), the same in both modes. */
+export const GoalColor = '#F2A21B';
 
 /** A see-through white for chips on the coloured hero areas (on `hero`, both modes). */
 export const HeroChip = 'rgba(255, 255, 255, 0.18)';
@@ -312,29 +318,43 @@ export function fontForWeight(weight: string | number | undefined): string {
  */
 export const Radius = {
   /** Text fields, word tiles, chips, small badges. */
-  control: 12,
+  control: 14,
   /** Buttons (0 gives square buttons). */
-  button: 14,
+  button: 16,
   /** Answer cards, list rows, stat boxes. */
-  card: 16,
+  card: 20,
   /** Large cards and panels: the coloured header card, the feedback panel. */
   sheet: 24,
 } as const;
 
 /**
- * The soft, wide shadow that lifts white cards off the light background;
- * cards have no border.
+ * The soft shadow that lifts white cards off the light background (a wide
+ * green-grey one and a thin dark one right under the edge); cards have no
+ * border.
  */
 export function cardShadow(percent: number) {
-  return { boxShadow: `0px 4px 24px rgba(0, 0, 0, ${Math.max(0, percent) / 100})` } as const;
+  const wide = Math.max(0, percent) / 100;
+  return {
+    boxShadow: `0px 6px 18px rgba(20, 60, 42, ${wide}), 0px 1px 2px rgba(0, 0, 0, ${wide * 0.6})`,
+  } as const;
 }
 /** Strength of the card shadow in percent (the shadow's opacity). */
 export const DEFAULT_SHADOW = 7;
 export const CardShadow = cardShadow(DEFAULT_SHADOW);
 
-/** A coloured glow under a main button, in the button's own colour. */
-export function glow(color: string) {
-  return { boxShadow: `0px 8px 18px ${color}59` } as const;
+/** The darker shade of a colour used for its raised edge. */
+export function edgeOf(color: string): string {
+  return mixColors(color, '#000000', 0.25);
+}
+
+/**
+ * A raised edge: a 4-pixel band in a darker shade under a button or a big
+ * green card, so it looks like a key that can be pressed. A shadow, not a
+ * border, so it does not change the element's height. `edge` overrides the
+ * shade (secondary buttons use a deeper soft green).
+ */
+export function raised(color: string, edge = edgeOf(color)) {
+  return { boxShadow: `0px 4px 0px ${edge}` } as const;
 }
 
 export const Spacing = {

@@ -16,7 +16,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
-import { CardShadow, glow, Radius, Spacing } from '@/constants/theme';
+import { CardShadow, raised, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse, suggestActivities } from '@/lib/ai';
@@ -195,7 +195,7 @@ export default function CourseScreen() {
       <Stack.Screen options={{ title: course.title ?? t('course.title') }} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
-      <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
+      <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
         <View style={styles.spread}>
           <ThemedText style={[styles.heroCount, { color: theme.onHero }]}>
             {done} / {lessons.length}
