@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -133,18 +134,17 @@ export function TodayCard({
               </ThemedText>
             </View>
             {canStart && (
-              <Pressable
+              <PressScale
                 onPress={() => actions.start(entry)}
                 accessibilityRole="button"
                 accessibilityLabel={t('activity.start', { title: entry.title })}
                 hitSlop={Spacing.one}
-                style={({ pressed }) => [
+                style={[
                   styles.play,
                   { backgroundColor: theme.tint },
-                  pressed && styles.pressed,
                 ]}>
                 <ThemedText style={[styles.playIcon, { color: theme.onTint }]}>▶</ThemedText>
-              </Pressable>
+              </PressScale>
             )}
           </ThemedView>
         );
@@ -205,6 +205,5 @@ const styles = StyleSheet.create({
   doneTitle: { textDecorationLine: 'line-through' },
   play: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   playIcon: { fontSize: 15, lineHeight: 18, marginLeft: 2 },
-  pressed: { opacity: 0.6 },
   allDone: { borderRadius: Radius.card, padding: Spacing.three, alignItems: 'center' },
 });

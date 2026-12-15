@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { useNativeDriver } from '@/components/session/motion';
+import { easeOut, useNativeDriver } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Duration } from '@/constants/motion';
 import { ICON_COLORS, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 import { AREA_ICONS, areaLabelKey } from '@/lib/areas';
@@ -34,11 +36,18 @@ export function AreaRadar({ values }: Props) {
   const { radius: radii } = useTokens();
   const { t } = useT();
   const [width, setWidth] = useState(0);
+  const reduced = useReducedMotion();
   const [grow] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (width === 0) return;
-    const animation = Animated.spring(grow, { toValue: 1, friction: 7, tension: 50, useNativeDriver });
+    // From 90 %, not from nothing; with "reduce motion" on it only fades in.
+    const animation = Animated.timing(grow, {
+      toValue: 1,
+      duration: Duration.enter + 120,
+      easing: easeOut,
+      useNativeDriver,
+    });
     animation.start();
     return () => animation.stop();
   }, [grow, width]);
@@ -84,7 +93,13 @@ export function AreaRadar({ values }: Props) {
             {/* The shape on its own layer, so it can grow from the centre. */}
             <Animated.View
               pointerEvents="none"
-              style={[StyleSheet.absoluteFill, { opacity: grow, transform: [{ scale: grow }] }]}>
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  opacity: grow,
+                  transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [reduced ? 1 : 0.9, 1] }) }],
+                },
+              ]}>
               <Svg width={width} height={height}>
                 <Path
                   d={polygonPath(points)}

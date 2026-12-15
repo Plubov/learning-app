@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
+import { PressScale } from '@/components/press-scale';
 import { glow, HeroChip, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { DailyPlan } from '@/lib/daily-session';
@@ -56,18 +57,17 @@ export function DailyTile({ plan }: { plan: DailyPlan | null }) {
                 : `${part.courseTitle} · ${part.title}`}
             </ThemedText>
           )}
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             onPress={() => router.push('/daily')}
-            style={({ pressed }) => [
+            style={[
               styles.heroButton,
               { backgroundColor: theme.tintSoft },
-              pressed && styles.pressed,
             ]}>
             <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
               {t('daily.start')} ›
             </ThemedText>
-          </Pressable>
+          </PressScale>
         </>
       ) : (
         <ThemedText style={{ color: theme.onHero }}>{t('daily.allDone')}</ThemedText>
@@ -108,5 +108,4 @@ const styles = StyleSheet.create({
   heroButtonText: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  pressed: { opacity: 0.8 },
 });

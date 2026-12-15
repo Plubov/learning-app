@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { AreaRadar } from '@/components/area-radar';
+import { PressScale } from '@/components/press-scale';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -260,18 +261,15 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
   const theme = useTheme();
   const { t } = useT();
   return (
-    <Pressable
+    <PressScale
       onPress={props.onPress}
       disabled={props.disabled}
       accessibilityRole="button"
       accessibilityLabel={t(props.label === '+' ? 'stats.raise' : 'stats.lower')}
-      style={({ pressed }) => [
-        styles.step,
-        { borderColor: theme.border },
-        (props.disabled || pressed) && styles.dimmed,
-      ]}>
+      small
+      style={[styles.step, { borderColor: theme.border }, props.disabled && styles.dimmed]}>
       <ThemedText style={styles.stepLabel}>{props.label}</ThemedText>
-    </Pressable>
+    </PressScale>
   );
 }
 

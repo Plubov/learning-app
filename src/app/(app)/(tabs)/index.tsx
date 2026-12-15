@@ -10,6 +10,7 @@ import { IconTile } from '@/components/icon-tile';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
@@ -151,21 +152,20 @@ export default function HomeScreen() {
             </ThemedText>
             <View style={styles.chips}>
               {decks.map((deck) => (
-                <Pressable
+                <PressScale
                   key={deck.id}
                   accessibilityRole="button"
                   onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
-                  style={({ pressed }) => [
+                  style={[
                     styles.chip,
                     styles.iconRow,
                     { backgroundColor: theme.flashcardsSoft },
-                    pressed && styles.pressed,
                   ]}>
                   {deck.priority && <AppIcon name="star" size={16} />}
                   <ThemedText type="small" numberOfLines={1} style={styles.shrink}>
                     {deck.name}
                   </ThemedText>
-                </Pressable>
+                </PressScale>
               ))}
             </View>
           </>
@@ -203,7 +203,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   shrink: { flexShrink: 1 },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  pressed: { opacity: 0.8 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },

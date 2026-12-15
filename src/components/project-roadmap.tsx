@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
 import { Button } from '@/components/button';
@@ -7,6 +7,7 @@ import { SuggestionDraft, type Suggestion } from '@/components/suggestion-draft'
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { daysUntil } from '@/lib/exam';
@@ -115,9 +116,9 @@ function GoalCard({ plan, onEdit }: { plan: ProjectPlan; onEdit: () => void }) {
   }
   const days = plan.targetDate ? daysUntil(plan.targetDate, new Date()) : null;
   return (
-    <Pressable onPress={edit} accessibilityRole="button" accessibilityHint={t('goal.editHint')}>
-      {({ pressed }) => (
-        <ThemedView type="tintSoft" style={[styles.goalCard, pressed && styles.pressed]}>
+    <PressScale onPress={edit} accessibilityRole="button" accessibilityHint={t('goal.editHint')}>
+      {() => (
+        <ThemedView type="tintSoft" style={styles.goalCard}>
           <ThemedText type="smallBold" style={[styles.caps, { color: theme.tint }]}>
             🎯 {t('goal.label')}
           </ThemedText>
@@ -134,7 +135,7 @@ function GoalCard({ plan, onEdit }: { plan: ProjectPlan; onEdit: () => void }) {
           )}
         </ThemedView>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -206,11 +207,11 @@ function MilestoneStep({
       </View>
 
       <View style={styles.stepBody}>
-        <Pressable
+        <PressScale
           onPress={() => setOpenChoice(!open)}
           accessibilityRole="button"
           accessibilityState={{ expanded: open }}
-          style={({ pressed }) => [styles.stepHead, pressed && styles.pressed]}>
+          style={[styles.stepHead]}>
           <ThemedText style={[styles.stepTitle, reached && { color: theme.textSecondary }]}>
             {milestone.title}
           </ThemedText>
@@ -219,7 +220,7 @@ function MilestoneStep({
               {subtitle}
             </ThemedText>
           )}
-        </Pressable>
+        </PressScale>
 
         {open && (
           <View style={styles.stepOpen}>
@@ -255,7 +256,7 @@ function MilestoneStep({
               />
             )}
             {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
-            <Pressable
+            <PressScale
               onPress={() => actions.openMilestone(milestone)}
               accessibilityRole="link"
               hitSlop={Spacing.two}
@@ -263,7 +264,7 @@ function MilestoneStep({
               <ThemedText type="small" themeColor="textSecondary">
                 {t('milestone.edit')} ›
               </ThemedText>
-            </Pressable>
+            </PressScale>
           </View>
         )}
       </View>
@@ -317,7 +318,6 @@ const styles = StyleSheet.create({
   caps: { textTransform: 'uppercase', letterSpacing: 0.6 },
   goalCard: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
   goalText: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
-  pressed: { opacity: 0.7 },
   step: { flexDirection: 'row', gap: Spacing.three },
   rail: { width: 32, alignItems: 'center' },
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

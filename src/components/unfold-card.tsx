@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { ThemedText } from '@/components/themed-text';
+import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 
 type Props = {
@@ -23,19 +24,19 @@ export function UnfoldCard({ header, children, style, hint }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <View style={style}>
-      <Pressable
+      <PressScale
         onPress={() => setOpen((o) => !o)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityHint={hint}
-        style={({ pressed }) => [styles.head, pressed && styles.pressed]}>
+        style={[styles.head]}>
         <View style={styles.grow}>{header}</View>
         <ThemedText
           themeColor="textSecondary"
           style={[styles.arrow, open && { transform: [{ rotate: '180deg' }] }]}>
           ⌄
         </ThemedText>
-      </Pressable>
+      </PressScale>
       {open && (
         <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)} style={styles.body}>
           {children}
@@ -48,7 +49,6 @@ export function UnfoldCard({ header, children, style, hint }: Props) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
-  pressed: { opacity: 0.75 },
   arrow: { fontSize: 18, lineHeight: 22, width: 18, textAlign: 'center' },
   body: { marginTop: Spacing.two, gap: Spacing.two },
 });

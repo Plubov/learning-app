@@ -1,8 +1,9 @@
 import { router, usePathname, type Href } from 'expo-router';
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
-import { Animated, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PressScale } from '@/components/press-scale';
 import { TabBarSpace } from '@/components/tab-bar-space';
 import { TabIcon, type TabIconName } from '@/components/tab-icon';
 import { Spacing } from '@/constants/theme';
@@ -213,15 +214,16 @@ export function TabBarView({
             extrapolate: 'clamp',
           });
           return (
-            <Pressable
+            <PressScale
               key={tab.name}
+              small
               accessibilityRole="tab"
               accessibilityState={{ selected: tab.name === current }}
               accessibilityLabel={t(tab.label)}
               onPress={() => onOpen(tab)}
               style={styles.item}>
-              {({ pressed }) => (
-                <View style={[styles.iconWrap, pressed && styles.pressed]}>
+              {() => (
+                <View style={styles.iconWrap}>
                   <TabIcon name={tab.name} color={theme.textSecondary} />
                   {highlighted && (
                     <Animated.View style={[StyleSheet.absoluteFill, styles.center, { opacity: near }]}>
@@ -230,7 +232,7 @@ export function TabBarView({
                   )}
                 </View>
               )}
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -266,5 +268,4 @@ const styles = StyleSheet.create({
     borderRadius: ICON_WRAP / 2,
   },
   center: { alignItems: 'center', justifyContent: 'center' },
-  pressed: { opacity: 0.6, transform: [{ scale: 0.92 }] },
 });

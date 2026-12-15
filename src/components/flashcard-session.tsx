@@ -11,6 +11,7 @@ import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { loadGoalStatus } from '@/lib/daily-goal';
@@ -299,14 +300,13 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   const typesAnswer = isProduction;
 
   const listenButton = (large: boolean) => (
-    <Pressable
+    <PressScale
       onPress={() => speakKorean(card.item.term)}
       accessibilityRole="button"
       accessibilityLabel={t('review.listenButton')}
-      hitSlop={Spacing.two}
-      style={({ pressed }) => pressed && styles.dimmed}>
+      hitSlop={Spacing.two}>
       <ThemedText style={large ? styles.listenLarge : styles.listen}>🔊</ThemedText>
-    </Pressable>
+    </PressScale>
   );
 
   const isKorean = card.item.target_lang === 'ko';

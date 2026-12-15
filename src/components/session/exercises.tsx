@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { OptionCard, type OptionState } from '@/components/session/option-card';
 import { TapText, useTapWords } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
+import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -63,17 +64,16 @@ export function ChoiceExercise({
       {/* Shown only after answering: before, it would give the answer away. */}
       {given !== null && translation && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
       {onListen && (
-        <Pressable
+        <PressScale
           onPress={onListen}
           accessibilityRole="button"
           accessibilityLabel={t('ex.playAgain')}
-          style={({ pressed }) => [
+          style={[
             styles.listen,
             { backgroundColor: theme.tint },
-            pressed && styles.pressed,
           ]}>
           <ThemedText style={styles.listenIcon}>🔊</ThemedText>
-        </Pressable>
+        </PressScale>
       )}
       <View style={styles.options}>
         {options.map((option, index) => (
@@ -250,7 +250,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   listenIcon: { fontSize: 40, lineHeight: 52 },
-  pressed: { opacity: 0.7 },
   sentence: {
     flexDirection: 'row',
     flexWrap: 'wrap',

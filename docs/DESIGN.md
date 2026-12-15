@@ -123,19 +123,31 @@ larger, with its value), weekday names and an optional dashed goal line.
 
 ## Tab bar
 
-A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`):
-card colour, thin border, the card shadow, fully rounded ends, at most
-440 wide. Thin outline icons without labels (`src/components/tab-icon.tsx`,
-drawn with react-native-svg); the tab a screen belongs to gets a soft round
-highlight in `tintSoft` (a course or deck: Courses; a project: Focus).
-Screen readers still read the tab names.
+A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`),
+drawn over every signed-in screen, not only the four tabs. It holds the four
+tab icons, without labels. A soft round highlight (`tintSoft`) marks the open
+tab. While swiping between tabs it slides with the finger, and each icon fades
+to `tint` as its page comes in; the header title above the tabs fades the same
+way. On a screen opened from a tab the highlight stays on that tab; on
+Settings none is highlighted. Hidden during lessons, reviews and the focus
+timer, and while the phone's keyboard is open.
 
-The bar is drawn by the signed-in layout (`(app)/_layout.tsx`), so it stays
-on every screen opened from a tab; tapping a tab there closes those screens
-and opens the tab. It is hidden during sessions (`SessionLayout` and the
-flashcard review call `useHideTabBar()`) and while the phone's keyboard is
-open. Pages run on underneath it; `Screen` adds room at the end of every
-page (`TabBarSpace`), so the last card can be scrolled above it.
+## Motion
+
+All timings and curves live in `src/constants/motion.ts`: press 110 ms,
+release 160 ms, small changes 180 ms, entrances 280 ms, exits 200 ms,
+progress bars 400 ms, with a strong ease-out (`0.23, 1, 0.32, 1`). Nothing
+uses an ease-in, except falling confetti (gravity).
+
+- Everything tappable is a `PressScale` (`src/components/press-scale.tsx`):
+  it shrinks to 97 % (small round controls 92 %) and dims a little the
+  moment the finger goes down, then settles back. It runs as a Reanimated
+  CSS transition on the UI thread.
+- New pages and cards fade in while rising 12 px (`Appear`); right answers
+  pop, wrong ones shake (`usePop`, `useShake` in `session/motion.tsx`).
+- Things grow from 85 to 90 %, never from nothing.
+- "Reduce motion" in the phone's settings is respected: no movement,
+  bouncing or confetti, only fades.
 
 ## Design panel (development only)
 

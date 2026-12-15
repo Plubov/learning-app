@@ -5,6 +5,7 @@ import { AppIcon } from '@/components/app-icon';
 import { useNativeDriver } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { stars, stopOffset, stopState, trailDots, type StopState } from '@/lib/course-path';
@@ -258,11 +259,11 @@ function Stop({
         />
       ))}
 
-      <Pressable
+      <PressScale
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={status === '' ? label : `${label}. ${status}`}
-        style={({ pressed }) => [{ transform: [{ translateX: offset * STEP }] }, pressed && styles.pressed]}>
+        style={[{ transform: [{ translateX: offset * STEP }] }]}>
         {current && (
           <Animated.View
             style={[
@@ -285,7 +286,7 @@ function Stop({
             {icon}
           </ThemedText>
         </View>
-      </Pressable>
+      </PressScale>
 
       <Pressable
         onPress={onPress}
@@ -348,7 +349,6 @@ const styles = StyleSheet.create({
   },
   stopIcon: { fontSize: 22, lineHeight: 28, fontWeight: 700 },
   stopIconLarge: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
-  pressed: { opacity: 0.75 },
   label: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   right: { textAlign: 'right' },
   goal: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.three },

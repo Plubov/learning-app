@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { PressScale } from '@/components/press-scale';
 import {
   DARK_TONE_NAMES,
   DARK_TONES,
@@ -32,20 +33,19 @@ export function AppearancePicker() {
         {MODES.map((option) => {
           const selected = option === mode;
           return (
-            <Pressable
+            <PressScale
               key={option}
               onPress={() => setMode(option)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={({ pressed }) => [
+              style={[
                 styles.chip,
                 { backgroundColor: selected ? theme.tint : theme.tintSoft },
-                pressed && styles.pressed,
               ]}>
               <ThemedText type="small" style={[styles.chipText, { color: selected ? theme.onTint : theme.tint }]}>
                 {t(`settings.mode.${option}`)}
               </ThemedText>
-            </Pressable>
+            </PressScale>
           );
         })}
       </View>
@@ -104,13 +104,13 @@ function Swatches<Name extends string>({
         const isSelected = name === selected;
         const { fill, dot, ring } = colors(name);
         return (
-          <Pressable
+          <PressScale
             key={name}
             onPress={() => onSelect(name)}
             accessibilityRole="radio"
             accessibilityState={{ selected: isSelected }}
             accessibilityLabel={label(name)}
-            style={({ pressed }) => [styles.swatchItem, pressed && styles.pressed]}>
+            style={[styles.swatchItem]}>
             <View
               style={[
                 styles.swatch,
@@ -124,7 +124,7 @@ function Swatches<Name extends string>({
             <ThemedText type="small" themeColor={isSelected ? 'tint' : 'textSecondary'} style={styles.swatchLabel}>
               {label(name)}
             </ThemedText>
-          </Pressable>
+          </PressScale>
         );
       })}
     </View>
@@ -146,5 +146,4 @@ const styles = StyleSheet.create({
   swatchDot: { width: 14, height: 14, borderRadius: 7 },
   swatchLabel: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
   inactive: { opacity: 0.4 },
-  pressed: { opacity: 0.7 },
 });

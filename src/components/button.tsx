@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { PressScale } from '@/components/press-scale';
 import { ThemedText } from '@/components/themed-text';
 import { glow, Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
@@ -42,17 +43,17 @@ export function Button({
   const soft = tone === 'default' ? theme.tintSoft : theme[`${tone}Soft`];
 
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={[
         styles.button,
         { borderRadius: radius.button },
         primary ? [{ backgroundColor: color }, !inactive && glow(color)] : { backgroundColor: soft },
         icon && styles.withIcon,
         size === 'small' && styles.small,
-        (inactive || pressed) && styles.dimmed,
+        inactive && styles.dimmed,
       ]}>
       {busy ? (
         <ActivityIndicator color={primary ? theme.onTint : theme.text} />
@@ -69,7 +70,7 @@ export function Button({
           </ThemedText>
         </>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 

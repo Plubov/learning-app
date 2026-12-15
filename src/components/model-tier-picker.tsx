@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { ModelOption, ModelTier, TierModels } from '@/lib/ai';
@@ -96,11 +97,10 @@ function ModelRow({
     model.failed > 0 && t('models.failed', { n: model.failed }),
   ].filter(Boolean);
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
-      style={({ pressed }) => pressed && styles.pressed}>
+      accessibilityState={{ selected }}>
       <ThemedView
         type={selected ? 'tintSoft' : 'backgroundElement'}
         style={[styles.row, { borderColor: selected ? theme.tint : 'transparent' }]}>
@@ -116,7 +116,7 @@ function ModelRow({
           )}
         </View>
       </ThemedView>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -153,5 +153,4 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   grow: { flex: 1, gap: 2 },
   name: { fontWeight: 600 },
-  pressed: { opacity: 0.7 },
 });

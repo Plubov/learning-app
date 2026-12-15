@@ -1,10 +1,11 @@
 import { router, usePathname } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TABS, tabOf, TabPositionBridge, useTabPosition } from '@/components/floating-tab-bar';
 import { GoalBar } from '@/components/goal-bar';
+import { PressScale } from '@/components/press-scale';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -29,14 +30,14 @@ export const unstable_settings = { initialRouteName: 'index' };
 function SettingsButton() {
   const { t } = useT();
   return (
-    <Pressable
+    <PressScale
+      small
       onPress={() => router.push('/settings')}
       accessibilityRole="button"
       accessibilityLabel={t('settings.title')}
-      hitSlop={Spacing.two}
-      style={({ pressed }) => pressed && styles.faded}>
+      hitSlop={Spacing.two}>
       <Text style={styles.gear}>⚙️</Text>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -123,7 +124,6 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  faded: { opacity: 0.45 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
