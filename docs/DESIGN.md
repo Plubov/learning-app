@@ -29,7 +29,7 @@ change in that file changes every screen.
 | Main green | `#55847A` | `tint` `#467268` | darker, so white button text and green links reach 4.5:1 contrast |
 | Large green areas | `#55847A` | `hero` `#4D7A70` | darker for small white text; circles use it see-through |
 | Text | black, 74 % / 62 % black | `text` `#000000`, `textSecondary` `#5A5A5A` | |
-| Font | Poppins Medium / SemiBold | Poppins 400 / 500 / 600 / 700 | `@expo-google-fonts/poppins`; Korean letters fall back to the system font |
+| Font | Poppins Medium / SemiBold | Nunito Medium / SemiBold / ExtraBold / Black for weights 400 / 500 / 600–700 / 800+ | `@expo-google-fonts/nunito`, one step heavier than the weight names (style D1, chosen 2026-12-15); Korean letters fall back to the system font |
 | Field, chip radius | 11 / 10 | `Radius.control` 12 | |
 | Card radius | 15 | `Radius.card` 16 | answer cards, rows, stat boxes |
 | Large card radius | 24 | `Radius.sheet` 24 | header card, feedback panel |

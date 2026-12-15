@@ -278,23 +278,30 @@ export const Fonts = Platform.select({
 });
 
 /**
- * Poppins in four weights, loaded in the root layout. On phones a custom
- * font ignores `fontWeight`, so each weight is its own font; ThemedText
- * picks the right one from the weight. Poppins has no Hangul: Korean text
- * falls back to the system font for those letters.
+ * Nunito (a rounded typeface) in four weights, loaded in the root layout.
+ * On phones a custom font ignores `fontWeight`, so each weight is its own
+ * font; ThemedText picks the right one from the weight. The app's text is
+ * set one step heavier than the weight names say: body text (400) is
+ * Nunito Medium, and headings and buttons (600 and 700) are ExtraBold.
+ * Nunito has no Hangul: Korean text falls back to the system font for
+ * those letters.
  */
 export const FontFamily = {
-  regular: 'Poppins_400Regular',
-  medium: 'Poppins_500Medium',
-  semiBold: 'Poppins_600SemiBold',
-  bold: 'Poppins_700Bold',
+  /** Body text and text fields (weights up to 400). */
+  regular: 'Nunito_500Medium',
+  /** 500: small labels. */
+  medium: 'Nunito_600SemiBold',
+  /** 600 and 700: headings, buttons, numbers. */
+  bold: 'Nunito_800ExtraBold',
+  /** 800 and more. */
+  black: 'Nunito_900Black',
 } as const;
 
-/** The Poppins font that matches a CSS-style font weight. */
+/** The Nunito font that matches a CSS-style font weight. */
 export function fontForWeight(weight: string | number | undefined): string {
   const n = weight === 'bold' ? 700 : weight === 'normal' || weight === undefined ? 400 : Number(weight);
-  if (n >= 700) return FontFamily.bold;
-  if (n >= 600) return FontFamily.semiBold;
+  if (n >= 800) return FontFamily.black;
+  if (n >= 600) return FontFamily.bold;
   if (n >= 500) return FontFamily.medium;
   return FontFamily.regular;
 }
