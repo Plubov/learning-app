@@ -1,11 +1,13 @@
 import { router, usePathname } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
+import { useMemo, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TABS, tabOf, TabPositionBridge, useTabPosition } from '@/components/floating-tab-bar';
 import { GoalBar } from '@/components/goal-bar';
 import { PressScale } from '@/components/press-scale';
+import { SwipeLock } from '@/components/swipe-lock';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -102,23 +104,31 @@ function TabHeader() {
  * stack in (app)/_layout.tsx; the floating bar stays over it.
  */
 export default function TabsLayout() {
+  // True while a finger is on a part that scrolls sideways itself (the
+  // course carousel): then only that part moves, not the tabs. Lifting the
+  // finger anywhere ends it.
+  const [held, setHeld] = useState(false);
+  const lock = useMemo(() => ({ hold: () => setHeld(true) }), []);
+  const release = () => setHeld(false);
   return (
-    <View style={styles.fill}>
-      <TabHeader />
-      {/* The bar itself is drawn by FloatingTabBarHost in (app)/_layout.tsx,
-          so it also stays on the screens opened from a tab. */}
-      <TopTabs
-        // Their own bar stays hidden; its swipe position moves the floating bar.
-        tabBar={({ position }) => <TabPositionBridge position={position} />}
-        // A tab is drawn the first time it is shown, its neighbours just
-        // before, so a swipe never shows an empty page.
-        screenOptions={{ lazy: true, lazyPreloadDistance: 1 }}>
-        <TopTabs.Screen name="stats" />
-        <TopTabs.Screen name="index" />
-        <TopTabs.Screen name="courses" />
-        <TopTabs.Screen name="focus" />
-      </TopTabs>
-    </View>
+    <SwipeLock.Provider value={lock}>
+      <View style={styles.fill} onTouchEnd={release} onTouchCancel={release}>
+        <TabHeader />
+        {/* The bar itself is drawn by FloatingTabBarHost in (app)/_layout.tsx,
+            so it also stays on the screens opened from a tab. */}
+        <TopTabs
+          // Their own bar stays hidden; its swipe position moves the floating bar.
+          tabBar={({ position }) => <TabPositionBridge position={position} />}
+          // A tab is drawn the first time it is shown, its neighbours just
+          // before, so a swipe never shows an empty page.
+          screenOptions={{ lazy: true, lazyPreloadDistance: 1, swipeEnabled: !held }}>
+          <TopTabs.Screen name="stats" />
+          <TopTabs.Screen name="index" />
+          <TopTabs.Screen name="courses" />
+          <TopTabs.Screen name="focus" />
+        </TopTabs>
+      </View>
+    </SwipeLock.Provider>
   );
 }
 

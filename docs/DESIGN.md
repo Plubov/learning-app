@@ -143,6 +143,10 @@ page (`TabBarSpace`), so the last card can be scrolled above it. The swipe
 position reaches the bar through `TabPositionBridge`, put into the tab
 navigator's otherwise hidden `tabBar`.
 
+A part of a tab that scrolls sideways itself (the course carousel) takes the
+props from `useHoldTabSwipe()` (`src/components/swipe-lock.tsx`): while a
+finger is on it, swiping between tabs is off, so only that part moves.
+
 ## Motion
 
 All timings and curves live in `src/constants/motion.ts`: press 110 ms,

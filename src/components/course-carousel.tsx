@@ -4,6 +4,7 @@ import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'rea
 
 import { AppIcon } from '@/components/app-icon';
 import { CardButton, CardChip, CardProgress, CardText, ColorCard } from '@/components/color-card';
+import { useHoldTabSwipe } from '@/components/swipe-lock';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { stepLabel } from '@/lib/course-progress';
@@ -31,6 +32,8 @@ export function CourseCarousel({ courses }: { courses: readonly HomeCourse[] }) 
   // nearest slide shortly after scrolling stops.
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [x] = useState(() => new Animated.Value(0));
+  // A swipe on the slides moves only the slides, not the tabs.
+  const holdTabSwipe = useHoldTabSwipe();
 
   const single = courses.length === 1;
   const slide = single ? width : Math.round(width * SLIDE_SHARE);
@@ -58,6 +61,7 @@ export function CourseCarousel({ courses }: { courses: readonly HomeCourse[] }) 
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       {width > 0 && (
         <Animated.ScrollView
+          {...(single ? {} : holdTabSwipe)}
           ref={scroll}
           horizontal
           showsHorizontalScrollIndicator={false}

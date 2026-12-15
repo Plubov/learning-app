@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
@@ -27,6 +27,7 @@ import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
+import { SwipeLock } from '@/components/swipe-lock';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
@@ -430,33 +431,47 @@ function SampleProject({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** The AI models screen with sample models (the real list comes from the server). */
-/** Four empty pages to swipe, with the app's bottom bar following them. */
+/**
+ * Four pages to swipe, with the app's bottom bar following them. The
+ * courses page has the course carousel, which scrolls on its own (as in
+ * the real tabs).
+ */
 function SampleTabs({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(1);
+  const [held, setHeld] = useState(false);
+  const lock = useMemo(() => ({ hold: () => setHeld(true) }), []);
+  const release = () => setHeld(false);
   const routes = TABS.map((tab) => ({ key: tab.name, title: tab.name }));
   return (
-    <TabView
-      navigationState={{ index, routes }}
-      onIndexChange={setIndex}
-      renderScene={({ route }) => (
-        <Screen>
-          <ThemedText type="subtitle">{route.title}</ThemedText>
-          <ThemedText themeColor="textSecondary">Swipe left or right.</ThemedText>
-          <Button title="Back to the preview" variant="secondary" onPress={onClose} />
-        </Screen>
-      )}
-      renderTabBar={({ position }) => (
-        <TabBarView
-          position={position}
-          current={TABS[index].name}
-          onOpen={(tab) => setIndex(TABS.findIndex((item) => item.name === tab.name))}
+    <SwipeLock.Provider value={lock}>
+      <View style={{ flex: 1 }} onTouchEnd={release} onTouchCancel={release}>
+        <TabView
+          swipeEnabled={!held}
+          navigationState={{ index, routes }}
+          onIndexChange={setIndex}
+          renderScene={({ route }) => (
+            <Screen>
+              <ThemedText type="subtitle">{route.title}</ThemedText>
+              <ThemedText themeColor="textSecondary">Swipe left or right.</ThemedText>
+              {route.key === 'courses' && <CourseCarousel courses={SAMPLE_COURSES} />}
+              <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+            </Screen>
+          )}
+          renderTabBar={({ position }) => (
+            <TabBarView
+              position={position}
+              current={TABS[index].name}
+              onOpen={(tab) => setIndex(TABS.findIndex((item) => item.name === tab.name))}
+            />
+          )}
+          tabBarPosition="bottom"
         />
-      )}
-      tabBarPosition="bottom"
-    />
+      </View>
+    </SwipeLock.Provider>
   );
 }
+
+/** The AI models screen with sample models (the real list comes from the server). */
 
 function SampleModels({ onClose }: { onClose: () => void }) {
   const option = (id: string, name: string, input: number, output: number, calls = 0, avgCost: number | null = null) => ({
