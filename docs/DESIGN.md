@@ -129,8 +129,19 @@ tab icons, without labels. A soft round highlight (`tintSoft`) marks the open
 tab. While swiping between tabs it slides with the finger, and each icon fades
 to `tint` as its page comes in; the header title above the tabs fades the same
 way. On a screen opened from a tab the highlight stays on that tab; on
-Settings none is highlighted. Hidden during lessons, reviews and the focus
-timer, and while the phone's keyboard is open.
+Settings none is highlighted. Card colour, thin border, the card shadow,
+fully rounded ends, at most 440 wide; thin outline icons
+(`src/components/tab-icon.tsx`, react-native-svg). Screen readers still read
+the tab names.
+
+The bar is drawn by the signed-in layout (`(app)/_layout.tsx`), so it stays
+on every screen opened from a tab; tapping a tab there closes those screens
+and opens the tab. It is hidden during sessions (`SessionLayout` and the
+flashcard review call `useHideTabBar()`) and while the phone's keyboard is
+open. Pages run on underneath it; `Screen` adds room at the end of every
+page (`TabBarSpace`), so the last card can be scrolled above it. The swipe
+position reaches the bar through `TabPositionBridge`, put into the tab
+navigator's otherwise hidden `tabBar`.
 
 ## Motion
 
