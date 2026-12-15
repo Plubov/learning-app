@@ -364,6 +364,18 @@ model; which provider and model a tier means is decided in one place on the
 server (today from secrets, per tier, later from the user's own choice), so
 letting users pick their model needs no change to screens or prompts.
 
+Own model per tier (Settings → AI models): for "Lessons and translations"
+(light) and "Course plans and homework checks" (plan) the learner picks the
+standard or one of the models on the server's allowed lists (secrets
+`AI_LIGHT_MODELS`, `AI_PLAN_MODELS`: OpenRouter model ids, comma-separated;
+nobody can pick a model outside them). Each row shows the model's price per
+million tokens (from OpenRouter's public model list) and the learner's own
+calls and average cost per call over 30 days (from `ai_usage`), so models
+can be compared by switching. The choice applies from the next call;
+requests with files (homework photos, uploads) always use the standard,
+as a chosen model may not read images or PDFs. Reading files ('read' tier)
+cannot be chosen.
+
 ## Gamification
 
 - Rubies: the app's currency. The app calls them rubies; the database and

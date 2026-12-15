@@ -49,8 +49,11 @@ type Completion = {
 };
 
 export class OpenRouterProvider implements AiProvider {
+  /** @param model a model chosen by the learner (already checked against the allowed list). */
+  constructor(private readonly model: string | null = null) {}
+
   modelFor(tier: Tier): string {
-    return Deno.env.get(MODEL_SECRETS[tier]) ?? '';
+    return this.model ?? Deno.env.get(MODEL_SECRETS[tier]) ?? '';
   }
 
   async complete(request: AiRequest): Promise<AiResult> {
@@ -158,6 +161,7 @@ function toAiError(status: number, reason: string): AiError {
       400,
     );
   }
-  if (status === 408 || status === 504) return new AiError('The AI service did not answer in time. Try again.', 504);
+  if (status === 408 || status === 504)
+    return new AiError('The AI service did not answer in time. Try again.', 504);
   return new AiError(`The AI service returned an error (${status}).`, 502);
 }

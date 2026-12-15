@@ -127,6 +127,8 @@ guidance (always read the versioned Expo docs, not memory).
   `OPENROUTER_API_KEY=...`; per tier (PLAN, LIGHT, READ) optional
   `AI_PROVIDER_<TIER>` ('anthropic' default, or 'openrouter') and
   `AI_MODEL_<TIER>` (required for an OpenRouter tier: its model id);
+  `AI_LIGHT_MODELS`, `AI_PLAN_MODELS` (OpenRouter ids learners may pick in
+  Settings → AI models, comma-separated);
   `AI_DAILY_CALLS`, `AI_DAILY_PLANS`
 - One-time setup per machine: `npx supabase login`, then
   `npx supabase link --project-ref kwyrtvjirgqzzxzdxpqu` (asks for the

@@ -764,6 +764,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          ai_light_model: string | null
+          ai_plan_model: string | null
           created_at: string
           daily_goal: number
           daily_points: number
@@ -776,6 +778,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_light_model?: string | null
+          ai_plan_model?: string | null
           created_at?: string
           daily_goal?: number
           daily_points?: number
@@ -787,6 +791,8 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          ai_light_model?: string | null
+          ai_plan_model?: string | null
           created_at?: string
           daily_goal?: number
           daily_points?: number

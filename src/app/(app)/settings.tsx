@@ -20,7 +20,7 @@ const LAYOUTS = Object.keys(LAYOUT_NAMES) as KeyboardLayout[];
 
 /**
  * Opened with the gear at the top left of every tab. Every setting of the
- * app is here: language, appearance (light/dark, background colour), reading aloud, voices, the computer's keyboard
+ * app is here: language, appearance (light/dark, background colour), reading aloud, voices, AI models, the computer's keyboard
  * (web only) and the account. (Sessions keep their own quick sound switch.)
  */
 export default function SettingsScreen() {
@@ -99,6 +99,14 @@ export default function SettingsScreen() {
           {t('settings.voicesHint')}
         </ThemedText>
         <Button title={t('home.voices')} variant="secondary" onPress={() => router.push('/voices')} />
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText style={styles.title}>{t('models.title')}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('models.settingsHint')}
+        </ThemedText>
+        <Button title={t('models.open')} variant="secondary" onPress={() => router.push('/ai-models')} />
       </View>
 
       {Platform.OS === 'web' && (
