@@ -256,6 +256,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          area: string | null
           content_lang: string | null
           created_at: string
           deck_id: string | null
@@ -283,6 +284,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          area?: string | null
           content_lang?: string | null
           created_at?: string
           deck_id?: string | null
@@ -309,6 +311,7 @@ export type Database = {
           why?: string | null
         }
         Update: {
+          area?: string | null
           content_lang?: string | null
           created_at?: string
           deck_id?: string | null
@@ -403,6 +406,7 @@ export type Database = {
       decks: {
         Row: {
           active: boolean
+          area: string | null
           created_at: string
           exam_date: string | null
           id: string
@@ -418,6 +422,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          area?: string | null
           created_at?: string
           exam_date?: string | null
           id?: string
@@ -432,6 +437,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          area?: string | null
           created_at?: string
           exam_date?: string | null
           id?: string
@@ -766,6 +772,7 @@ export type Database = {
         Row: {
           ai_light_model: string | null
           ai_plan_model: string | null
+          areas: string[] | null
           created_at: string
           daily_goal: number
           daily_points: number
@@ -780,6 +787,7 @@ export type Database = {
         Insert: {
           ai_light_model?: string | null
           ai_plan_model?: string | null
+          areas?: string[] | null
           created_at?: string
           daily_goal?: number
           daily_points?: number
@@ -793,6 +801,7 @@ export type Database = {
         Update: {
           ai_light_model?: string | null
           ai_plan_model?: string | null
+          areas?: string[] | null
           created_at?: string
           daily_goal?: number
           daily_points?: number
@@ -966,6 +975,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      area_stats: {
+        Args: { p_since: string }
+        Returns: {
+          area: string
+          milestones: number
+          time_ms: number
+        }[]
+      }
       challenge_claimable: {
         Args: { p_challenge: string; p_period_start: string; p_rubies: number }
         Returns: boolean
@@ -1042,6 +1059,8 @@ export type Database = {
         }
         Returns: Json
       }
+      is_area_choice: { Args: { p_areas: string[] }; Returns: boolean }
+      life_areas: { Args: Record<PropertyKey, never>; Returns: string[] }
       record_quiz_answer: {
         Args: {
           p_correct: boolean

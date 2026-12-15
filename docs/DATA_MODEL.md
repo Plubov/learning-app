@@ -29,6 +29,7 @@ A collection the user studies, e.g. "Korean".
 | subject | text | 'language', 'science' or 'general' (set by a course's plan) |
 | target_lang | text | e.g. 'ko'; null for non-language decks |
 | new_per_day | int | cap on new items per day |
+| area | text null | area of life (see "Areas of life" in SPEC.md), one of `life_areas()`; only for decks without a course, a course's deck counts for the course's area |
 | removed_at | timestamptz null | set when the learner removes the deck (or its course); see below |
 
 Removing a deck or course hides it instead of deleting it: deleting a deck
@@ -161,6 +162,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | planned_at | timestamptz null | null = no plan yet |
 | plan_model | text null | model that wrote the current plan |
 | content_lang | text null | language of the course's texts ('en', 'de', 'es', 'ko'); set from the app language by the first AI request (normally the plan) and then kept, so switching the app language does not mix languages in one course |
+| area | text null | area of life, one of `life_areas()` (see "Areas of life" in SPEC.md); null = none, not on the chart |
 | weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
 | focus_links | jsonb | no longer used since 2026-12-14 (the timer no longer pauses when the learner leaves); was the allowed links, `[{"label", "url"}]` |
 | removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
@@ -215,6 +217,14 @@ course: `timer_ms` (focus time), `lesson_ms` (`review_events.duration_ms`
 of its lessons' answers) and `review_ms` (of flashcard reviews of its
 deck), each answer counted at most 5 minutes. It runs with the caller's
 row level security, so another user's course gives zeros.
+
+`area_stats(since)` returns per area of life the time (`time_ms`: focus
+time started since then, plus answer time of lesson answers and flashcard
+reviews, at most 5 minutes each; flashcards count for the area of the
+deck's course, else the deck's own) and `milestones` (project milestones
+reached plus lessons completed since then). Areas with neither are left
+out. Runs with the caller's row level security. `life_areas()` is the
+fixed list of areas (also in `src/lib/areas.ts`).
 
 ### lessons
 
@@ -440,7 +450,10 @@ default 100; reaching either goal completes the day), `push_token` null,
 `ai_light_model` and `ai_plan_model` null (the learner's own AI model for
 the light and plan tasks, an OpenRouter id; null = the server's standard;
 the Edge Function uses it only while it is on the allowed list in the
-secrets `AI_LIGHT_MODELS` / `AI_PLAN_MODELS`).
+secrets `AI_LIGHT_MODELS` / `AI_PLAN_MODELS`), `areas` text[] null (the
+5 areas of life the learner works on, the axes of the areas chart; null =
+not chosen yet, the app asks right after sign-in; checked by
+`is_area_choice()`: exactly 5 different areas from `life_areas()`).
 Created automatically for each new user by the `on_auth_user_created`
 trigger.
 

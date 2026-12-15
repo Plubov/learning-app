@@ -1,5 +1,5 @@
 -- Row Level Security checks for project roadmaps: milestones, activities and
--- focus time booked on an activity.
+-- focus time booked on an activity; the areas chart (area_stats).
 -- Run: npx supabase db query --remote -f supabase/tests/rls_projects.sql
 -- Everything happens inside one transaction that is rolled back at the end,
 -- so no test data remains. Any failed check aborts with "FAIL: ...".
@@ -26,10 +26,10 @@ begin
   if a is null then
     raise exception 'FAIL: needs one existing user (user A)';
   end if;
-  insert into public.courses (user_id, goal, title, kind)
-  values (a, '', 'RLS test project of A', 'project') returning id into c;
-  insert into public.milestones (user_id, course_id, position, title)
-  values (a, c, 0, 'Milestone of A') returning id into m;
+  insert into public.courses (user_id, goal, title, kind, area)
+  values (a, '', 'RLS test project of A', 'project', 'health') returning id into c;
+  insert into public.milestones (user_id, course_id, position, title, reached_at)
+  values (a, c, 0, 'Milestone of A', now()) returning id into m;
   insert into public.activities (user_id, course_id, milestone_id, position, title)
   values (a, c, m, 0, 'Activity of A') returning id into act;
   insert into public.focus_time (user_id, course_id, activity_id, started_at, ended_at)
@@ -68,6 +68,22 @@ begin
   -- The total-time banner shows B nothing of A's time.
   select timer_ms into n from public.course_time(ca);
   if n <> 0 then raise exception 'FAIL: B can see the time of A'; end if;
+
+  -- The areas chart shows B nothing of A's time or milestones.
+  select count(*) into n from public.area_stats(now() - interval '30 days');
+  if n <> 0 then raise exception 'FAIL: B can see the areas of A'; end if;
+
+  -- B's choice of areas must be 5 different areas from the list.
+  begin
+    update public.profiles set areas = array['health', 'health', 'finance', 'career', 'growth']
+    where user_id = b;
+    raise exception 'FAIL: B saved the same area twice';
+  exception when check_violation then null;
+  end;
+  update public.profiles set areas = array['health', 'fitness', 'finance', 'career', 'growth']
+  where user_id = b;
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FAIL: B could not save 5 areas'; end if;
 
   -- B cannot change or delete A's rows (no error, nothing happens).
   update public.milestones set title = 'taken' where id = ma;
