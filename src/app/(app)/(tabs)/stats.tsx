@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { AreaRadar } from '@/components/area-radar';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -18,6 +19,7 @@ import {
   setDailyPoints,
   type GoalStatus,
 } from '@/lib/daily-goal';
+import { AREA_CHART_DAYS, loadAreaChart, type AreaChart } from '@/lib/areas-data';
 import { SESSION_CARD_TYPES } from '@/lib/session-cards';
 import {
   barHeights,
@@ -61,6 +63,16 @@ export default function StatsScreen() {
   );
   const { data: goalStatus } = useFocusQuery<GoalStatus>(loadGoal);
 
+  const loadAreas = useCallback(
+    () =>
+      loadAreaChart().then(
+        (chart) => ({ data: chart, error: null }),
+        (reason: unknown) => ({ data: null, error: { message: String(reason) } }),
+      ),
+    [],
+  );
+  const { data: areaChart } = useFocusQuery<AreaChart | null>(loadAreas);
+
   if (error) {
     return (
       <Screen>
@@ -88,6 +100,18 @@ export default function StatsScreen() {
 
   return (
     <Screen>
+      {areaChart && (
+        <>
+          <ThemedText type="smallBold">{t('area.chartTitle', { n: AREA_CHART_DAYS })}</ThemedText>
+          <AreaRadar values={areaChart.values} />
+          {areaChart.outside > 0 && (
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('area.outside', { n: areaChart.outside })}
+            </ThemedText>
+          )}
+        </>
+      )}
+
       {goalStatus && <DailyGoal status={goalStatus} />}
 
       <ThemedText type="smallBold">{t('stats.today')}</ThemedText>

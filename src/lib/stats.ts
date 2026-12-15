@@ -34,6 +34,12 @@ export function formatDuration(ms: number): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
+/** A short time for small labels: "45 min" below an hour, else whole hours ("9 h"). */
+export function shortDuration(ms: number): string {
+  const minutes = Math.round(Math.max(0, ms) / 60_000);
+  return minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+}
+
 /**
  * Bar heights in pixels for a chart whose tallest bar is `maxHeight`.
  * A day with at least one review is never thinner than `minHeight`, so it

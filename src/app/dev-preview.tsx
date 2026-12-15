@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
+import { AreaChoice } from '@/components/area-choice';
+import { AreaRadar } from '@/components/area-radar';
 import { Button } from '@/components/button';
 import { DesignPanel } from '@/components/design-panel';
 import { ActivityList } from '@/components/activity-list';
@@ -481,6 +483,7 @@ function Preview() {
   const [sampleTimer, setSampleTimer] = useState(false);
   const [sampleToday, setSampleToday] = useState(false);
   const [sampleModels, setSampleModels] = useState(false);
+  const [sampleAreas, setSampleAreas] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
@@ -488,6 +491,8 @@ function Preview() {
   if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
   if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
   if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
+  // Saving needs a signed-in user; here it shows the error instead.
+  if (sampleAreas) return <AreaChoice initial={['languages', 'health']} first onSaved={() => setSampleAreas(false)} />;
 
   return (
     <SessionLayout
@@ -512,6 +517,7 @@ function Preview() {
       <Button title="Sample timer" variant="secondary" onPress={() => setSampleTimer(true)} />
       <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
       <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
+      <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
@@ -612,6 +618,16 @@ function Preview() {
           <CardText kind="soft">{card.status}</CardText>
         </ColorCard>
       ))}
+      <ThemedText type="smallBold">Areas of life · last 30 days</ThemedText>
+      <AreaRadar
+        values={[
+          { area: 'university', ms: 14 * 3600_000, milestones: 6 },
+          { area: 'languages', ms: 9 * 3600_000 + 20 * 60_000, milestones: 12 },
+          { area: 'health', ms: 2 * 3600_000, milestones: 1 },
+          { area: 'business', ms: 5 * 3600_000 + 45 * 60_000, milestones: 2 },
+          { area: 'fitness', ms: 0, milestones: 0 },
+        ]}
+      />
       <ThemedText type="smallBold">7-day trend (tap to unfold)</ThemedText>
       <ThemedView type="backgroundElement" style={styles.hero}>
         <UnfoldCard
