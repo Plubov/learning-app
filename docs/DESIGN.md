@@ -2,7 +2,17 @@
 
 ## Sources
 
-Two Figma community templates, copies in Carlos's Figma drafts:
+**Current style: D1 "Bold, calmer"** (chosen by Carlos on 2026-12-15 from
+the mock-ups A, B, C, D1, D2 in the Figma file "Learning app – style
+directions", file key `sk64EMZncnaZyL5k7GtaNs`): a fresh green, the
+rounded font Nunito, white cards on a soft shadow, buttons and the big
+green cards with a darker raised edge instead of a glow, a filled green
+highlight on the open tab, an orange goal bar, and fainter background
+patches. Layout and components stay as they were; the values in the table
+below changed.
+
+The first look came from two Figma community templates, copies in Carlos's
+Figma drafts:
 
 - **Colours and font:** "Todo List App" (file key `7dgZSdSfRBxH2gR8npyDx6`):
   sage green, Poppins.
@@ -26,15 +36,15 @@ change in that file changes every screen.
 |---|---|---|---|
 | Background | `#EDEDED` / white with colour patches | `background` `#F6F8F7` + `AppBackground` | sage patches drawn with react-native-svg |
 | Cards, fields | white | `backgroundElement` `#FFFFFF` | |
-| Main green | `#55847A` | `tint` `#467268` | darker, so white button text and green links reach 4.5:1 contrast |
-| Large green areas | `#55847A` | `hero` `#4D7A70` | darker for small white text; circles use it see-through |
+| Main green | `#55847A` | `tint` `#1B7A52` (dark mode `#5FD3A0`) | D1's `#2A9A6C` made deeper, so white button text (5.3:1) and green text on `tintSoft` (4.6:1) stay readable |
+| Large green areas | `#55847A` | `hero` `#1E8458`, both modes | a little brighter than `tint`; white text 4.7:1; circles use it see-through |
 | Text | black, 74 % / 62 % black | `text` `#000000`, `textSecondary` `#5A5A5A` | |
-| Font | Poppins Medium / SemiBold | Poppins 400 / 500 / 600 / 700 | `@expo-google-fonts/poppins`; Korean letters fall back to the system font |
-| Field, chip radius | 11 / 10 | `Radius.control` 12 | |
-| Card radius | 15 | `Radius.card` 16 | answer cards, rows, stat boxes |
+| Font | Poppins Medium / SemiBold | Nunito Medium / SemiBold / ExtraBold / Black for weights 400 / 500 / 600–700 / 800+ | `@expo-google-fonts/nunito`, one step heavier than the weight names (style D1, chosen 2026-12-15); Korean letters fall back to the system font |
+| Field, chip radius | 11 / 10 | `Radius.control` 14 | |
+| Card radius | 15 | `Radius.card` 20 | answer cards, rows, stat boxes |
 | Large card radius | 24 | `Radius.sheet` 24 | header card, feedback panel |
-| Buttons | radius 14, 52 high, glow | `Radius.button` 14, `glow()` | 0 gives square buttons |
-| Card shadow | `0 4 32 #0000000a` | `CardShadow` `0 4 24` at 7 % | a bit stronger, so white cards stay visible on the light page; every `backgroundElement` view gets it |
+| Buttons | radius 14, 52 high, glow | `Radius.button` 16, `raised()` | a 4 px darker edge below (a shadow, so heights do not change); secondary buttons in a deeper soft green; text 17 ExtraBold; 0 gives square buttons |
+| Card shadow | `0 4 32 #0000000a` | `CardShadow` `0 6 18` green-grey at 7 % plus `0 1 2` | a bit stronger, so white cards stay visible on the light page; every `backgroundElement` view gets it |
 | Icon tiles | 34 px, radius 9, soft colour | `IconTile` | |
 
 ## Rules kept from the learning screens
@@ -83,7 +93,7 @@ stand out against the dark page.
 ## Home's daily session and the course slides
 
 Home's main tile (`src/components/daily-tile.tsx`) is a `hero` card with
-glow: "Daily session", the estimated minutes in big letters, see-through
+a raised edge: "Daily session", the estimated minutes in big letters, see-through
 white chips (`HeroChip`) for the flashcards and the lesson, and a wide
 Start button. The flashcards are a smaller row below with a compact violet
 button (`Button` with `size="small"`; a secondary button takes its tone's
@@ -112,6 +122,16 @@ modes. `IconTile` takes `icon` for one of them, or `label` for a letter,
 a sign or an emoji where no icon fits. The tab bar keeps its thin outline
 icons; feedback marks (✓, ✕), the speaker and other emoji stay as they are.
 `Button` takes `icon` to show one in front of its title.
+With `background="icon"` an `IconTile` takes a see-through shade of its
+icon's own colour (the Today card: blue for a lesson, sage for an
+activity). Titles use an icon where one fits (Today: `daily`, the project
+goal: `goal`); emoji stay where none does (✨ for AI suggestions, 🎉, 💼).
+
+Numbers on the Stats tab are coloured by meaning and use tabular figures
+(`fontVariant: ['tabular-nums']`), so they line up: reviews `tint`, new
+words `flashcards`, remembered and coming up `info` (blue), time studied
+and words still learning `warm` (orange-brown), known words `success`.
+`info` and `warm` exist only for such accents.
 
 ## 7-day trends
 
@@ -121,21 +141,55 @@ larger, with its value), weekday names and an optional dashed goal line.
 `UnfoldCard` shows it below a banner when tapped. Used by the goal bar
 (rubies) and the Focus tab (focus time).
 
+## Header above the tabs
+
+An outline gear (the `settings` line icon in `tab-icon.tsx`, in
+`textSecondary`), the tab's title (20, ExtraBold) and today's goal bar:
+`ProgressBar` with `kind="goal"`, 10 high and orange (`GoalColor`, like
+the streak flame). Other progress bars stay thin and green.
+
 ## Tab bar
 
-A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`):
-card colour, thin border, the card shadow, fully rounded ends, at most
-440 wide. Thin outline icons without labels (`src/components/tab-icon.tsx`,
-drawn with react-native-svg); the tab a screen belongs to gets a soft round
-highlight in `tintSoft` (a course or deck: Courses; a project: Focus).
-Screen readers still read the tab names.
+A floating pill above the bottom edge (`src/components/floating-tab-bar.tsx`),
+drawn over every signed-in screen, not only the four tabs. It holds the four
+tab icons, without labels. A filled round highlight (`tint`) marks the open
+tab. While swiping between tabs it slides with the finger, and each icon fades
+to `onTint` as its page comes in; the header title above the tabs fades the same
+way. On a screen opened from a tab the highlight stays on that tab; on
+Settings none is highlighted. Card colour, no border, the card shadow,
+fully rounded ends, at most 440 wide; thin outline icons
+(`src/components/tab-icon.tsx`, react-native-svg). Screen readers still read
+the tab names.
 
 The bar is drawn by the signed-in layout (`(app)/_layout.tsx`), so it stays
 on every screen opened from a tab; tapping a tab there closes those screens
 and opens the tab. It is hidden during sessions (`SessionLayout` and the
 flashcard review call `useHideTabBar()`) and while the phone's keyboard is
 open. Pages run on underneath it; `Screen` adds room at the end of every
-page (`TabBarSpace`), so the last card can be scrolled above it.
+page (`TabBarSpace`), so the last card can be scrolled above it. The swipe
+position reaches the bar through `TabPositionBridge`, put into the tab
+navigator's otherwise hidden `tabBar`.
+
+A part of a tab that scrolls sideways itself (the course carousel) takes the
+props from `useHoldTabSwipe()` (`src/components/swipe-lock.tsx`): while a
+finger is on it, swiping between tabs is off, so only that part moves.
+
+## Motion
+
+All timings and curves live in `src/constants/motion.ts`: press 110 ms,
+release 160 ms, small changes 180 ms, entrances 280 ms, exits 200 ms,
+progress bars 400 ms, with a strong ease-out (`0.23, 1, 0.32, 1`). Nothing
+uses an ease-in, except falling confetti (gravity).
+
+- Everything tappable is a `PressScale` (`src/components/press-scale.tsx`):
+  it shrinks to 97 % (small round controls 92 %) and dims a little the
+  moment the finger goes down, then settles back. It runs as a Reanimated
+  CSS transition on the UI thread.
+- New pages and cards fade in while rising 12 px (`Appear`); right answers
+  pop, wrong ones shake (`usePop`, `useShake` in `session/motion.tsx`).
+- Things grow from 85 to 90 %, never from nothing.
+- "Reduce motion" in the phone's settings is respected: no movement,
+  bouncing or confetti, only fades.
 
 ## Design panel (development only)
 
@@ -182,7 +236,7 @@ Names match the code, so a Figma value maps to one line in `theme.ts`:
 | Variable `spacing/<key>` | `Spacing.<key>` |
 | Text style `text/<type>` | `ThemedText type="<type>"` (`text/prompt`: the question text in `exercises.tsx`) |
 | Effect style `shadow/card` | `cardShadow()` (strength = `DEFAULT_SHADOW`) |
-| Effect style `shadow/glow` | `glow()` |
+| Effect style `shadow/glow` | `raised()` (the Figma library still has the old glow and sage values; the D1 mock-ups are in the style-directions file) |
 | Component `Button`, `OptionCard`, … | `components/button.tsx`, `components/session/option-card.tsx`, … |
 
 Limits of the free plan: a variable collection has only one mode, so dark

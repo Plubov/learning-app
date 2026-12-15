@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TapParts, TapText, useGlossActive } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -62,36 +63,35 @@ export function TeachCard({
             // Words can be tapped for their translation, so only the label
             // reads the example (a button must not hold other buttons).
             <View style={[styles.example, { backgroundColor: theme.background, borderLeftColor: theme.tint }]}>
-              <Pressable
+              <PressScale
                 onPress={onExample}
                 disabled={!onExample}
                 accessibilityRole={onExample ? 'button' : undefined}
                 accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
                 hitSlop={Spacing.two}
-                style={({ pressed }) => [styles.exampleLabel, pressed && styles.pressed]}>
+                style={[styles.exampleLabel]}>
                 <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
                   {t('flow.example')}
                   {onExample ? '  🔊' : ''}
                 </ThemedText>
-              </Pressable>
+              </PressScale>
               <TapText text={unit.example.text} style={styles.exampleText} />
               {unit.example.note !== '' && (
                 <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
               )}
             </View>
           ) : (
-            <Pressable
+            <PressScale
               onPress={onExample}
               disabled={!onExample}
               accessibilityRole={onExample ? 'button' : undefined}
               accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
-              style={({ pressed }) => [
+              style={[
                 styles.example,
                 {
                   backgroundColor: theme.background,
                   borderLeftColor: theme.tint,
                 },
-                pressed && styles.pressed,
               ]}>
               <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
                 {t('flow.example')}
@@ -101,7 +101,7 @@ export function TeachCard({
               {unit.example.note !== '' && (
                 <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
               )}
-            </Pressable>
+            </PressScale>
           ))}
         {onListen && (
           <Pressable
@@ -160,7 +160,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 700 },
-  pressed: { opacity: 0.7 },
   exampleLabel: { alignSelf: 'flex-start' },
   listen: { alignSelf: 'flex-start' },
   listenIcon: { fontSize: 24, lineHeight: 32 },

@@ -18,7 +18,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 /**
- * Sets the Poppins font that matches the style's weight. Phones ignore
+ * Sets the Nunito font that matches the style's weight. Phones ignore
  * `fontWeight` for custom fonts, so the weight is dropped there; the web
  * keeps it. Styles that already name a font (code) are left alone.
  */
@@ -46,7 +46,6 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontWeight: 400,
   },
-  // Poppins is wider than the system font, so headings are a little smaller.
   title: {
     fontSize: 34,
     fontWeight: 600,

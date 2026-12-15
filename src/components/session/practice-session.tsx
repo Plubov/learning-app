@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { StyleSheet, Vibration, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
@@ -20,6 +20,7 @@ import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text'
 import { PhaseCard, TeachCard } from '@/components/session/teach-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme } from '@/hooks/use-theme';
@@ -539,11 +540,11 @@ export function PracticeSession({
     !inTest &&
     teachFor?.(exercise.itemId) !== undefined;
   const teachLink = canTeach && (
-    <Pressable onPress={teachAgain} accessibilityRole="button" hitSlop={Spacing.two} style={styles.smallLink}>
+    <PressScale onPress={teachAgain} accessibilityRole="button" hitSlop={Spacing.two} style={styles.smallLink}>
       <ThemedText type="small" style={{ color: theme.tint }}>
         💡 {t('session.teachAgain')}
       </ThemedText>
-    </Pressable>
+    </PressScale>
   );
 
   // Lesson pages go back one page, as long as the page before is not an exercise.
@@ -586,7 +587,7 @@ export function PracticeSession({
             (overrulable || (!verdict.correct && teachLink)) && (
               <View style={styles.links}>
                 {overrulable && (
-                  <Pressable
+                  <PressScale
                     onPress={overrule}
                     accessibilityRole="button"
                     hitSlop={Spacing.two}
@@ -594,7 +595,7 @@ export function PracticeSession({
                     <ThemedText type="small" themeColor="textSecondary">
                       {t('feedback.iWasRight')}
                     </ThemedText>
-                  </Pressable>
+                  </PressScale>
                 )}
                 {!verdict.correct && teachLink}
               </View>
@@ -671,21 +672,20 @@ export function PracticeSession({
               )}
               <View style={styles.words}>
                 {page.words.map((word) => (
-                  <Pressable
+                  <PressScale
                     key={word.id}
                     onPress={() => speakWord(word)}
                     accessibilityRole="button"
                     accessibilityLabel={`${word.term}: ${word.meaning}`}
-                    style={({ pressed }) => [
+                    style={[
                       styles.word,
                       { backgroundColor: theme.backgroundElement },
-                      pressed && styles.dimmed,
                     ]}>
                     <ThemedText style={[styles.wordTerm, { color: theme.tint }]}>{word.term}</ThemedText>
                     <ThemedText themeColor="textSecondary" style={styles.wordMeaning}>
                       {word.meaning}
                     </ThemedText>
-                  </Pressable>
+                  </PressScale>
                 ))}
               </View>
             </>
@@ -744,14 +744,14 @@ export function PracticeSession({
                 </>
               )}
               {hasSound && (
-                <Pressable
+                <PressScale
                   onPress={speakPage}
                   accessibilityRole="button"
                   accessibilityLabel={t('common.readAloud')}
                   hitSlop={Spacing.two}
                   style={styles.listen}>
                   <ThemedText style={styles.listenIcon}>🔊</ThemedText>
-                </Pressable>
+                </PressScale>
               )}
             </ThemedView>
           )}
@@ -901,7 +901,6 @@ const styles = StyleSheet.create({
   },
   wordTerm: { flex: 1, fontSize: 20, lineHeight: 28, fontWeight: 700 },
   wordMeaning: { flex: 1, textAlign: 'right' },
-  dimmed: { opacity: 0.6 },
   card: {
     padding: Spacing.four,
     borderRadius: Spacing.four,

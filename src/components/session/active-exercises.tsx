@@ -8,6 +8,7 @@ import { TextField } from '@/components/text-field';
 import { TapText, useTapWords } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -347,11 +348,10 @@ export function TalkExercise({
       ) : (
         <View style={styles.micArea}>
           {micMessage && <ThemedText style={{ color: theme.danger }}>{micMessage}</ThemedText>}
-          <Pressable
+          <PressScale
             onPress={() => (isListening ? listening.current?.stop() : listen())}
             accessibilityRole="button"
-            accessibilityLabel={isListening ? t('talk.stop') : t('talk.speak')}
-            style={({ pressed }) => pressed && styles.pressed}>
+            accessibilityLabel={isListening ? t('talk.stop') : t('talk.speak')}>
             <Animated.View
               style={[
                 styles.mic,
@@ -369,7 +369,7 @@ export function TalkExercise({
               ]}>
               <ThemedText style={styles.micIcon}>🎙️</ThemedText>
             </Animated.View>
-          </Pressable>
+          </PressScale>
           <ThemedText type="small" themeColor="textSecondary">
             {isListening ? t('talk.listening') : t('talk.speak')}
           </ThemedText>
@@ -421,5 +421,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   micIcon: { fontSize: 38, lineHeight: 48 },
-  pressed: { opacity: 0.7 },
 });

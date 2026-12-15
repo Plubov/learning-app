@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
-import { glow, HeroChip, Radius, Spacing } from '@/constants/theme';
+import { PressScale } from '@/components/press-scale';
+import { raised, HeroChip, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { DailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
@@ -18,7 +19,7 @@ export function DailyTile({ plan }: { plan: DailyPlan | null }) {
   const { t } = useT();
   const part = plan?.part ?? null;
   return (
-    <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
+    <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
       <View style={styles.labelRow}>
         <AppIcon name="daily" size={22} />
         <ThemedText style={[styles.heroLabel, { color: theme.onHero }]}>{t('daily.title')}</ThemedText>
@@ -56,18 +57,17 @@ export function DailyTile({ plan }: { plan: DailyPlan | null }) {
                 : `${part.courseTitle} · ${part.title}`}
             </ThemedText>
           )}
-          <Pressable
+          <PressScale
             accessibilityRole="button"
             onPress={() => router.push('/daily')}
-            style={({ pressed }) => [
+            style={[
               styles.heroButton,
               { backgroundColor: theme.tintSoft },
-              pressed && styles.pressed,
             ]}>
             <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
               {t('daily.start')} ›
             </ThemedText>
-          </Pressable>
+          </PressScale>
         </>
       ) : (
         <ThemedText style={{ color: theme.onHero }}>{t('daily.allDone')}</ThemedText>
@@ -108,5 +108,4 @@ const styles = StyleSheet.create({
   heroButtonText: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  pressed: { opacity: 0.8 },
 });

@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
 import { AppIcon, isAppIcon, type AppIconName } from '@/components/app-icon';
@@ -15,7 +15,8 @@ import { TimeBanner } from '@/components/time-banner';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { CardShadow, glow, Radius, Spacing } from '@/constants/theme';
+import { PressScale } from '@/components/press-scale';
+import { CardShadow, raised, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse, suggestActivities } from '@/lib/ai';
@@ -194,7 +195,7 @@ export default function CourseScreen() {
       <Stack.Screen options={{ title: course.title ?? t('course.title') }} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
-      <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
+      <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
         <View style={styles.spread}>
           <ThemedText style={[styles.heroCount, { color: theme.onHero }]}>
             {done} / {lessons.length}
@@ -222,36 +223,34 @@ export default function CourseScreen() {
                 {t('stop.title')}: {t('stop.lessons', { n: due.afterPosition })}
               </ThemedText>
             </View>
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               onPress={() => openReview(due.afterId)}
-              style={({ pressed }) => [
+              style={[
                 styles.heroButton,
                 { backgroundColor: theme.tintSoft },
-                pressed && styles.pressed,
               ]}>
               <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
                 {t('stop.start')} ›
               </ThemedText>
-            </Pressable>
+            </PressScale>
           </>
         ) : next ? (
           <>
             <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
               {t('common.lessonTitle', { n: next.position, title: next.title })}
             </ThemedText>
-            <Pressable
+            <PressScale
               accessibilityRole="button"
               onPress={() => openLesson(next.id)}
-              style={({ pressed }) => [
+              style={[
                 styles.heroButton,
                 { backgroundColor: theme.tintSoft },
-                pressed && styles.pressed,
               ]}>
               <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
                 {t(stepLabel(next.learned ? 'practise' : next.started ? 'learn' : 'start'))} ›
               </ThemedText>
-            </Pressable>
+            </PressScale>
           </>
         ) : (
           <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>{t('course.allDone')}</ThemedText>
@@ -439,14 +438,13 @@ function ToolCard({
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={[
         styles.tool,
         CardShadow,
         { backgroundColor: theme.backgroundElement },
-        pressed && styles.pressed,
       ]}>
       {isAppIcon(icon) ? <IconTile icon={icon} size={44} /> : <IconTile label={icon} size={44} />}
       <View style={styles.grow}>
@@ -455,7 +453,7 @@ function ToolCard({
           {subtitle}
         </ThemedText>
       </View>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -463,7 +461,6 @@ const styles = StyleSheet.create({
   own: { gap: Spacing.two, marginTop: Spacing.three, marginBottom: Spacing.two },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
-  pressed: { opacity: 0.8 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.two },
   title: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
 

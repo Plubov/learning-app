@@ -13,9 +13,10 @@ export function AppBackground() {
   const theme = useTheme();
   // Patches as fractions of the screen: centre x, centre y, radius x, radius y, colour, strength.
   const patches = [
-    { cx: 0.05, cy: 0.04, rx: 0.75, ry: 0.32, color: theme.backgroundAccent, opacity: 0.3 },
-    { cx: 1.0, cy: 0.42, rx: 0.65, ry: 0.3, color: theme.backgroundAccent, opacity: 0.2 },
-    { cx: 0.0, cy: 0.88, rx: 0.8, ry: 0.32, color: theme.backgroundAccent, opacity: 0.22 },
+    // Faint, so the page stays calm and the cards stand out.
+    { cx: 0.05, cy: 0.04, rx: 0.75, ry: 0.32, color: theme.backgroundAccent, opacity: 0.15 },
+    { cx: 1.0, cy: 0.42, rx: 0.65, ry: 0.3, color: theme.backgroundAccent, opacity: 0.1 },
+    { cx: 0.0, cy: 0.88, rx: 0.8, ry: 0.32, color: theme.backgroundAccent, opacity: 0.11 },
   ];
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}>

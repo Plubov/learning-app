@@ -1,13 +1,12 @@
 // Web only: font variables used by Fonts (constants/theme.ts).
 import '@/global.css';
 
-import {
-  Poppins_400Regular,
-  Poppins_500Medium,
-  Poppins_600SemiBold,
-  Poppins_700Bold,
-  useFonts,
-} from '@expo-google-fonts/poppins';
+// Each weight from its own file, so only these four go into the app.
+import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium';
+import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
+import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
+import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
+import { useFonts } from '@expo-google-fonts/nunito/useFonts';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -74,10 +73,10 @@ function RootNavigator() {
   // The app's font (see FontFamily in constants/theme.ts). If it fails to
   // load, the app goes on with the system font instead of hanging.
   const [fontsLoaded, fontError] = useFonts({
-    Poppins_400Regular,
-    Poppins_500Medium,
-    Poppins_600SemiBold,
-    Poppins_700Bold,
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
   });
   const ready = !isLoading && appearanceLoaded && (fontsLoaded || !!fontError);
 

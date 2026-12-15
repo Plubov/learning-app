@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDuration } from '@/lib/focus';
@@ -95,11 +96,11 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onStart, o
               ]}>
               {done && <ThemedText style={[styles.tick, { color: theme.onTint }]}>✓</ThemedText>}
             </Pressable>
-            <Pressable
+            <PressScale
               onPress={() => onOpen(activity)}
               accessibilityRole="button"
               accessibilityHint={t('activity.openHint')}
-              style={({ pressed }) => [styles.open, pressed && styles.pressed]}>
+              style={[styles.open]}>
               <View style={styles.grow}>
                 <ThemedText
                   style={done ? [styles.doneTitle, { color: theme.textSecondary }] : undefined}
@@ -115,20 +116,19 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onStart, o
               <ThemedText style={styles.chevron} themeColor="textSecondary">
                 ›
               </ThemedText>
-            </Pressable>
+            </PressScale>
             {onStart && !done && (
-              <Pressable
+              <PressScale
                 onPress={() => onStart(activity)}
                 accessibilityRole="button"
                 accessibilityLabel={t('activity.start', { title: activity.title })}
                 hitSlop={Spacing.one}
-                style={({ pressed }) => [
+                style={[
                   styles.play,
                   { backgroundColor: theme.tint },
-                  pressed && styles.pressed,
                 ]}>
                 <ThemedText style={[styles.playIcon, { color: theme.onTint }]}>▶</ThemedText>
-              </Pressable>
+              </PressScale>
             )}
           </ThemedView>
         );
@@ -190,7 +190,6 @@ const styles = StyleSheet.create({
   },
   tick: { fontSize: 15, lineHeight: 18, fontWeight: 700 },
   grow: { flex: 1 },
-  pressed: { opacity: 0.6 },
   doneTitle: { textDecorationLine: 'line-through' },
   add: { alignSelf: 'flex-start', paddingVertical: Spacing.two },
 });

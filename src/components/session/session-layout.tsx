@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppBackground } from '@/components/app-background';
 import { useHideTabBar } from '@/components/floating-tab-bar';
+import { PressScale } from '@/components/press-scale';
+import { easeOut } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Duration } from '@/constants/motion';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -39,8 +42,11 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
   useEffect(() => {
     Animated.timing(shown, {
       toValue: Math.min(1, Math.max(0, progress)),
-      duration: 350,
-      useNativeDriver: false, // width cannot be animated natively
+      duration: Duration.progress,
+      easing: easeOut,
+      // Width cannot be animated natively; the fill is a small element
+      // without children, so this stays cheap.
+      useNativeDriver: false,
     }).start();
   }, [shown, progress]);
   const width = shown.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
@@ -51,7 +57,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
       <SafeAreaView style={styles.fill}>
         <View style={styles.row}>
           <View style={styles.topBar}>
-            <Pressable
+            <PressScale
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
@@ -60,12 +66,12 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
               <ThemedText style={styles.icon} themeColor="textSecondary">
                 ✕
               </ThemedText>
-            </Pressable>
+            </PressScale>
             <View style={[styles.track, { backgroundColor: theme.tintSoft }]}>
               <Animated.View style={[styles.bar, { backgroundColor: theme.tint, width }]} />
             </View>
             {sound !== null && (
-              <Pressable
+              <PressScale
                 onPress={onToggleSound}
                 accessibilityRole="switch"
                 accessibilityState={{ checked: sound }}
@@ -73,7 +79,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
                 hitSlop={Spacing.two}
                 style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText style={styles.soundIcon}>{sound ? '🔊' : '🔇'}</ThemedText>
-              </Pressable>
+              </PressScale>
             )}
           </View>
         </View>

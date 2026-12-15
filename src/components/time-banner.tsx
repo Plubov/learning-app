@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CourseTime } from '@/lib/focus-data';
 import { formatDuration } from '@/lib/focus';
@@ -52,13 +53,12 @@ export function TimeBanner({ time, course }: { time: CourseTime; course: boolean
 
   if (!course || total < MINUTE) return body;
   return (
-    <Pressable
+    <PressScale
       onPress={() => setOpen(!open)}
       accessibilityRole="button"
-      accessibilityState={{ expanded: open }}
-      style={({ pressed }) => pressed && styles.pressed}>
+      accessibilityState={{ expanded: open }}>
       {body}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -73,5 +73,4 @@ const styles = StyleSheet.create({
   headline: { fontWeight: 600 },
   parts: { gap: Spacing.one },
   part: { flexDirection: 'row', justifyContent: 'space-between' },
-  pressed: { opacity: 0.7 },
 });

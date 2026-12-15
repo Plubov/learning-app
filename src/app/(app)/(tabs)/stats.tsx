@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { AreaRadar } from '@/components/area-radar';
+import { PressScale } from '@/components/press-scale';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -116,13 +117,14 @@ export default function StatsScreen() {
 
       <ThemedText type="smallBold">{t('stats.today')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={today.reviews} label={t('stats.reviews')} />
-        <Tile value={today.new_items} label={t('stats.newWords')} />
+        <Tile value={today.reviews} label={t('stats.reviews')} color="tint" />
+        <Tile value={today.new_items} label={t('stats.newWords')} color="flashcards" />
         <Tile
           value={todayRemembered === null ? '–' : `${todayRemembered}%`}
           label={t('stats.remembered')}
+          color="info"
         />
-        <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} />
+        <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} color="warm" />
       </View>
 
       <ThemedText type="smallBold">{t('stats.lastDays', { n: CHART_DAYS })}</ThemedText>
@@ -152,15 +154,15 @@ export default function StatsScreen() {
 
       <ThemedText type="smallBold">{t('stats.words')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={items.known} label={t('stats.known')} />
-        <Tile value={items.learning} label={t('stats.learning')} />
+        <Tile value={items.known} label={t('stats.known')} color="success" />
+        <Tile value={items.learning} label={t('stats.learning')} color="warm" />
         <Tile value={items.not_started} label={t('stats.notStarted')} />
       </View>
 
       <ThemedText type="smallBold">{t('stats.comingUp')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={due.tomorrow} label={t('stats.tomorrow')} />
-        <Tile value={due.next_7_days} label={t('stats.next7')} />
+        <Tile value={due.tomorrow} label={t('stats.tomorrow')} color="info" />
+        <Tile value={due.next_7_days} label={t('stats.next7')} color="info" />
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -260,27 +262,36 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
   const theme = useTheme();
   const { t } = useT();
   return (
-    <Pressable
+    <PressScale
       onPress={props.onPress}
       disabled={props.disabled}
       accessibilityRole="button"
       accessibilityLabel={t(props.label === '+' ? 'stats.raise' : 'stats.lower')}
-      style={({ pressed }) => [
-        styles.step,
-        { borderColor: theme.border },
-        (props.disabled || pressed) && styles.dimmed,
-      ]}>
+      small
+      style={[styles.step, { borderColor: theme.border }, props.disabled && styles.dimmed]}>
       <ThemedText style={styles.stepLabel}>{props.label}</ThemedText>
-    </Pressable>
+    </PressScale>
   );
 }
 
-function Tile({ value, label, icon }: { value: number | string; label: string; icon?: AppIconName }) {
+/** A number with its label; `color` colours the number (tiles with an icon keep the text colour). */
+function Tile({
+  value,
+  label,
+  icon,
+  color,
+}: {
+  value: number | string;
+  label: string;
+  icon?: AppIconName;
+  color?: ThemeColor;
+}) {
+  const theme = useTheme();
   return (
     <ThemedView type="backgroundElement" style={styles.tile}>
       <View style={styles.tileRow}>
         {icon && <AppIcon name={icon} size={26} />}
-        <ThemedText style={styles.tileValue}>{value}</ThemedText>
+        <ThemedText style={[styles.tileValue, color && { color: theme[color] }]}>{value}</ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
@@ -296,11 +307,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: 140,
     padding: Spacing.three,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.card,
   },
   tileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  tileValue: { fontSize: 24, lineHeight: 32, fontWeight: 600 },
-  chartBox: { padding: Spacing.three, borderRadius: Spacing.two, gap: Spacing.two },
+  // Figures of equal width, so numbers line up and do not jump as they change.
+  tileValue: { fontSize: 26, lineHeight: 32, fontWeight: 700, fontVariant: ['tabular-nums'] },
+  chartBox: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.two },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.half },
   column: { flex: 1, alignItems: 'center' },
   bar: { width: '70%', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
@@ -312,7 +324,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: Spacing.three,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.card,
   },
   goalText: { alignItems: 'center' },
   step: {

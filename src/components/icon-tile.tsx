@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
-import type { ThemeColor } from '@/constants/theme';
+import { ICON_COLORS, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -10,8 +10,12 @@ type Props = {
   label?: string;
   /** One of the app's icons, drawn instead of a label. */
   icon?: AppIconName;
-  /** Background colour; a soft one, e.g. tintSoft or successSoft. */
-  background?: ThemeColor;
+  /**
+   * Background colour; a soft one, e.g. tintSoft or successSoft. 'icon'
+   * takes a see-through shade of the icon's own colour (a blue tile for a
+   * lesson, a sage one for the timer), the same in light and dark mode.
+   */
+  background?: ThemeColor | 'icon';
   /** Colour of a letter or sign (emoji keep their own colours). */
   color?: ThemeColor;
   size?: number;
@@ -25,6 +29,9 @@ type Props = {
  */
 export function IconTile({ label, icon, background = 'tintSoft', color = 'tint', size = 36, round }: Props) {
   const theme = useTheme();
+  // 2E = 18 % opacity.
+  const tileColor =
+    background !== 'icon' ? theme[background] : icon ? `${ICON_COLORS[icon].vivid}2E` : theme.tintSoft;
   return (
     <View
       style={[
@@ -33,7 +40,7 @@ export function IconTile({ label, icon, background = 'tintSoft', color = 'tint',
           width: size,
           height: size,
           borderRadius: round ? size / 2 : Math.round(size / 4),
-          backgroundColor: theme[background],
+          backgroundColor: tileColor,
         },
       ]}>
       {icon ? (

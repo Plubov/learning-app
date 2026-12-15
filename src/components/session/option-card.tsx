@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
-import { Animated, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { IconTile } from '@/components/icon-tile';
+import { PressScale } from '@/components/press-scale';
 import { usePop, useShake } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
-import { glow, Radius, Spacing } from '@/constants/theme';
+import { raised, Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 
 export type OptionState = 'idle' | 'selected' | 'correct' | 'wrong' | 'done';
@@ -48,7 +49,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, l
   const colors = {
     idle: [{ borderColor: 'transparent', backgroundColor: theme.backgroundElement }, cardShadow],
     // Filled: "my choice". It never looks like "right" (light with a green edge).
-    selected: [{ borderColor: theme.tint, backgroundColor: theme.tint }, glow(theme.tint)],
+    selected: [{ borderColor: theme.tint, backgroundColor: theme.tint }, raised(theme.tint)],
     correct: { borderColor: theme.success, backgroundColor: theme.successSoft },
     wrong: { borderColor: theme.danger, backgroundColor: theme.dangerSoft },
     done: { borderColor: 'transparent', backgroundColor: theme.backgroundElement },
@@ -63,18 +64,17 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, l
 
   return (
     <Animated.View style={[{ transform: [{ scale }, { translateX: offset }] }, style]}>
-      <Pressable
+      <PressScale
         onPress={onPress}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityState={{ selected: state === 'selected', disabled }}
-        style={({ pressed }) => [
+        style={[
           compact ? styles.tile : styles.card,
           { borderRadius: compact ? radius.control : radius.card },
           colors,
           state === 'done' && styles.faded,
-          pressed && !lifted && styles.pressed,
-          lifted && [styles.lifted, glow(theme.tint)],
+          lifted && [styles.lifted, raised(theme.tint)],
         ]}>
         {marker !== undefined && !compact && (
           <IconTile label={tile.label} background={tile.background} color={tile.color} size={34} />
@@ -86,7 +86,7 @@ export function OptionCard({ label, state, onPress, disabled, compact, marker, l
           ]}>
           {label}
         </ThemedText>
-      </Pressable>
+      </PressScale>
     </Animated.View>
   );
 }
@@ -111,6 +111,5 @@ const styles = StyleSheet.create({
   cardText: { flexShrink: 1, fontSize: 16, lineHeight: 24, fontWeight: 500 },
   tileText: { fontSize: 18, lineHeight: 26, fontWeight: 500 },
   faded: { opacity: 0.35 },
-  pressed: { opacity: 0.7, transform: [{ scale: 0.98 }] },
   lifted: { transform: [{ scale: 1.06 }] },
 });

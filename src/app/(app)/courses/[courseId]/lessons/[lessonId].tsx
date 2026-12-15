@@ -6,7 +6,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ThemedText } from '@/components/themed-text';
-import { glow, Radius, Spacing } from '@/constants/theme';
+import { raised, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { generatePractice, prepareConversation, prepareLesson } from '@/lib/ai';
@@ -203,7 +203,7 @@ export default function LessonScreen() {
       <Stack.Screen options={{ title: '', headerShown: true }} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
-      <View style={[styles.hero, { backgroundColor: theme.hero }, glow(theme.hero)]}>
+      <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
         <ThemedText type="small" style={{ color: theme.onHero }}>
           {t('lesson.number', { n: lesson.position })}
           {lesson.completed ? ` · ${t('lesson.done')}` : ''}

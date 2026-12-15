@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { PressScale } from '@/components/press-scale';
 import { ThemedText } from '@/components/themed-text';
-import { glow, Radius, Spacing } from '@/constants/theme';
+import { mixColors, raised, Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 
 type ButtonProps = {
@@ -38,21 +39,24 @@ export function Button({
   const primary = variant === 'primary';
   const inactive = disabled || busy;
   const color = tone === 'default' ? theme.tint : theme[tone];
-  // A secondary button is the tone's soft colour with its text in the tone.
+  // A secondary button is the tone's soft colour with its text in the tone,
+  // and its raised edge a deeper soft shade.
   const soft = tone === 'default' ? theme.tintSoft : theme[`${tone}Soft`];
+  const softEdge = mixColors(soft, color, 0.3);
 
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={[
         styles.button,
         { borderRadius: radius.button },
-        primary ? [{ backgroundColor: color }, !inactive && glow(color)] : { backgroundColor: soft },
+        primary ? { backgroundColor: color } : { backgroundColor: soft },
+        !inactive && (primary ? raised(color) : raised(soft, softEdge)),
         icon && styles.withIcon,
         size === 'small' && styles.small,
-        (inactive || pressed) && styles.dimmed,
+        inactive && styles.dimmed,
       ]}>
       {busy ? (
         <ActivityIndicator color={primary ? theme.onTint : theme.text} />
@@ -69,7 +73,7 @@ export function Button({
           </ThemedText>
         </>
       )}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -82,7 +86,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
+  text: { fontSize: 17, lineHeight: 24, fontWeight: 700 },
   small: { minHeight: 40, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   smallText: { fontSize: 14, lineHeight: 20 },
   withIcon: { flexDirection: 'row', gap: Spacing.two },

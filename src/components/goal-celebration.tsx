@@ -4,6 +4,8 @@ import { Animated, Platform, Pressable, StyleSheet, Vibration } from 'react-nati
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { easeOut } from '@/components/session/motion';
+import { Duration } from '@/constants/motion';
 import { Spacing } from '@/constants/theme';
 import { useT } from '@/lib/i18n';
 
@@ -32,7 +34,7 @@ export function GoalCelebration({ streak, onDone, icon = 'streak', title, detail
   const { t } = useT();
   // Created once per celebration; the animation changes them, React never does.
   const [opacity] = useState(() => new Animated.Value(0));
-  const [scale] = useState(() => new Animated.Value(0.4));
+  const [scale] = useState(() => new Animated.Value(0.85));
 
   useEffect(() => {
     // Two short pulses on Android and in browsers that support it; iOS
@@ -40,11 +42,11 @@ export function GoalCelebration({ streak, onDone, icon = 'streak', title, detail
     Vibration.vibrate([0, 60, 80, 60]);
     const animation = Animated.sequence([
       Animated.parallel([
-        Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver }),
-        Animated.spring(scale, { toValue: 1, friction: 4, tension: 120, useNativeDriver }),
+        Animated.timing(opacity, { toValue: 1, duration: Duration.small, easing: easeOut, useNativeDriver }),
+        Animated.spring(scale, { toValue: 1, friction: 5, tension: 140, useNativeDriver }),
       ]),
       Animated.delay(SHOW_MS),
-      Animated.timing(opacity, { toValue: 0, duration: 400, useNativeDriver }),
+      Animated.timing(opacity, { toValue: 0, duration: Duration.exit, easing: easeOut, useNativeDriver }),
     ]);
     animation.start(({ finished }) => {
       if (finished) onDone();

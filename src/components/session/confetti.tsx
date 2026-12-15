@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { useReducedMotion } from 'react-native-reanimated';
+
 import { useNativeDriver } from '@/components/session/motion';
 
 // Sage greens from the theme plus the warm colours of the template's figures.
@@ -26,6 +28,8 @@ function makePieces(width: number): Piece[] {
  * session. It ignores touches, so buttons under it keep working.
  */
 export function Confetti() {
+  // With "reduce motion" on, the result page celebrates without it.
+  const reduced = useReducedMotion();
   const { width, height } = useWindowDimensions();
   const [pieces] = useState(() => makePieces(width));
   const [progress] = useState(() => pieces.map(() => new Animated.Value(0)));
@@ -37,6 +41,8 @@ export function Confetti() {
           toValue: 1,
           duration: FALL_MS,
           delay: pieces[i].delay,
+          // Speeding up as it falls, like paper under gravity (the one place
+          // an ease-in is right: nobody waits for it).
           easing: Easing.in(Easing.quad),
           useNativeDriver,
         }),
@@ -46,6 +52,7 @@ export function Confetti() {
     return () => animation.stop();
   }, [pieces, progress]);
 
+  if (reduced) return null;
   return (
     <View style={styles.overlay} pointerEvents="none">
       {pieces.map((piece, i) => (

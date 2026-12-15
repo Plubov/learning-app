@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
+import { PressScale } from '@/components/press-scale';
 import { CARD_COLORS, cardColorOf, CardInk, Radius, Spacing } from '@/constants/theme';
 
 type Props = {
@@ -64,7 +65,7 @@ export function ColorCard({
         <Doodle kind={doodle} color={color.deep} />
       </View>
       {interactive ? (
-        <Pressable
+        <PressScale
           onPress={onPress}
           onLongPress={onLongPress}
           delayLongPress={400}
@@ -76,9 +77,9 @@ export function ColorCard({
             if (event.nativeEvent.actionName === 'longpress') onLongPress?.();
           }}
           {...contextMenu}
-          style={({ pressed }) => [styles.content, room, pressed && styles.pressed]}>
+          style={[styles.content, room]}>
           {children}
-        </Pressable>
+        </PressScale>
       ) : (
         <View style={[styles.content, room]}>{children}</View>
       )}
@@ -112,19 +113,19 @@ export function CardProgress({ value }: { value: number }) {
 /** The round dark ▶ button on a coloured card. */
 export function PlayButton({ onPress, label }: { onPress: () => void; label: string }) {
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={Spacing.two}
-      style={({ pressed }) => [styles.play, pressed && styles.playPressed]}>
+      style={[styles.play]}>
       <Svg width={18} height={18} viewBox="0 0 18 18">
         <Path
           d="M5 3.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L6.2 2.5A.8.8 0 0 0 5 3.2z"
           fill={CardInk.onButton}
         />
       </Svg>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -155,12 +156,12 @@ export function CardText({
 /** A wide dark button on a coloured card, e.g. "Start lesson ›" on a course slide. */
 export function CardButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.cardButton, pressed && styles.playPressed]}>
+      style={[styles.cardButton]}>
       <ThemedText style={styles.cardButtonText}>{label}</ThemedText>
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -205,7 +206,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: PAD, gap: Spacing.two },
   footer: { paddingHorizontal: PAD, paddingBottom: PAD },
   action: { position: 'absolute', right: PAD, bottom: PAD },
-  pressed: { opacity: 0.85 },
   doodle: { position: 'absolute', top: -10, right: -10 },
   chip: {
     backgroundColor: CardInk.chip,
