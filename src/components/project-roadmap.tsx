@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { SuggestionDraft, type Suggestion } from '@/components/suggestion-draft';
 import { TextField } from '@/components/text-field';
@@ -119,9 +120,12 @@ function GoalCard({ plan, onEdit }: { plan: ProjectPlan; onEdit: () => void }) {
     <PressScale onPress={edit} accessibilityRole="button" accessibilityHint={t('goal.editHint')}>
       {() => (
         <ThemedView type="tintSoft" style={styles.goalCard}>
-          <ThemedText type="smallBold" style={[styles.caps, { color: theme.tint }]}>
-            🎯 {t('goal.label')}
-          </ThemedText>
+          <View style={styles.goalLabel}>
+            <AppIcon name="goal" size={18} />
+            <ThemedText type="smallBold" style={[styles.caps, { color: theme.tint }]}>
+              {t('goal.label')}
+            </ThemedText>
+          </View>
           <ThemedText style={styles.goalText}>{plan.goal}</ThemedText>
           {plan.why && <ThemedText themeColor="textSecondary">{plan.why}</ThemedText>}
           {plan.targetDate && days !== null && (
@@ -316,6 +320,7 @@ function AddMilestone({ plan, onAdd }: { plan: ProjectPlan; onAdd: (title: strin
 const styles = StyleSheet.create({
   heading: { marginTop: Spacing.two },
   caps: { textTransform: 'uppercase', letterSpacing: 0.6 },
+  goalLabel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   goalCard: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
   goalText: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
   step: { flexDirection: 'row', gap: Spacing.three },

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
+import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
@@ -22,8 +24,9 @@ export type TodayActions = {
 
 /**
  * "Today" at the top of the Focus tab: the up to five activities and
- * lessons planned for today, each with a circle to tick it off (lessons
- * tick themselves when one is finished) and ▶. Without a plan it offers to
+ * lessons planned for today, each with a coloured tile (blue for a
+ * lesson, sage for an activity), ▶ and a circle to tick it off (lessons
+ * tick themselves when one is finished). Without a plan it offers to
  * plan the day, and to carry over what stayed open on earlier days.
  */
 export function TodayCard({
@@ -77,7 +80,10 @@ export function TodayCard({
   return (
     <ThemedView type="backgroundElement" style={[styles.card, cardShadow]}>
       <View style={styles.head}>
-        <ThemedText style={styles.title}>☀️ {t('today.title')}</ThemedText>
+        <View style={styles.titleRow}>
+          <AppIcon name="daily" size={26} />
+          <ThemedText style={styles.title}>{t('today.title')}</ThemedText>
+        </View>
         {list.length > 0 && (
           <ThemedText type="small" themeColor="textSecondary">
             {t('today.count', { done, total: list.length })}
@@ -97,32 +103,7 @@ export function TodayCard({
             key={`${entry.kind}-${entry.id}`}
             type="background"
             style={[styles.row, entryDone && styles.doneRow]}>
-            {entry.kind === 'activity' ? (
-              <Pressable
-                onPress={() => toggle(entry)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: entryDone }}
-                accessibilityLabel={entry.title}
-                hitSlop={Spacing.two}
-                style={[
-                  styles.circle,
-                  { borderColor: entryDone ? theme.success : theme.textSecondary },
-                  entryDone && { backgroundColor: theme.success },
-                ]}>
-                {entryDone && <ThemedText style={[styles.tick, { color: theme.onTint }]}>✓</ThemedText>}
-              </Pressable>
-            ) : (
-              <View
-                style={[
-                  styles.circle,
-                  styles.lessonMark,
-                  entryDone && { backgroundColor: theme.success, borderColor: theme.success },
-                ]}>
-                <ThemedText style={[styles.tick, entryDone && { color: theme.onTint }]}>
-                  {entryDone ? '✓' : '📘'}
-                </ThemedText>
-              </View>
-            )}
+            <IconTile icon={entry.kind === 'lesson' ? 'lesson' : 'focus'} background="icon" size={40} />
             <View style={styles.grow}>
               <ThemedText
                 numberOfLines={2}
@@ -139,12 +120,31 @@ export function TodayCard({
                 accessibilityRole="button"
                 accessibilityLabel={t('activity.start', { title: entry.title })}
                 hitSlop={Spacing.one}
-                style={[
-                  styles.play,
-                  { backgroundColor: theme.tint },
-                ]}>
+                style={[styles.play, { backgroundColor: theme.tint }]}>
                 <ThemedText style={[styles.playIcon, { color: theme.onTint }]}>▶</ThemedText>
               </PressScale>
+            )}
+            {entry.kind === 'activity' ? (
+              <Pressable
+                onPress={() => toggle(entry)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: entryDone }}
+                accessibilityLabel={entry.title}
+                hitSlop={Spacing.two}
+                style={[
+                  styles.circle,
+                  { borderColor: entryDone ? theme.success : theme.textSecondary },
+                  entryDone && { backgroundColor: theme.success },
+                ]}>
+                {entryDone && <ThemedText style={[styles.tick, { color: theme.onTint }]}>✓</ThemedText>}
+              </Pressable>
+            ) : (
+              // A lesson ticks itself when it is finished.
+              entryDone && (
+                <View style={[styles.circle, { backgroundColor: theme.success, borderColor: theme.success }]}>
+                  <ThemedText style={[styles.tick, { color: theme.onTint }]}>✓</ThemedText>
+                </View>
+              )
             )}
           </ThemedView>
         );
@@ -178,7 +178,8 @@ export function TodayCard({
 
 const styles = StyleSheet.create({
   card: { borderRadius: Radius.sheet, padding: Spacing.three, gap: Spacing.two },
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   title: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
   row: {
     flexDirection: 'row',
@@ -186,8 +187,8 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     minHeight: 56,
     paddingVertical: Spacing.two,
-    paddingLeft: Spacing.three,
-    paddingRight: Spacing.two,
+    paddingLeft: Spacing.two,
+    paddingRight: Spacing.three,
     borderRadius: Radius.card,
   },
   doneRow: { opacity: 0.75 },
@@ -199,7 +200,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  lessonMark: { borderColor: 'transparent' },
   tick: { fontSize: 15, lineHeight: 18, fontWeight: 700 },
   grow: { flex: 1 },
   doneTitle: { textDecorationLine: 'line-through' },
