@@ -5,6 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { AppearancePicker } from '@/components/appearance-picker';
 import { AreaChoice } from '@/components/area-choice';
 import { AreaRadar } from '@/components/area-radar';
+import { TabBarView, TABS } from '@/components/floating-tab-bar';
+import { TabView } from 'react-native-tab-view';
 import { Button } from '@/components/button';
 import { DesignPanel } from '@/components/design-panel';
 import { ActivityList } from '@/components/activity-list';
@@ -429,6 +431,33 @@ function SampleProject({ onClose }: { onClose: () => void }) {
 }
 
 /** The AI models screen with sample models (the real list comes from the server). */
+/** Four empty pages to swipe, with the app's bottom bar following them. */
+function SampleTabs({ onClose }: { onClose: () => void }) {
+  const [index, setIndex] = useState(1);
+  const routes = TABS.map((tab) => ({ key: tab.name, title: tab.name }));
+  return (
+    <TabView
+      navigationState={{ index, routes }}
+      onIndexChange={setIndex}
+      renderScene={({ route }) => (
+        <Screen>
+          <ThemedText type="subtitle">{route.title}</ThemedText>
+          <ThemedText themeColor="textSecondary">Swipe left or right.</ThemedText>
+          <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+        </Screen>
+      )}
+      renderTabBar={({ position }) => (
+        <TabBarView
+          position={position}
+          current={TABS[index].name}
+          onOpen={(tab) => setIndex(TABS.findIndex((item) => item.name === tab.name))}
+        />
+      )}
+      tabBarPosition="bottom"
+    />
+  );
+}
+
 function SampleModels({ onClose }: { onClose: () => void }) {
   const option = (id: string, name: string, input: number, output: number, calls = 0, avgCost: number | null = null) => ({
     id,
@@ -484,6 +513,7 @@ function Preview() {
   const [sampleToday, setSampleToday] = useState(false);
   const [sampleModels, setSampleModels] = useState(false);
   const [sampleAreas, setSampleAreas] = useState(false);
+  const [sampleTabs, setSampleTabs] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
@@ -491,6 +521,7 @@ function Preview() {
   if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
   if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
   if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
+  if (sampleTabs) return <SampleTabs onClose={() => setSampleTabs(false)} />;
   // Saving needs a signed-in user; here it shows the error instead.
   if (sampleAreas) return <AreaChoice initial={['languages', 'health']} first onSaved={() => setSampleAreas(false)} />;
 
@@ -518,6 +549,7 @@ function Preview() {
       <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
       <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
       <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
+      <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
