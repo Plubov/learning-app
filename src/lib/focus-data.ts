@@ -2,6 +2,7 @@
  * Loads and saves focus time and project settings. The calculations are in
  * focus.ts; this file only talks to the database.
  */
+import { isArea, type Area } from '@/lib/areas';
 import { getDeviceId } from '@/lib/device-id';
 import { toIsoDate } from '@/lib/streak';
 import { supabase } from '@/lib/supabase';
@@ -15,6 +16,8 @@ export type FocusProject = {
   /** 'project': only a name, for time tracking. The others are learning courses. */
   kind: 'guided' | 'study' | 'project';
   weeklyMinutes: number | null;
+  /** Area of life (spider chart on Stats); null = none. */
+  area: Area | null;
   /** Time this week so far, today included. */
   weekMs: number;
   todayMs: number;
@@ -32,7 +35,7 @@ export async function loadFocusProjects(): Promise<FocusProject[]> {
   const [courses, totals] = await Promise.all([
     supabase
       .from('courses')
-      .select('id, title, goal, kind, weekly_minutes, created_at')
+      .select('id, title, goal, kind, weekly_minutes, area, created_at')
       .is('removed_at', null)
       .order('created_at', { ascending: false }),
     supabase.rpc('focus_totals', { p_time_zone: deviceTimeZone(), p_today: toIsoDate(new Date()) }),
@@ -46,6 +49,7 @@ export async function loadFocusProjects(): Promise<FocusProject[]> {
       title: course.title ?? course.goal,
       kind: kindOf(course.kind),
       weeklyMinutes: course.weekly_minutes,
+      area: isArea(course.area) ? course.area : null,
       weekMs: byCourse.get(course.id)?.week_ms ?? 0,
       todayMs: byCourse.get(course.id)?.today_ms ?? 0,
     }))
@@ -89,6 +93,7 @@ export async function createProject(project: {
   why: string;
   targetDate: string;
   weeklyMinutes: number | null;
+  area: Area | null;
 }): Promise<string> {
   const title = project.name.normalize('NFC').trim();
   const why = project.why.normalize('NFC').trim();
@@ -101,6 +106,7 @@ export async function createProject(project: {
       target_date: project.targetDate.trim() === '' ? null : project.targetDate.trim(),
       kind: 'project',
       weekly_minutes: project.weeklyMinutes,
+      area: project.area,
     })
     .select('id')
     .single();

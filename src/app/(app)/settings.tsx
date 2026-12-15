@@ -94,6 +94,14 @@ export default function SettingsScreen() {
       </View>
 
       <View style={styles.section}>
+        <ThemedText style={styles.title}>{t('area.settingsTitle')}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('area.settingsHint')}
+        </ThemedText>
+        <Button title={t('area.settingsOpen')} variant="secondary" onPress={() => router.push('/areas')} />
+      </View>
+
+      <View style={styles.section}>
         <ThemedText style={styles.title}>{t('settings.voices')}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {t('settings.voicesHint')}

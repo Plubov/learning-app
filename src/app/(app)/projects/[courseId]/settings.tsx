@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AreaPicker } from '@/components/area-picker';
 import { Button } from '@/components/button';
 import { GoalStepper } from '@/components/goal-stepper';
 import { Screen } from '@/components/screen';
@@ -10,6 +11,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
+import type { Area } from '@/lib/areas';
+import { setCourseArea } from '@/lib/areas-data';
 import {
   deleteProject,
   loadFocusProject,
@@ -19,7 +22,8 @@ import {
 import { useT } from '@/lib/i18n';
 
 /**
- * Timer settings of a course or project: the weekly goal; for a plain
+ * Timer settings of a course or project: the weekly goal and the area of
+ * life; for a plain
  * project also its name, and deleting it. Every change is
  * saved at once.
  */
@@ -59,6 +63,7 @@ function Settings({ project }: { project: FocusProject }) {
   const [name, setName] = useState(project.title);
   const [savedName, setSavedName] = useState(project.title);
   const [minutes, setMinutes] = useState(project.weeklyMinutes);
+  const [area, setArea] = useState<Area | null>(project.area);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -83,6 +88,16 @@ function Settings({ project }: { project: FocusProject }) {
     const previous = minutes;
     setMinutes(next);
     save({ weeklyMinutes: next }, () => setMinutes(previous));
+  }
+
+  function changeArea(next: Area | null) {
+    const previous = area;
+    setArea(next);
+    setError(null);
+    setCourseArea(project.id, next).catch((reason: unknown) => {
+      setArea(previous);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    });
   }
 
   function saveName() {
@@ -119,6 +134,8 @@ function Settings({ project }: { project: FocusProject }) {
 
       <ThemedText type="smallBold">{t('project.weeklyGoal')}</ThemedText>
       <GoalStepper minutes={minutes} onChange={changeGoal} />
+
+      <AreaPicker value={area} onChange={changeArea} />
 
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 

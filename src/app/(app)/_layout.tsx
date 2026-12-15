@@ -1,6 +1,9 @@
 import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
 
+import { AreaChoice } from '@/components/area-choice';
 import { FloatingTabBarHost } from '@/components/floating-tab-bar';
+import { loadChosenAreas } from '@/lib/areas-data';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -11,6 +14,20 @@ import { useT } from '@/lib/i18n';
  */
 export default function AppLayout() {
   const { t } = useT();
+  // Has the learner picked their 5 areas of life? Until they have, the app
+  // shows only that choice (once, right after the first sign-in). If the
+  // profile cannot be read (offline), the app opens as usual.
+  const [areasChosen, setAreasChosen] = useState<boolean | null>(null);
+  useEffect(() => {
+    loadChosenAreas().then(
+      (areas) => setAreasChosen(areas !== null),
+      () => setAreasChosen(true),
+    );
+  }, []);
+
+  if (areasChosen === null) return null;
+  if (!areasChosen) return <AreaChoice initial={[]} first onSaved={() => setAreasChosen(true)} />;
+
   // Titles of dynamic screens (deck, course, lesson, project) are set inside the screens.
   return (
     <FloatingTabBarHost>
@@ -22,6 +39,7 @@ export default function AppLayout() {
       <Stack.Screen name="daily" options={{ title: t('daily.title') }} />
         <Stack.Screen name="voices" options={{ title: '' }} />
         <Stack.Screen name="ai-models" options={{ title: t('models.title') }} />
+        <Stack.Screen name="areas" options={{ title: t('area.settingsTitle') }} />
         <Stack.Screen name="challenges" options={{ title: t('challenge.title') }} />
         <Stack.Screen name="decks/new" options={{ title: t('title.newDeck') }} />
         <Stack.Screen name="decks/[deckId]/index" options={{ title: '' }} />

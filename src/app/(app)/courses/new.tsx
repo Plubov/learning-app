@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AreaPicker } from '@/components/area-picker';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
@@ -12,6 +13,7 @@ import { planCourse } from '@/lib/ai';
 import { LIMITS } from '@/lib/course-content';
 import { supabase } from '@/lib/supabase';
 import { cleanOptionalText, cleanText } from '@/lib/text';
+import type { Area } from '@/lib/areas';
 import { useT } from '@/lib/i18n';
 
 /** A whole number from the field within [min, max], or null when it is empty or not one. */
@@ -31,6 +33,7 @@ export default function NewCourseScreen() {
   const [minutes, setMinutes] = useState('20');
   const [weeks, setWeeks] = useState('');
   const [material, setMaterial] = useState('');
+  const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set once the course row exists, so "Try again" plans it instead of
@@ -68,6 +71,7 @@ export default function NewCourseScreen() {
         minutes_per_day: minutesPerDay ?? 20,
         weeks: weeksWanted,
         source_id: sourceId,
+        area,
       })
       .select('id')
       .single();
@@ -171,6 +175,7 @@ export default function NewCourseScreen() {
         editable={!locked}
         keyboardType="number-pad"
       />
+      {!locked && <AreaPicker value={area} onChange={setArea} />}
       {kind === 'study' && (
         <ThemedText type="small" themeColor="textSecondary">
           {t('newCourse.filesNext')}

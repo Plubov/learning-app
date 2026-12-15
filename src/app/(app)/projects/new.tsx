@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
+import { AreaPicker } from '@/components/area-picker';
 import { Button } from '@/components/button';
 import { GoalFields } from '@/components/goal-fields';
 import { GoalStepper } from '@/components/goal-stepper';
@@ -8,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
+import type { Area } from '@/lib/areas';
 import { isValidDate } from '@/lib/exam';
 import { createProject } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
@@ -25,6 +27,7 @@ export default function NewProjectScreen() {
   const [why, setWhy] = useState('');
   const [date, setDate] = useState('');
   const [minutes, setMinutes] = useState<number | null>(300);
+  const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = name.trim() !== '' && goal.trim() !== '' && (date.trim() === '' || isValidDate(date.trim()));
@@ -33,7 +36,7 @@ export default function NewProjectScreen() {
     setBusy(true);
     setError(null);
     try {
-      const id = await createProject({ name, goal, why, targetDate: date, weeklyMinutes: minutes });
+      const id = await createProject({ name, goal, why, targetDate: date, weeklyMinutes: minutes, area });
       router.replace(`/projects/${id}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -55,6 +58,7 @@ export default function NewProjectScreen() {
       <GoalFields goal={goal} why={why} date={date} onGoal={setGoal} onWhy={setWhy} onDate={setDate} />
       <ThemedText type="smallBold">{t('project.weeklyGoal')}</ThemedText>
       <GoalStepper minutes={minutes} onChange={setMinutes} />
+      <AreaPicker value={area} onChange={setArea} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
       <Button title={t('project.create')} onPress={create} disabled={!ready} busy={busy} />
     </Screen>
