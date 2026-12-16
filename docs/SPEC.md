@@ -123,7 +123,21 @@ AI is used in three places, and only there:
    and, in language courses, a short conversation (3 to 5 turns, written
    by a second, small call right after, because the AI service limits how
    large the answer format of one call may be). The items become cards and
-   enter the normal daily reviews.
+   enter the normal daily reviews. So the learner rarely waits for this,
+   the next lesson is written in advance (task 'preload_lesson'): while a
+   started lesson is open, while the course page of a begun course shows
+   its next lesson, and during a daily session (`src/lib/lesson-preload.ts`).
+   It is kept as a draft (`lessons.draft`) and counts as not started: its
+   items are saved, and become flashcards, only when the learner presses
+   "Start lesson", which takes the draft without another AI call (unless
+   one of its terms has come into the course meanwhile; then the lesson is
+   written anew). A lesson still being written in advance is waited for,
+   never asked for twice.
+   "Regenerate" on a started lesson writes it anew with the learner's
+   current model (task 'regenerate_lesson'): new units, examples,
+   exercises and conversation around exactly the same items, because the
+   items are cards with a review history (checked by `keepsTerms`). Only
+   `lessons.explanation` and the conversation are replaced.
 3. Extra practice, on demand, with the small model: 6 to 9 questions,
    chosen and graded in difficulty from the learner's proficiency per item,
    written as sentences, plus a new conversation in language courses.
@@ -159,7 +173,8 @@ The lesson page shows only the lesson's number and title and one button:
 "Start lesson" (the first time: AI writes the lesson, then it runs),
 "Continue lesson" or, once done, "Practise again". Below it, small and
 only after the lesson was started: "Teach me again" (the introduction
-once more, no AI) and "Extra practice" (new exercises from AI). There is
+once more, no AI), "Extra practice" (new exercises from AI) and
+"Regenerate" (asks first, then writes the lesson anew). There is
 no description and no separate learn and practise part.
 
 A lesson is one full-screen session, one page at a time, with a progress
@@ -267,7 +282,9 @@ with a recognition package would bring it to the phone app later.
 
 The app has four tabs at the bottom, from left to right; it opens on Home.
 Swiping left or right on a tab moves to the next one (the header with the
-goal stays in place):
+goal stays in place). The tabs beside the open one are drawn and load their
+data in advance (`useFocusQuery` loads when a screen is drawn and again when
+it comes into view), so a swipe shows them ready:
 
 - Stats has the statistics and the daily goals. It starts with the
   areas chart (see "Areas of life").

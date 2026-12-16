@@ -9,6 +9,8 @@
  * Tasks:
  *   plan_course        once per course, and again when the learner changes it
  *   prepare_lesson     once per lesson: explanation and items
+ *   preload_lesson     the same in advance, kept as a draft until the lesson starts
+ *   regenerate_lesson  a started lesson written anew around the same items
  *   generate_practice  on demand: a quiz for the learner's level
  *   prepare_conversation  on demand: a short dialogue to answer by speaking
  *   chat               one message to the tutor
@@ -57,6 +59,7 @@ import {
   validateGlosses,
   validateHomeworkCheck,
   validateLessonContent,
+  keepsTerms,
   validateMaterialReading,
   validatePractice,
   validateTutorReply,
@@ -65,6 +68,8 @@ import {
   type HomeworkMode,
   type HomeworkResult,
   type StoredConversation,
+  type Conversation,
+  type LessonContent,
   type StoredPractice,
   type Subject,
   type SuggestedActivities,
@@ -276,6 +281,8 @@ type LessonRow = {
   summary: string;
   objectives: string[];
   prepared_at: string | null;
+  /** When a lesson was written in advance (see preloadLesson); null = no draft. */
+  draft_at: string | null;
   completed_at: string | null;
   material_refs: MaterialRef[] | null;
   material_at: string | null;
@@ -285,7 +292,7 @@ type LessonRow = {
 type MaterialRef = { source: string; index: number };
 
 const LESSON_COLUMNS =
-  'id, course_id, position, week, stage, title, summary, objectives, prepared_at, completed_at, material_refs, material_at';
+  'id, course_id, position, week, stage, title, summary, objectives, prepared_at, draft_at, completed_at, material_refs, material_at';
 
 async function loadOutline(ctx: Context, courseId: string): Promise<LessonRow[]> {
   return must(
@@ -531,24 +538,49 @@ async function loadLesson(ctx: Context, lessonId: string) {
   return { lesson, course, deckId: course.deck_id, subject, targetLang: deck.target_lang ?? '' };
 }
 
-async function prepareLesson(ctx: Context, body: Body): Promise<void> {
-  const { lesson, course, deckId, subject, targetLang } = await loadLesson(
-    ctx,
-    uuid(body.lessonId, 'lessonId'),
-  );
-  if (lesson.prepared_at) return; // already done, e.g. on another device
+type LoadedLesson = Awaited<ReturnType<typeof loadLesson>>;
 
-  const outline = outlineOf(await loadOutline(ctx, course.id));
+/** A lesson's own item, as conversations and lessons written anew see it. */
+type ItemText = { kind: string; term: string; meaning: string; notes: string | null };
+
+/**
+ * A lesson written in advance and kept on lessons.draft until the learner
+ * starts it. Its items have no ids yet, so the conversation's turns name
+ * their item by term.
+ */
+type LessonDraft = {
+  /** Drafts of another version (older code) are ignored and written anew. */
+  version: 1;
+  content: LessonContent;
+  conversation:
+    | (Omit<Conversation, 'turns'> & { turns: (Omit<Conversation['turns'][number], 'item'> & { term: string })[] })
+    | null;
+};
+
+const termKey = (term: string) => term.normalize('NFC').trim().toLowerCase();
+
+/** The terms the course's deck already has (no new item may repeat one). */
+async function deckTerms(ctx: Context, deckId: string): Promise<string[]> {
   const terms = must(
     await ctx.supabase.from('items').select('term').eq('deck_id', deckId).order('created_at').limit(1000),
     'items',
   ) as { term: string }[];
-  const existingTerms = terms.map((t) => t.term);
-  const lang = await courseLang(ctx, course, body);
+  return terms.map((t) => t.term);
+}
 
-  const { value: content } = await runAi(
+/** Has AI write a lesson's content (items, units, exercises); validated, not stored. */
+async function writeLessonContent(
+  ctx: Context,
+  task: string,
+  { lesson, course, subject, targetLang }: LoadedLesson,
+  existingTerms: string[],
+  body: Body,
+): Promise<LessonContent> {
+  const outline = outlineOf(await loadOutline(ctx, course.id));
+  const lang = await courseLang(ctx, course, body);
+  const { value } = await runAi(
     ctx,
-    'prepare_lesson',
+    task,
     {
       tier: 'light',
       system: inLanguage(lessonSystem(subject, targetLang), lang),
@@ -573,23 +605,237 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
     },
     (value) => validateLessonContent(value, subject, existingTerms),
   );
+  return value;
+}
 
-  const run = lessonRunOf(content);
-  const saved = await ctx.supabase.rpc('save_lesson_content', {
-    p_lesson_id: lesson.id,
-    p_explanation: run,
-    p_items: content.items,
-  });
-  if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
+/**
+ * Has AI write a conversation (language courses) about the given items;
+ * turns name their item by its position in `items`. Validated, not stored.
+ */
+async function writeConversation(
+  ctx: Context,
+  task: string,
+  { lesson, course, targetLang }: LoadedLesson,
+  items: ItemText[],
+  body: Body,
+): Promise<Conversation> {
+  const { value } = await runAi(
+    ctx,
+    task,
+    {
+      tier: 'light',
+      system: inLanguage(CONVERSATION_SYSTEM, await courseLang(ctx, course, body)),
+      messages: [
+        {
+          role: 'user',
+          content: conversationUser({ courseTitle: course.title ?? '', lesson, targetLang, items }),
+        },
+      ],
+      schema: CONVERSATION_SCHEMA,
+      maxTokens: 4000,
+    },
+    (value) => validateConversation(value, items.length),
+  );
+  return value;
+}
+
+/** Stores a conversation on the lesson, with each turn's item as its id. */
+async function saveConversation(ctx: Context, lessonId: string, stored: StoredConversation): Promise<void> {
+  const saved = await ctx.supabase
+    .from('lessons')
+    .update({ conversation: stored, conversation_at: new Date().toISOString() })
+    .eq('id', lessonId);
+  if (saved.error) throw new AiError(`Database error (conversation): ${saved.error.message}`, 500);
+}
+
+/**
+ * Writes a lesson's content when the learner starts it: saves its items
+ * (which creates their flashcards) and its run, and marks it started
+ * (prepared_at). A draft written in advance (preloadLesson) is used when
+ * none of its terms has meanwhile come into the course another way;
+ * otherwise AI writes the lesson now.
+ */
+async function prepareLesson(ctx: Context, body: Body): Promise<void> {
+  const loaded = await loadLesson(ctx, uuid(body.lessonId, 'lessonId'));
+  const { lesson, deckId, subject, targetLang } = loaded;
+  if (lesson.prepared_at) return; // already done, e.g. on another device
+
+  const existingTerms = await deckTerms(ctx, deckId);
+  const taken = new Set(existingTerms.map(termKey));
+  const save = async (content: LessonContent) => {
+    const saved = await ctx.supabase.rpc('save_lesson_content', {
+      p_lesson_id: lesson.id,
+      p_explanation: lessonRunOf(content),
+      p_items: content.items,
+    });
+    if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
+  };
+
+  let draft: LessonDraft | null = null;
+  if (lesson.draft_at) {
+    const row = must(
+      await ctx.supabase.from('lessons').select('draft').eq('id', lesson.id).maybeSingle(),
+      'Lesson',
+    ) as { draft: LessonDraft | null };
+    const fits =
+      row.draft?.version === 1 && row.draft.content?.items?.every((item) => !taken.has(termKey(item.term)));
+    if (fits) draft = row.draft;
+  }
+  if (draft) {
+    try {
+      await save(draft.content);
+    } catch (error) {
+      // A draft that cannot be saved must not block the lesson: write it now.
+      console.error(`saving a lesson draft failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      draft = null;
+    }
+  }
+  if (!draft) await save(await writeLessonContent(ctx, 'prepare_lesson', loaded, existingTerms, body));
+  // Always cleared: a draft from another device may have landed meanwhile.
+  await ctx.supabase.from('lessons').update({ draft: null, draft_at: null }).eq('id', lesson.id);
 
   // Language courses: the conversation for the repetition, written by a call
   // of its own (in one schema with the lesson it is too large for the AI
   // service). The lesson works without it, so a failure here is only logged.
   if (subject === 'language' && targetLang !== '') {
     try {
-      await prepareConversation(ctx, body);
+      const fromDraft = draft?.conversation ? await draftConversation(ctx, lesson.id, draft.conversation) : null;
+      if (fromDraft) await saveConversation(ctx, lesson.id, fromDraft);
+      else await prepareConversation(ctx, body);
     } catch (error) {
       console.error(`conversation for a new lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
+}
+
+/** A draft's conversation with the ids of the now saved items; null when a term has no item. */
+async function draftConversation(
+  ctx: Context,
+  lessonId: string,
+  conversation: NonNullable<LessonDraft['conversation']>,
+): Promise<StoredConversation | null> {
+  const items = must(
+    await ctx.supabase.from('items').select('id, term').eq('lesson_id', lessonId),
+    'items',
+  ) as { id: string; term: string }[];
+  const idOf = new Map(items.map((item) => [termKey(item.term), item.id]));
+  const turns = conversation.turns.map(({ term, ...turn }) => ({ ...turn, item_id: idOf.get(termKey(term)) }));
+  if (turns.some((turn) => turn.item_id === undefined)) return null;
+  return { ...conversation, turns: turns as StoredConversation['turns'] };
+}
+
+/**
+ * Writes a lesson in advance, while the learner is still on an earlier one,
+ * and keeps it as a draft (lessons.draft) without saving its items: those
+ * become flashcards only when the learner starts the lesson
+ * (prepareLesson). Does nothing when the lesson is started or has a draft.
+ */
+async function preloadLesson(ctx: Context, body: Body): Promise<void> {
+  const loaded = await loadLesson(ctx, uuid(body.lessonId, 'lessonId'));
+  const { lesson, deckId, subject, targetLang } = loaded;
+  if (lesson.prepared_at || lesson.draft_at) return;
+
+  const content = await writeLessonContent(ctx, 'preload_lesson', loaded, await deckTerms(ctx, deckId), body);
+  let conversation: LessonDraft['conversation'] = null;
+  if (subject === 'language' && targetLang !== '') {
+    try {
+      const written = await writeConversation(ctx, 'preload_lesson', loaded, content.items, body);
+      conversation = {
+        ...written,
+        turns: written.turns.map(({ item, ...turn }) => ({ ...turn, term: content.items[item].term })),
+      };
+    } catch (error) {
+      // Written when the lesson starts instead.
+      console.error(`conversation for a preloaded lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
+  }
+  const draft: LessonDraft = { version: 1, content, conversation };
+  // Only while the lesson is still not started (e.g. not meanwhile on another device).
+  const saved = await ctx.supabase
+    .from('lessons')
+    .update({ draft, draft_at: new Date().toISOString() })
+    .eq('id', lesson.id)
+    .is('prepared_at', null);
+  if (saved.error) throw new AiError(`Database error (draft): ${saved.error.message}`, 500);
+}
+
+/**
+ * Writes a lesson that was already started anew, e.g. after the learner chose
+ * another AI model: new units, examples, exercises (and conversation in a
+ * language course). Its items stay as they are, since they are flashcards
+ * with a review history; the new lesson must teach exactly those. Only
+ * lessons.explanation (and the conversation) is replaced.
+ */
+async function regenerateLesson(ctx: Context, body: Body): Promise<void> {
+  const { lesson, course, deckId, subject, targetLang } = await loadLesson(
+    ctx,
+    uuid(body.lessonId, 'lessonId'),
+  );
+  if (!lesson.prepared_at) throw new AiError('Start the lesson first', 409);
+  const kept = must(
+    await ctx.supabase
+      .from('items')
+      .select('kind, term, meaning, notes')
+      .eq('lesson_id', lesson.id)
+      .order('created_at'),
+    'items',
+  ) as { kind: string; term: string; meaning: string; notes: string | null }[];
+  if (kept.length === 0) throw new AiError('This lesson has no items to keep', 409);
+
+  const key = (term: string) => term.normalize('NFC').trim().toLowerCase();
+  const keptKeys = new Set(kept.map((item) => key(item.term)));
+  const terms = must(
+    await ctx.supabase.from('items').select('term').eq('deck_id', deckId).order('created_at').limit(1000),
+    'items',
+  ) as { term: string }[];
+  // The rest of the course: none of these may appear as an item.
+  const otherTerms = terms.map((t) => t.term).filter((term) => !keptKeys.has(key(term)));
+  const outline = outlineOf(await loadOutline(ctx, course.id));
+  const lang = await courseLang(ctx, course, body);
+
+  const { value: content } = await runAi(
+    ctx,
+    'regenerate_lesson',
+    {
+      tier: 'light',
+      system: inLanguage(lessonSystem(subject, targetLang), lang),
+      messages: [
+        {
+          role: 'user',
+          content: lessonUser({
+            goal: course.goal,
+            level: course.level,
+            courseTitle: course.title ?? '',
+            outline,
+            lesson,
+            existingTerms: otherTerms,
+            material: await lessonMaterial(ctx, course, lesson, lang),
+            keepItems: kept,
+          }),
+        },
+      ],
+      schema: lessonContentSchema(subject),
+      maxTokens: 16_000,
+    },
+    (value) => {
+      const checked = validateLessonContent(value, subject, otherTerms);
+      return checked.ok ? keepsTerms(checked.value, kept.map((item) => item.term)) : checked;
+    },
+  );
+
+  const saved = await ctx.supabase
+    .from('lessons')
+    .update({ explanation: lessonRunOf(content) })
+    .eq('id', lesson.id);
+  if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
+
+  // As for a new lesson: the conversation is written by a call of its own,
+  // and the lesson works without it.
+  if (subject === 'language' && targetLang !== '') {
+    try {
+      await prepareConversation(ctx, body);
+    } catch (error) {
+      console.error(`conversation for a regenerated lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
   }
 }
@@ -894,7 +1140,8 @@ async function checkHomework(ctx: Context, body: Body): Promise<void> {
  * when the learner opens the conversation, and again for a new one.
  */
 async function prepareConversation(ctx: Context, body: Body): Promise<void> {
-  const { lesson, course, subject, targetLang } = await loadLesson(ctx, uuid(body.lessonId, 'lessonId'));
+  const loaded = await loadLesson(ctx, uuid(body.lessonId, 'lessonId'));
+  const { lesson, subject, targetLang } = loaded;
   if (subject !== 'language' || targetLang === '') {
     throw new AiError('Conversations are only for language courses', 409);
   }
@@ -906,36 +1153,14 @@ async function prepareConversation(ctx: Context, body: Body): Promise<void> {
       .eq('lesson_id', lesson.id)
       .order('term'),
     'items',
-  ) as { id: string; kind: string; term: string; meaning: string; notes: string | null }[];
+  ) as (ItemText & { id: string })[];
   if (items.length === 0) throw new AiError('This lesson has no items to practise', 409);
 
-  const { value: conversation } = await runAi(
-    ctx,
-    'prepare_conversation',
-    {
-      tier: 'light',
-      system: inLanguage(CONVERSATION_SYSTEM, await courseLang(ctx, course, body)),
-      messages: [
-        {
-          role: 'user',
-          content: conversationUser({ courseTitle: course.title ?? '', lesson, targetLang, items }),
-        },
-      ],
-      schema: CONVERSATION_SCHEMA,
-      maxTokens: 4000,
-    },
-    (value) => validateConversation(value, items.length),
-  );
-
-  const stored: StoredConversation = {
+  const conversation = await writeConversation(ctx, 'prepare_conversation', loaded, items, body);
+  await saveConversation(ctx, lesson.id, {
     ...conversation,
     turns: conversation.turns.map(({ item, ...turn }) => ({ ...turn, item_id: items[item].id })),
-  };
-  const saved = await ctx.supabase
-    .from('lessons')
-    .update({ conversation: stored, conversation_at: new Date().toISOString() })
-    .eq('id', lesson.id);
-  if (saved.error) throw new AiError(`Database error (conversation): ${saved.error.message}`, 500);
+  });
 }
 
 /**
@@ -1257,6 +1482,8 @@ async function listModels(ctx: Context): Promise<unknown> {
 const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   plan_course: planCourse,
   prepare_lesson: prepareLesson,
+  preload_lesson: preloadLesson,
+  regenerate_lesson: regenerateLesson,
   generate_practice: generatePractice,
   prepare_conversation: prepareConversation,
   chat,

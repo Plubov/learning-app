@@ -1,17 +1,19 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import { raised, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
-import { generatePractice, prepareConversation, prepareLesson } from '@/lib/ai';
+import { generatePractice, prepareConversation, regenerateLesson } from '@/lib/ai';
 import { loadLessonDetail, markLessonCompleted, type LessonDetail } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
+import { ensureLessonPrepared, preloadLessonAfter } from '@/lib/lesson-preload';
 import type { FlowPage } from '@/lib/lesson-flow';
 import {
   buildLessonRun,
@@ -40,7 +42,7 @@ type View_ =
       pages: FlowPage[];
     };
 
-type Working = 'prepare' | 'extra' | null;
+type Working = 'prepare' | 'extra' | 'regenerate' | null;
 
 /**
  * A lesson: its title and one button. The first time, the lesson runs from
@@ -49,8 +51,10 @@ type Working = 'prepare' | 'extra' | null;
  * conversation in language courses), then a short final test. After that the
  * button practises the lesson again. "Teach me again" and "Extra practice"
  * are small links below, for when the learner wants more.
- * AI writes the lesson once (on the first "Start lesson"), and fresh
- * exercises only for extra practice.
+ * AI writes the lesson once (on the first "Start lesson", or earlier in
+ * the background: while a lesson is open, the next one is written), and
+ * fresh exercises only for extra practice. "Regenerate" writes a started
+ * lesson anew with the current AI model; its items (flashcards) stay.
  */
 export default function LessonScreen() {
   const { courseId, lessonId } = useLocalSearchParams<{
@@ -63,6 +67,8 @@ export default function LessonScreen() {
   const [working, setWorking] = useState<Working>(null);
   const [aiError, setAiError] = useState<string | null>(null);
   const [view, setView] = useState<View_>({ kind: 'overview' });
+  // "Regenerate" asks first; then a note says it is done.
+  const [regen, setRegen] = useState<'ask' | 'done' | null>(null);
 
   const load = useCallback(
     () =>
@@ -78,6 +84,14 @@ export default function LessonScreen() {
     [lessonId, reload],
   );
   const { data: lesson, error, loading } = useFocusQuery(load);
+
+  // While this lesson is open, the next one is written in the background,
+  // so going on to it does not mean waiting for AI.
+  const started = lesson?.started ?? false;
+  const position = lesson?.position;
+  useEffect(() => {
+    if (started && position !== undefined) preloadLessonAfter(courseId, position);
+  }, [courseId, started, position]);
 
   /** Opens a run; false when it has no pages (then AI is asked for exercises). */
   function open(from: LessonDetail, run: RunKind): boolean {
@@ -100,7 +114,8 @@ export default function LessonScreen() {
     }
     setWorking('prepare');
     try {
-      await prepareLesson(from.id);
+      // Waits for a preload that is already writing it.
+      await ensureLessonPrepared(from.id);
       const fresh = await loadLessonDetail(from.id);
       open(fresh, 'full');
       setReload((n) => n + 1);
@@ -122,6 +137,21 @@ export default function LessonScreen() {
       ]);
       const fresh = await loadLessonDetail(from.id);
       open(fresh, 'extra');
+      setReload((n) => n + 1);
+    } catch (reason) {
+      setAiError(reason instanceof Error ? reason.message : String(reason));
+    }
+    setWorking(null);
+  }
+
+  /** Writes the lesson anew with the current AI model; its items stay. */
+  async function regenerate(from: LessonDetail) {
+    setWorking('regenerate');
+    setAiError(null);
+    setRegen(null);
+    try {
+      await regenerateLesson(from.id);
+      setRegen('done');
       setReload((n) => n + 1);
     } catch (reason) {
       setAiError(reason instanceof Error ? reason.message : String(reason));
@@ -213,7 +243,11 @@ export default function LessonScreen() {
 
       {working && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          {working === 'prepare' ? t('lesson.preparing') : t('lesson.writing')}
+          {working === 'prepare'
+            ? t('lesson.preparing')
+            : working === 'regenerate'
+              ? t('lesson.regenerating')
+              : t('lesson.writing')}
         </ThemedText>
       )}
       {aiError && <ThemedText style={{ color: theme.danger }}>{aiError}</ThemedText>}
@@ -255,7 +289,36 @@ export default function LessonScreen() {
               ➕ {t('lesson.extra')}
             </ThemedText>
           </Pressable>
+          <Pressable
+            onPress={() => setRegen(regen === 'ask' ? null : 'ask')}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: regen === 'ask' }}
+            hitSlop={Spacing.two}
+            style={({ pressed }) => (pressed || busy) && styles.dimmed}>
+            <ThemedText type="small" style={{ color: theme.tint }}>
+              ↻ {t('lesson.regenerate')}
+            </ThemedText>
+          </Pressable>
         </View>
+      )}
+      {regen === 'ask' && !busy && (
+        <ThemedView type="backgroundElement" style={styles.ask}>
+          <ThemedText type="small">{t('lesson.regenerateAsk')}</ThemedText>
+          <View style={styles.askButtons}>
+            <View style={styles.grow}>
+              <Button title={t('common.cancel')} variant="secondary" size="small" onPress={() => setRegen(null)} />
+            </View>
+            <View style={styles.grow}>
+              <Button title={t('lesson.regenerateYes')} size="small" onPress={() => regenerate(lesson)} />
+            </View>
+          </View>
+        </ThemedView>
+      )}
+      {regen === 'done' && (
+        <ThemedText type="small" style={[styles.center, { color: theme.success }]}>
+          ✓ {t('lesson.regenerated')}
+        </ThemedText>
       )}
     </Screen>
   );
@@ -273,9 +336,14 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   extras: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    gap: Spacing.five,
+    columnGap: Spacing.four,
+    rowGap: Spacing.two,
     marginTop: Spacing.two,
   },
+  ask: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.three },
+  askButtons: { flexDirection: 'row', gap: Spacing.two },
+  grow: { flex: 1 },
   dimmed: { opacity: 0.6 },
 });

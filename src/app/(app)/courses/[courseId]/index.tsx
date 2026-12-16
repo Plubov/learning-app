@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
@@ -26,6 +26,7 @@ import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/
 import { daysUntil, isValidDate } from '@/lib/exam';
 import { loadCourseTime } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
+import { preloadLesson } from '@/lib/lesson-preload';
 import { courseWeek } from '@/lib/proficiency';
 import { activitiesIn, currentStage } from '@/lib/roadmap';
 import { addActivities, addActivity, loadActivities, updateActivity } from '@/lib/roadmap-data';
@@ -79,6 +80,15 @@ export default function CourseScreen() {
     [courseId],
   );
   const { data: time } = useFocusQuery(loadTime);
+
+  // In a course the learner has begun, the next lesson is written in the
+  // background while this page is open, so "Start" does not wait for AI.
+  const upcoming = course?.lessons.find((l) => !l.completed) ?? null;
+  const begun = course?.lessons.some((l) => l.started) ?? false;
+  const preloadId = begun && upcoming && !upcoming.started ? upcoming.id : null;
+  useEffect(() => {
+    if (preloadId) preloadLesson(preloadId);
+  }, [preloadId]);
 
   async function dropSchedule() {
     setPlanError(null);

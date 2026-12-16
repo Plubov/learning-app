@@ -646,6 +646,8 @@ export type Database = {
           conversation_at: string | null
           course_id: string
           created_at: string
+          draft: Json | null
+          draft_at: string | null
           explanation: Json | null
           id: string
           learned_at: string | null
@@ -671,6 +673,8 @@ export type Database = {
           conversation_at?: string | null
           course_id: string
           created_at?: string
+          draft?: Json | null
+          draft_at?: string | null
           explanation?: Json | null
           id?: string
           learned_at?: string | null
@@ -695,6 +699,8 @@ export type Database = {
           conversation_at?: string | null
           course_id?: string
           created_at?: string
+          draft?: Json | null
+          draft_at?: string | null
           explanation?: Json | null
           id?: string
           learned_at?: string | null

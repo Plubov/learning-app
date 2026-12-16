@@ -14,7 +14,6 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme, useTokens } from '@/hooks/use-theme';
-import { prepareLesson } from '@/lib/ai';
 import {
   loadHomeCourses,
   loadLessonDetail,
@@ -28,6 +27,7 @@ import { useT } from '@/lib/i18n';
 import type { FlowPage, TeachUnit } from '@/lib/lesson-flow';
 import { buildLessonRun, lessonLang, reviewStopRun, startMode, teachUnits } from '@/lib/lesson-run';
 import { loadSessionCards } from '@/lib/session-cards';
+import { ensureLessonPrepared, preloadLessonAfter } from '@/lib/lesson-preload';
 
 /** The lesson part, ready to run. */
 type LessonPart = {
@@ -74,9 +74,12 @@ async function loadPart(part: DailyPart): Promise<LessonPart> {
   }
   let lesson = await loadLessonDetail(part.lessonId);
   if (!lesson.started) {
-    await prepareLesson(lesson.id);
+    // Waits for a preload that is already writing it.
+    await ensureLessonPrepared(lesson.id);
     lesson = await loadLessonDetail(lesson.id);
   }
+  // The course's next lesson is written meanwhile, for the next session.
+  preloadLessonAfter(part.courseId, lesson.position);
   const explanation = lesson.explanation;
   // An older lesson without practice written yet has nothing to run here;
   // its own screen asks AI for exercises.

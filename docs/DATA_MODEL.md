@@ -247,6 +247,8 @@ fixed list of areas (also in `src/lib/areas.ts`).
 | review_completed_at | timestamptz null | first finished review of the review stop after this lesson (every third lesson has one; see `src/lib/review-stops.ts`) |
 | conversation | jsonb null | latest conversation (language courses), written with the lesson and again with extra practice; its turns are exercises of the lesson's repetition: `{"scenario", "partner", "turns": [{"item_id", "partner", "partner_translation", "answers", "hint"}]}`; `partner` and `answers` are in the language being learned, the rest in the learner's |
 | conversation_at | timestamptz null | when the conversation was written |
+| draft | jsonb null | the lesson written in advance, before the learner starts it: `{content, conversation}` (validated AI output; the conversation's turns name their item by term). Its items are saved, and become cards, only on "Start lesson", which also clears it |
+| draft_at | timestamptz null | when the draft was written; null = no draft |
 
 The jsonb shapes and their validators are defined once, in
 `supabase/functions/_shared/course-schemas.ts`, used by the Edge Function

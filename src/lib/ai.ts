@@ -54,6 +54,23 @@ export async function prepareLesson(lessonId: string): Promise<void> {
 }
 
 /**
+ * Writes a lesson in advance, before the learner gets there; kept as a
+ * draft that prepareLesson then uses, so starting it is quick. Its items
+ * become flashcards only when the lesson starts.
+ */
+export async function writeLessonAhead(lessonId: string): Promise<void> {
+  await callAi({ task: 'preload_lesson', lessonId });
+}
+
+/**
+ * Writes a started lesson anew with the current AI model (units, examples,
+ * exercises, conversation). Its items, the learner's flashcards, stay.
+ */
+export async function regenerateLesson(lessonId: string): Promise<void> {
+  await callAi({ task: 'regenerate_lesson', lessonId });
+}
+
+/**
  * Writes a fresh quiz for a lesson.
  * @param proficiency 0..1 per item id (see proficiency.ts); decides what is
  *   practised and how hard.

@@ -6,6 +6,8 @@ import {
   validateMaterialReading,
   lessonContentSchema,
   validateLessonContent,
+  keepsTerms,
+  lessonRunOf,
   validatePractice,
   validateTutorReply,
 } from '../../../supabase/functions/_shared/course-schemas';
@@ -181,6 +183,33 @@ describe('validateLessonContent', () => {
     review: [gap(0), build(1), gap(1)],
     test: [translate(0), gap(1), build(1)],
   };
+
+  it('keepsTerms: accepts the same terms in any order and case, spelled as stored', () => {
+    const result = validateLessonContent(asWritten(content), 'language');
+    if (!result.ok) throw new Error(result.error);
+    const stored = ['-요', '안녕하세요'.normalize('NFD')];
+    const kept = keepsTerms(result.value, stored);
+    expect(kept.ok && kept.value.items.map((item) => item.term)).toEqual(['안녕하세요'.normalize('NFD'), '-요']);
+    // The run built from it names every unit by the stored term.
+    expect(kept.ok && lessonRunOf(kept.value).units.map((unit) => unit.term)).toEqual(['안녕하세요'.normalize('NFD'), '-요']);
+  });
+
+  it('keepsTerms: a term written in another case gets the stored spelling', () => {
+    const written = { ...content, items: [{ ...content.items[0], term: 'Hello' }, content.items[1]] };
+    const result = validateLessonContent(asWritten(written), 'language');
+    if (!result.ok) throw new Error(result.error);
+    const kept = keepsTerms(result.value, ['hello', '-요']);
+    expect(kept.ok && kept.value.items[0].term).toBe('hello');
+  });
+
+  it('keepsTerms: rejects a missing or an added term', () => {
+    const result = validateLessonContent(asWritten(content), 'language');
+    if (!result.ok) throw new Error(result.error);
+    const missing = keepsTerms(result.value, ['안녕하세요', '-요', '감사합니다']);
+    expect(!missing.ok && missing.error).toContain('missing: 감사합니다');
+    const added = keepsTerms(result.value, ['안녕하세요']);
+    expect(!added.ok && added.error).toContain('new: -요');
+  });
 
   it('accepts a good lesson', () => {
     const result = validateLessonContent(asWritten(content), 'language');

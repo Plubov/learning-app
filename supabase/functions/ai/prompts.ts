@@ -173,6 +173,11 @@ export function lessonUser(input: {
   existingTerms: string[];
   /** The course's uploaded material (study courses); the lesson is taken from it. */
   material?: string | null;
+  /**
+   * When the lesson is written anew: the items it already has. They are
+   * flashcards with a review history, so the new lesson teaches exactly these.
+   */
+  keepItems?: { kind: string; term: string; meaning: string; notes: string | null }[];
 }): string {
   const outline = input.outline
     .map((l) => `${l.position}. ${l.title}${l.position === input.lesson.position ? '  <- this lesson' : ''}`)
@@ -184,8 +189,20 @@ export function lessonUser(input: {
       .map((o) => `- ${o}`)
       .join('\n')}\n</this_lesson>`,
     `<terms_the_course_already_has>\n${input.existingTerms.join('\n') || '(none yet)'}\n</terms_the_course_already_has>`,
+    ...(input.keepItems ? [keepBlock(input.keepItems)] : []),
     ...(input.material ? [materialBlock(input.material)] : []),
   ].join('\n\n');
+}
+
+/**
+ * A lesson written anew: its items stay (they are the learner's flashcards),
+ * everything else is written fresh.
+ */
+function keepBlock(items: { kind: string; term: string; meaning: string; notes: string | null }[]): string {
+  const list = items
+    .map((item) => JSON.stringify({ kind: item.kind, term: item.term, meaning: item.meaning, notes: item.notes ?? '' }))
+    .join('\n');
+  return `This lesson was written before, and the learner has already learned its items: they are flashcards with a review history. Write the lesson anew, with fresh units, examples and exercises, but teach exactly these items: the items list contains each of them once, with the term copied exactly and the same kind, meaning and notes, and no other items. Put them in the best teaching order.\n<items_of_this_lesson>\n${list}\n</items_of_this_lesson>`;
 }
 
 /**

@@ -31,7 +31,7 @@ works; do not add libraries or infrastructure without saying why.
 3. No AI provider key ever reaches the client. AI calls go through Edge
    Functions. User-supplied keys are stored encrypted, never logged.
 4. App code never names a specific AI provider or model. It calls the
-   internal AI interface in `src/lib/ai.ts` (`planCourse`, `prepareLesson`,
+   internal AI interface in `src/lib/ai.ts` (`planCourse`, `prepareLesson`, `writeLessonAhead`, `regenerateLesson`,
    `generatePractice`, `prepareConversation`, `askTutor`, `glossSentences`, `checkAnswer`,
    `suggestRoadmap`, `suggestActivities`; later
    `generateItems`, `gradeAnswer`).
