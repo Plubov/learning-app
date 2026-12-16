@@ -678,6 +678,28 @@ export function validateLessonContent(
 }
 
 /**
+ * For a lesson written anew: checks that it teaches exactly the items the
+ * lesson already has (the same terms, in any order, none missing or added).
+ * Those items are flashcards with a review history, so they must stay.
+ * The terms come back spelled exactly as stored (the app finds a unit's
+ * item by its exact term), whatever case or Unicode form the AI wrote.
+ */
+export function keepsTerms(content: LessonContent, kept: readonly string[]): Validated<LessonContent> {
+  const key = (term: string) => term.normalize('NFC').trim().toLowerCase();
+  const wanted = new Set(kept.map(key));
+  const written = content.items.map((item) => key(item.term));
+  const missing = [...wanted].filter((term) => !written.includes(term));
+  const added = written.filter((term) => !wanted.has(term));
+  if (missing.length > 0) return { ok: false, error: `items must include the kept terms; missing: ${missing.join(', ')}` };
+  if (added.length > 0) return { ok: false, error: `items may only be the kept terms; new: ${added.join(', ')}` };
+  const stored = new Map(kept.map((term) => [key(term), term]));
+  return {
+    ok: true,
+    value: { ...content, items: content.items.map((item) => ({ ...item, term: stored.get(key(item.term)) ?? item.term })) },
+  };
+}
+
+/**
  * The part of a validated lesson kept in lessons.explanation. Items get
  * their ids only when they are saved, so exercises name their item by the term.
  */
