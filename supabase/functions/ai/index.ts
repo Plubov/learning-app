@@ -549,6 +549,8 @@ type ItemText = { kind: string; term: string; meaning: string; notes: string | n
  * their item by term.
  */
 type LessonDraft = {
+  /** Drafts of another version (older code) are ignored and written anew. */
+  version: 1;
   content: LessonContent;
   conversation:
     | (Omit<Conversation, 'turns'> & { turns: (Omit<Conversation['turns'][number], 'item'> & { term: string })[] })
@@ -660,26 +662,37 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
 
   const existingTerms = await deckTerms(ctx, deckId);
   const taken = new Set(existingTerms.map(termKey));
+  const save = async (content: LessonContent) => {
+    const saved = await ctx.supabase.rpc('save_lesson_content', {
+      p_lesson_id: lesson.id,
+      p_explanation: lessonRunOf(content),
+      p_items: content.items,
+    });
+    if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
+  };
+
   let draft: LessonDraft | null = null;
   if (lesson.draft_at) {
     const row = must(
       await ctx.supabase.from('lessons').select('draft').eq('id', lesson.id).maybeSingle(),
       'Lesson',
     ) as { draft: LessonDraft | null };
-    const fits = row.draft?.content?.items?.every((item) => !taken.has(termKey(item.term)));
+    const fits =
+      row.draft?.version === 1 && row.draft.content?.items?.every((item) => !taken.has(termKey(item.term)));
     if (fits) draft = row.draft;
   }
-  const content = draft?.content ?? (await writeLessonContent(ctx, 'prepare_lesson', loaded, existingTerms, body));
-
-  const saved = await ctx.supabase.rpc('save_lesson_content', {
-    p_lesson_id: lesson.id,
-    p_explanation: lessonRunOf(content),
-    p_items: content.items,
-  });
-  if (saved.error) throw new AiError(`Database error (lesson): ${saved.error.message}`, 500);
-  if (lesson.draft_at) {
-    await ctx.supabase.from('lessons').update({ draft: null, draft_at: null }).eq('id', lesson.id);
+  if (draft) {
+    try {
+      await save(draft.content);
+    } catch (error) {
+      // A draft that cannot be saved must not block the lesson: write it now.
+      console.error(`saving a lesson draft failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+      draft = null;
+    }
   }
+  if (!draft) await save(await writeLessonContent(ctx, 'prepare_lesson', loaded, existingTerms, body));
+  // Always cleared: a draft from another device may have landed meanwhile.
+  await ctx.supabase.from('lessons').update({ draft: null, draft_at: null }).eq('id', lesson.id);
 
   // Language courses: the conversation for the repetition, written by a call
   // of its own (in one schema with the lesson it is too large for the AI
@@ -736,7 +749,7 @@ async function preloadLesson(ctx: Context, body: Body): Promise<void> {
       console.error(`conversation for a preloaded lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
   }
-  const draft: LessonDraft = { content, conversation };
+  const draft: LessonDraft = { version: 1, content, conversation };
   // Only while the lesson is still not started (e.g. not meanwhile on another device).
   const saved = await ctx.supabase
     .from('lessons')
