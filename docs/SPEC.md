@@ -282,8 +282,8 @@ with a recognition package would bring it to the phone app later.
 
 The app has four tabs at the bottom, from left to right; it opens on Home.
 Swiping left or right on a tab moves to the next one (the header with the
-goal stays in place). The tabs beside the open one are drawn and load their
-data in advance (`useFocusQuery` loads when a screen is drawn and again when
+goal stays in place). All four tabs are drawn and load their data right after
+the app opens (top tabs with `lazy` off) (`useFocusQuery` loads when a screen is drawn and again when
 it comes into view), so a swipe shows them ready:
 
 - Stats has the statistics and the daily goals. It starts with the

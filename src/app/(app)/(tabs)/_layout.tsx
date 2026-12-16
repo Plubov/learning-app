@@ -122,9 +122,11 @@ export default function TabsLayout() {
         <TopTabs
           // Their own bar stays hidden; its swipe position moves the floating bar.
           tabBar={({ position }) => <TabPositionBridge position={position} />}
-          // A tab is drawn the first time it is shown, its neighbours just
-          // before, so a swipe never shows an empty page.
-          screenOptions={{ lazy: true, lazyPreloadDistance: 1, swipeEnabled: !held }}>
+          // All four tabs are drawn (and load their data) right after the app
+          // opens, so a swipe never shows an empty or loading page. With
+          // `lazy` on, Expo Router draws a tab only once it is visited, and
+          // `lazyPreloadDistance` does not change that.
+          screenOptions={{ lazy: false, swipeEnabled: !held }}>
           <TopTabs.Screen name="stats" />
           <TopTabs.Screen name="index" />
           <TopTabs.Screen name="courses" />
