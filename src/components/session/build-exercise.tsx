@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -357,6 +357,16 @@ export function BuildExercise({
     if (to && origin) fly(index, origin, pending.from, to, pending.curve);
     else land(index);
   }
+
+  // After each render (it does nothing unless a copy waits), so right after
+  // the sentence changed: the waiting copy flies to its tile's new
+  // place. onLayout alone is not enough: on the web it only fires when a
+  // tile's size changes, so a word moved within the sentence would wait
+  // where it was let go until the fallback put it there without a flight.
+  useLayoutEffect(() => {
+    const pending = waiting.current;
+    if (pending) drawnInLine(pending.index);
+  });
 
   /** A tile of `row` was lifted: measures the line, for the gap that opens while it is dragged. */
   async function lifted(row: Row, index: number) {
