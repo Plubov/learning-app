@@ -15,6 +15,7 @@ import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
 import { ComboChip, PointsBadge } from '@/components/session/rewards';
+import { endowedProgress } from '@/lib/endowed';
 import { SessionLayout } from '@/components/session/session-layout';
 import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text';
 import { PhaseCard, TeachCard } from '@/components/session/teach-card';
@@ -625,7 +626,7 @@ export function PracticeSession({
   const body = (
     <View style={styles.fill}>
       <SessionLayout
-        progress={index / queue.length}
+        progress={endowedProgress(index, queue.length)}
         sound={sound}
         onToggleSound={toggleSound}
         onClose={close}

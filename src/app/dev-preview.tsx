@@ -27,6 +27,7 @@ import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
+import { StreakRisk } from '@/components/streak-risk';
 import { SwipeLock } from '@/components/swipe-lock';
 import { BuildExercise } from '@/components/session/build-exercise';
 import { ComboChip, PointsBadge } from '@/components/session/rewards';
@@ -620,6 +621,7 @@ function Preview() {
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />
       <Button title="Sample rewards (combo, points)" variant="secondary" onPress={() => setSampleRewards(true)} />
+      <StreakRisk streak={12} pointsLeft={40} freezes={1} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>

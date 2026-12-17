@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { ChallengeList } from '@/components/challenge-list';
+import { StreakRisk } from '@/components/streak-risk';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { Screen } from '@/components/screen';
@@ -120,6 +121,11 @@ export default function HomeScreen() {
 
       {(error ?? coursesError) && (
         <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
+      )}
+
+      {/* The streak runs out at midnight unless today's goal is met. */}
+      {goal && !goal.metToday && goal.streak > 0 && (
+        <StreakRisk streak={goal.streak} pointsLeft={Math.max(0, goal.pointsGoal - goal.todayPoints)} freezes={0} />
       )}
 
       {/* Shown when there is something to do, or to say so once courses exist. */}
