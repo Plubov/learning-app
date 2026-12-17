@@ -145,7 +145,9 @@ AI is used in three places, and only there:
 The exercises are active: the learner produces the answer instead of
 recognising it. Word tiles are tapped (to the end of the sentence, or
 back) or dragged to their place in the sentence, back to the bank, or to
-another place in the sentence (`src/components/session/build-exercise.tsx`). Language courses use sentence building with word tiles
+another place in the sentence (`src/components/session/build-exercise.tsx`);
+while a tile is dragged over the sentence, the words on both sides of
+where it would drop move apart a little to show the gap. Language courses use sentence building with word tiles
 for whole sentences (both directions, mostly into the language being
 learned), gaps typed or picked (cloze) for single words, forms and endings,
 and at most one whole sentence typed per lesson or practice round, since
