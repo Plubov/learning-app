@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   LinearTransition,
+  useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
+  type SharedValue,
   withSequence,
   withSpring,
   withTiming,
@@ -21,7 +24,8 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { sentenceMatches } from '@/lib/exercises';
 import { useT } from '@/lib/i18n';
-import { insertionIndex, isOver, placeAt, type TileBox } from '@/lib/tile-order';
+import { Duration, EASE_OUT } from '@/constants/motion';
+import { insertionIndex, isOver, nudgeFor, placeAt, type TileBox } from '@/lib/tile-order';
 
 /** A word tile moving between the bank and the sentence: on-screen movement, so ease-in-out. */
 const FLIGHT = { duration: 260, easing: Easing.bezier(0.77, 0, 0.175, 1) };
@@ -33,6 +37,13 @@ const SNAP_BACK = { duration: 400, dampingRatio: 0.8 };
 const SLIDE_MS = 320;
 /** A press that ends a drag is not a tap. */
 const TAP_AFTER_DRAG_MS = 350;
+/** How far the words beside the drop place move apart while a tile is dragged over the line. */
+const NUDGE = 10;
+/** Their move: a small state change, strong ease-out. */
+const NUDGE_TIMING = { duration: Duration.small, easing: Easing.bezier(...EASE_OUT) };
+
+/** The finger's place on the screen while a tile is dragged (window coordinates). */
+type Pointer = { x: number; y: number } | null;
 
 type Row = 'line' | 'bank';
 
@@ -62,6 +73,7 @@ function DragTile({
   onTap,
   onDrop,
   onLift,
+  pointer,
 }: {
   label: string;
   state: OptionState;
@@ -72,6 +84,8 @@ function DragTile({
   /** Where the finger let go (window coordinates); resolves to true when the tile moved. */
   onDrop: (fingerX: number, fingerY: number, tile: TileBox | null) => Promise<boolean>;
   onLift: () => void;
+  /** Set to the finger's place while this tile is dragged, null otherwise. */
+  pointer: SharedValue<Pointer>;
 }) {
   const dx = useSharedValue(0);
   const dy = useSharedValue(0);
@@ -111,9 +125,11 @@ function DragTile({
       'worklet';
       dx.set(event.translationX);
       dy.set(event.translationY);
+      pointer.set({ x: event.absoluteX, y: event.absoluteY });
     },
     onDeactivate: (event) => {
       'worklet';
+      pointer.set(null);
       scheduleOnRN(drop, event.absoluteX, event.absoluteY);
     },
   });
@@ -144,14 +160,50 @@ function DragTile({
 }
 
 /**
+ * A tile of the line that moves aside while another tile is dragged over
+ * the line: the words on both sides of the place where it would drop move
+ * apart a little (see nudgeFor), and back when it leaves or is let go.
+ * Runs on the UI thread; React does not re-render while dragging.
+ */
+function Nudge({
+  index,
+  slotOf,
+  gap,
+  off,
+  children,
+}: {
+  index: number;
+  /** Each line tile's position among the tiles that are not dragged. */
+  slotOf: SharedValue<Record<number, number>>;
+  /** Where the dragged tile would go, -1 when it is not over the line. */
+  gap: SharedValue<number>;
+  /** Reduced motion: stays in place. */
+  off: boolean;
+  children: ReactNode;
+}) {
+  const offset = useSharedValue(0);
+  useAnimatedReaction(
+    () => (off ? 0 : nudgeFor(slotOf.get()[index], gap.get(), NUDGE)),
+    (target, previous) => {
+      if (target !== previous) offset.set(withTiming(target, NUDGE_TIMING));
+    },
+  );
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/**
  * Building a sentence from word tiles: tap a tile to put it at the end of
  * the sentence (tap a placed one to take it back), or drag it to the place
  * in the sentence where it belongs (or back to the bank). A tile flies to
  * its new place: a copy moves above the rows while the tile itself is
  * hidden until it lands. Right after a change the other words of the
  * sentence slide to their new places (only then, so the line does not
- * trail behind when the page around it moves). With reduced motion tiles
- * jump instead of flying. Places are measured on the screen when needed.
+ * trail behind when the page around it moves). While a tile is dragged
+ * over the sentence, the words on both sides of where it would drop move
+ * apart a little (`Nudge`). With reduced motion tiles jump instead of
+ * flying, and nothing moves aside. Places are measured on the screen when
+ * needed.
  */
 export function BuildExercise({
   prompt,
@@ -199,6 +251,23 @@ export function BuildExercise({
   const slideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  // While dragging: the finger, and the line as measured when the tile was lifted.
+  const pointer = useSharedValue<Pointer>(null);
+  const lineArea = useSharedValue<TileBox | null>(null);
+  const slotBoxes = useSharedValue<(TileBox | null)[]>([]);
+  const slotOf = useSharedValue<Record<number, number>>({});
+  // A line tile's own place: dropping it there changes nothing, so no gap opens.
+  const ownSlot = useSharedValue(-1);
+  const gap = useDerivedValue(() => {
+    const finger = pointer.get();
+    const area = lineArea.get();
+    if (!finger || !area || !isOver(area, finger.x, finger.y)) return -1;
+    const at = insertionIndex(slotBoxes.get(), finger.x, finger.y);
+    return at === ownSlot.get() ? -1 : at;
+  });
+  // The measurements made at the lift, reused at the drop (the tiles moved
+  // aside by Nudge would measure a little off).
+  const measured = useRef<{ index: number; area: TileBox | null; boxes: (TileBox | null)[] } | null>(null);
   const flight = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { translateY: y.get() }] }));
 
   function slide() {
@@ -270,14 +339,37 @@ export function BuildExercise({
     else land(index);
   }
 
+  /** A tile of `row` was lifted: measures the line, for the gap that opens while it is dragged. */
+  async function lifted(row: Row, index: number) {
+    setDragFrom(row);
+    setHeld(index);
+    const others = order.current.filter((other) => other !== index);
+    const [area, boxes] = await Promise.all([
+      measure(line.current),
+      Promise.all(others.map((other) => measure(inLine.current.get(other)))),
+    ]);
+    measured.current = { index, area, boxes };
+    slotBoxes.set(boxes);
+    slotOf.set(Object.fromEntries(others.map((other, slot) => [other, slot])));
+    ownSlot.set(row === 'line' ? order.current.indexOf(index) : -1);
+    lineArea.set(area);
+  }
+
   /** A tile of `row` let go at the finger's place; true when it found a new place. */
   async function dropped(row: Row, index: number, fingerX: number, fingerY: number, tile: TileBox | null) {
     setDragFrom(null);
     setHeld(null);
-    const area = await measure(line.current);
+    pointer.set(null);
+    lineArea.set(null);
+    const others = order.current.filter((other) => other !== index);
+    const before = measured.current?.index === index ? measured.current : null;
+    measured.current = null;
+    const area = before?.area ?? (await measure(line.current));
     if (area && isOver(area, fingerX, fingerY)) {
-      const others = order.current.filter((other) => other !== index);
-      const boxes = await Promise.all(others.map((other) => measure(inLine.current.get(other))));
+      const boxes =
+        before && before.boxes.length === others.length
+          ? before.boxes
+          : await Promise.all(others.map((other) => measure(inLine.current.get(other))));
       const position = insertionIndex(boxes, fingerX, fingerY);
       // Let go where it already was.
       if (row === 'line' && order.current.indexOf(index) === position) return false;
@@ -311,25 +403,25 @@ export function BuildExercise({
             layout={flying?.index === index ? undefined : lineSlide}
             onLayout={() => drawnInLine(index)}
             style={held === index && styles.lifted}>
-            <View
-              ref={(node) => {
-                if (node) inLine.current.set(index, node);
-                else inLine.current.delete(index);
-              }}
-              collapsable={false}>
-              <DragTile
-                label={tiles[index]}
-                state="selected"
-                disabled={locked}
-                hidden={flying?.index === index && flying.toLine}
-                onTap={async () => outOfLine(index, await measure(inLine.current.get(index)))}
-                onLift={() => {
-                  setDragFrom('line');
-                  setHeld(index);
+            <Nudge index={index} slotOf={slotOf} gap={gap} off={reduced}>
+              <View
+                ref={(node) => {
+                  if (node) inLine.current.set(index, node);
+                  else inLine.current.delete(index);
                 }}
-                onDrop={(fx, fy, tile) => dropped('line', index, fx, fy, tile)}
-              />
-            </View>
+                collapsable={false}>
+                <DragTile
+                  label={tiles[index]}
+                  state="selected"
+                  disabled={locked}
+                  hidden={flying?.index === index && flying.toLine}
+                  onTap={async () => outOfLine(index, await measure(inLine.current.get(index)))}
+                  onLift={() => lifted('line', index)}
+                  onDrop={(fx, fy, tile) => dropped('line', index, fx, fy, tile)}
+                  pointer={pointer}
+                />
+              </View>
+            </Nudge>
           </Animated.View>
         ))}
       </View>
@@ -353,11 +445,9 @@ export function BuildExercise({
                 onTap={async () =>
                   intoLine(index, order.current.length, await measure(inBank.current.get(index)))
                 }
-                onLift={() => {
-                  setDragFrom('bank');
-                  setHeld(index);
-                }}
+                onLift={() => lifted('bank', index)}
                 onDrop={(fx, fy, box) => dropped('bank', index, fx, fy, box)}
+                pointer={pointer}
               />
             </View>
           );

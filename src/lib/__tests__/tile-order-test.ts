@@ -1,4 +1,4 @@
-import { insertionIndex, isOver, placeAt, type TileBox } from '@/lib/tile-order';
+import { insertionIndex, isOver, nudgeFor, placeAt, type TileBox } from '@/lib/tile-order';
 
 const tile = (x: number, y: number): TileBox => ({ x, y, width: 60, height: 40 });
 
@@ -41,5 +41,24 @@ describe('placeAt', () => {
     expect(placeAt([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
     expect(placeAt([1, 2, 3], 3, 0)).toEqual([3, 1, 2]);
     expect(placeAt([1, 2], 5, 10)).toEqual([1, 2, 5]);
+  });
+});
+
+describe('nudgeFor', () => {
+  it('moves the tiles on both sides of the gap apart', () => {
+    expect(nudgeFor(1, 2, 10)).toBe(-10);
+    expect(nudgeFor(2, 2, 10)).toBe(10);
+    expect(nudgeFor(0, 2, 10)).toBe(0);
+    expect(nudgeFor(3, 2, 10)).toBe(0);
+  });
+
+  it('leaves every tile alone when nothing is over the line, and tiles not in it', () => {
+    expect(nudgeFor(1, -1, 10)).toBe(0);
+    expect(nudgeFor(undefined, 1, 10)).toBe(0);
+  });
+
+  it('at the start or end only one tile moves', () => {
+    expect(nudgeFor(0, 0, 10)).toBe(10);
+    expect(nudgeFor(2, 3, 10)).toBe(-10);
   });
 });

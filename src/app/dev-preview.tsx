@@ -28,6 +28,7 @@ import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
 import { SwipeLock } from '@/components/swipe-lock';
+import { BuildExercise } from '@/components/session/build-exercise';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
@@ -471,6 +472,27 @@ function SampleTabs({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * A sentence to build from word tiles, three of them already placed, to try
+ * dragging (the words beside the drop place move apart).
+ */
+function SampleTiles({ onClose }: { onClose: () => void }) {
+  const [given, setGiven] = useState<string | null>(null);
+  return (
+    <Screen>
+      <BuildExercise
+        prompt="I drink coffee in the morning."
+        tiles={['저는', '아침에', '커피를', '마셔요', '물을', '저녁에']}
+        answer="저는 아침에 커피를 마셔요"
+        alternatives={[]}
+        given={given}
+        onAnswer={(value) => setGiven(value)}
+      />
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+    </Screen>
+  );
+}
+
 /** The AI models screen with sample models (the real list comes from the server). */
 
 function SampleModels({ onClose }: { onClose: () => void }) {
@@ -529,6 +551,7 @@ function Preview() {
   const [sampleModels, setSampleModels] = useState(false);
   const [sampleAreas, setSampleAreas] = useState(false);
   const [sampleTabs, setSampleTabs] = useState(false);
+  const [sampleTiles, setSampleTiles] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
@@ -537,6 +560,7 @@ function Preview() {
   if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
   if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
   if (sampleTabs) return <SampleTabs onClose={() => setSampleTabs(false)} />;
+  if (sampleTiles) return <SampleTiles onClose={() => setSampleTiles(false)} />;
   // Saving needs a signed-in user; here it shows the error instead.
   if (sampleAreas) return <AreaChoice initial={['languages', 'health']} first onSaved={() => setSampleAreas(false)} />;
 
@@ -565,6 +589,7 @@ function Preview() {
       <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
       <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
+      <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
