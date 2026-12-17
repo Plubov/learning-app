@@ -191,8 +191,9 @@ uses an ease-in, except falling confetti (gravity).
 - "Reduce motion" in the phone's settings is respected: no movement,
   bouncing or confetti, only fades.
 
-Word tiles: while one is dragged over the sentence, the two words around
-the place it would drop move 10 px apart (`Nudge` in `build-exercise.tsx`,
+Word tiles: while one is dragged over the sentence, the words of the
+finger's row move 10 px apart at the place it would drop: those before it
+left, those after it right, so none overlap (`Nudge` in `build-exercise.tsx`,
 `nudgeFor` in `tile-order.ts`), `Duration.small` with ease-out, on the UI
 thread; not with reduced motion. Try it on `/dev-preview` → "Sample word
 tiles".

@@ -25,7 +25,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { sentenceMatches } from '@/lib/exercises';
 import { useT } from '@/lib/i18n';
 import { Duration, EASE_OUT } from '@/constants/motion';
-import { insertionIndex, isOver, nudgeFor, placeAt, type TileBox } from '@/lib/tile-order';
+import { insertionIndex, isOver, nearestRow, nudgeFor, placeAt, type TileBox } from '@/lib/tile-order';
 
 /** A word tile moving between the bank and the sentence: on-screen movement, so ease-in-out. */
 const FLIGHT = { duration: 260, easing: Easing.bezier(0.77, 0, 0.175, 1) };
@@ -44,6 +44,9 @@ const NUDGE_TIMING = { duration: Duration.small, easing: Easing.bezier(...EASE_O
 
 /** The finger's place on the screen while a tile is dragged (window coordinates). */
 type Pointer = { x: number; y: number } | null;
+/** Where a dragged tile would drop in the line (`at` -1: not over it), and a tile of the finger's row. */
+type Gap = { at: number; row: TileBox | null };
+const NO_GAP: Gap = { at: -1, row: null };
 
 type Row = 'line' | 'bank';
 
@@ -168,6 +171,7 @@ function DragTile({
 function Nudge({
   index,
   slotOf,
+  slotBoxes,
   gap,
   off,
   children,
@@ -175,15 +179,17 @@ function Nudge({
   index: number;
   /** Each line tile's position among the tiles that are not dragged. */
   slotOf: SharedValue<Record<number, number>>;
-  /** Where the dragged tile would go, -1 when it is not over the line. */
-  gap: SharedValue<number>;
+  /** Those tiles' places, measured when the drag began. */
+  slotBoxes: SharedValue<(TileBox | null)[]>;
+  /** Where the dragged tile would go, and its row. */
+  gap: SharedValue<Gap>;
   /** Reduced motion: stays in place. */
   off: boolean;
   children: ReactNode;
 }) {
   const offset = useSharedValue(0);
   useAnimatedReaction(
-    () => (off ? 0 : nudgeFor(slotOf.get()[index], gap.get(), NUDGE)),
+    () => (off ? 0 : nudgeFor(slotOf.get()[index], gap.get().at, NUDGE, slotBoxes.get(), gap.get().row)),
     (target, previous) => {
       if (target !== previous) offset.set(withTiming(target, NUDGE_TIMING));
     },
@@ -200,8 +206,8 @@ function Nudge({
  * hidden until it lands. Right after a change the other words of the
  * sentence slide to their new places (only then, so the line does not
  * trail behind when the page around it moves). While a tile is dragged
- * over the sentence, the words on both sides of where it would drop move
- * apart a little (`Nudge`). With reduced motion tiles jump instead of
+ * over the sentence, the words of that row move apart a little at the
+ * place where it would drop (`Nudge`). With reduced motion tiles jump instead of
  * flying, and nothing moves aside. Places are measured on the screen when
  * needed.
  */
@@ -258,12 +264,14 @@ export function BuildExercise({
   const slotOf = useSharedValue<Record<number, number>>({});
   // A line tile's own place: dropping it there changes nothing, so no gap opens.
   const ownSlot = useSharedValue(-1);
-  const gap = useDerivedValue(() => {
+  // Where the dragged tile would go (-1: not over the line), and a tile of the finger's row.
+  const gap = useDerivedValue((): Gap => {
     const finger = pointer.get();
     const area = lineArea.get();
-    if (!finger || !area || !isOver(area, finger.x, finger.y)) return -1;
-    const at = insertionIndex(slotBoxes.get(), finger.x, finger.y);
-    return at === ownSlot.get() ? -1 : at;
+    if (!finger || !area || !isOver(area, finger.x, finger.y)) return NO_GAP;
+    const boxes = slotBoxes.get();
+    const at = insertionIndex(boxes, finger.x, finger.y);
+    return at === ownSlot.get() ? NO_GAP : { at, row: nearestRow(boxes, finger.y) };
   });
   // The measurements made at the lift, reused at the drop (the tiles moved
   // aside by Nudge would measure a little off).
@@ -281,10 +289,11 @@ export function BuildExercise({
     setFlying((current) => (current?.index === index ? null : current));
   }
 
-  /** Flies the copy of tile `index` between two places on the screen. */
-  async function fly(index: number, from: TileBox, to: TileBox, curve = FLIGHT) {
-    const origin = await measure(exercise.current);
-    if (!origin) return land(index);
+  /**
+   * Flies the copy of tile `index` between two places on the screen
+   * (`origin`: the exercise's own place, which the copy is drawn in).
+   */
+  function fly(index: number, origin: TileBox, from: TileBox, to: TileBox, curve = FLIGHT) {
     x.set(withSequence(withTiming(from.x - origin.x, { duration: 0 }), withTiming(to.x - origin.x, curve)));
     y.set(
       withSequence(
@@ -320,13 +329,23 @@ export function BuildExercise({
 
   /** Takes tile `index` out of the line; it flies to its place in the bank from `from`. */
   async function outOfLine(index: number, from: TileBox | null, curve = FLIGHT) {
+    if (waiting.current?.index === index) waiting.current = null;
+    // Measured first (its place in the bank does not move), so the tile
+    // leaves the line and its copy appears where it was in the same frame;
+    // otherwise the bank or the copy would show it elsewhere for a frame.
+    const [to, origin] =
+      reduced || !from
+        ? [null, null]
+        : await Promise.all([measure(inBank.current.get(index)), measure(exercise.current)]);
+    if (from && to && origin) {
+      x.set(from.x - origin.x);
+      y.set(from.y - origin.y);
+    }
     setChosen((current) => current.filter((other) => other !== index));
     slide();
-    if (waiting.current?.index === index) waiting.current = null;
-    const to = await measure(inBank.current.get(index));
-    if (reduced || !from || !to) return;
+    if (!from || !to || !origin) return;
     setFlying({ index, toLine: false });
-    await fly(index, from, to, curve);
+    fly(index, origin, from, to, curve);
   }
 
   /** A tile of the line got its (new) place: the waiting copy flies there. */
@@ -334,8 +353,8 @@ export function BuildExercise({
     const pending = waiting.current;
     if (pending?.index !== index) return;
     waiting.current = null;
-    const to = await measure(inLine.current.get(index));
-    if (to) await fly(index, pending.from, to, pending.curve);
+    const [to, origin] = await Promise.all([measure(inLine.current.get(index)), measure(exercise.current)]);
+    if (to && origin) fly(index, origin, pending.from, to, pending.curve);
     else land(index);
   }
 
@@ -403,7 +422,7 @@ export function BuildExercise({
             layout={flying?.index === index ? undefined : lineSlide}
             onLayout={() => drawnInLine(index)}
             style={held === index && styles.lifted}>
-            <Nudge index={index} slotOf={slotOf} gap={gap} off={reduced}>
+            <Nudge index={index} slotOf={slotOf} slotBoxes={slotBoxes} gap={gap} off={reduced}>
               <View
                 ref={(node) => {
                   if (node) inLine.current.set(index, node);
