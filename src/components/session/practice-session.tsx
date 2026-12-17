@@ -565,6 +565,7 @@ export function PracticeSession({
                   : t('common.continue')
           }
           onPress={next}
+          enterKey
         />
         {canGoBack && <Button title={t('common.back')} variant="secondary" onPress={() => go(index - 1)} />}
       </>

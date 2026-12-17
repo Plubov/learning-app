@@ -58,6 +58,10 @@ Card types:
   layout matters: US (QWERTY) or German (QWERTZ, Z and Y swapped). Chosen
   per device, first guessed from the browser language.
   Phones and tablets use their own Korean keyboard.
+- On the web, Enter presses the page's main "Continue" (lesson pages,
+  after an answer's feedback, at the end of a session), unless a field is
+  being typed in or a button has the keyboard focus. The Enter that checks
+  a typed answer does not also skip its feedback.
 - Listening: Korean spoken by device text-to-speech, recall the meaning,
   then "Show answer" (Korean and meaning) and rate it, like recognition.
   It is not typed: typing what is heard would repeat the production

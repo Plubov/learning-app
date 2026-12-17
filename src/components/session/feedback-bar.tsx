@@ -61,7 +61,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
           </ThemedText>
         )}
         {extra}
-        <Button title={buttonTitle} tone={correct ? 'success' : 'danger'} onPress={onContinue} />
+        <Button title={buttonTitle} tone={correct ? 'success' : 'danger'} onPress={onContinue} enterKey />
       </View>
     </Appear>
   );

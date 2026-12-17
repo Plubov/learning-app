@@ -4,6 +4,7 @@ import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { PressScale } from '@/components/press-scale';
 import { ThemedText } from '@/components/themed-text';
 import { mixColors, raised, Radius, Spacing } from '@/constants/theme';
+import { useEnterKey } from '@/hooks/use-enter-key';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 
 type ButtonProps = {
@@ -22,7 +23,15 @@ type ButtonProps = {
   size?: 'normal' | 'small';
   /** One of the app's icons, in front of the title. */
   icon?: AppIconName;
+  /** On the web, Enter presses it too (the main "Continue" of a page). */
+  enterKey?: boolean;
 };
+
+/** Lets Enter press the button (only rendered when asked for, see useEnterKey). */
+function EnterKey({ onPress, enabled }: { onPress: () => void; enabled: boolean }) {
+  useEnterKey(onPress, enabled);
+  return null;
+}
 
 export function Button({
   title,
@@ -33,6 +42,7 @@ export function Button({
   busy,
   size = 'normal',
   icon,
+  enterKey,
 }: ButtonProps) {
   const theme = useTheme();
   const { radius } = useTokens();
@@ -73,6 +83,7 @@ export function Button({
           </ThemedText>
         </>
       )}
+      {enterKey && <EnterKey onPress={onPress} enabled={!inactive} />}
     </PressScale>
   );
 }

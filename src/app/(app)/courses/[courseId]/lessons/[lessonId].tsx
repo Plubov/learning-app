@@ -217,7 +217,7 @@ export default function LessonScreen() {
                   onPress={() => router.dismissTo(`/courses/${courseId}`)}
                 />
               ) : (
-                <Button title={t('common.continue')} tone="success" onPress={closeRun} />
+                <Button title={t('common.continue')} tone="success" onPress={closeRun} enterKey />
               )}
             </>
           }
