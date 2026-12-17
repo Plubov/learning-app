@@ -21,6 +21,13 @@ describe('insertionIndex', () => {
     expect(insertionIndex(line, 200, 70)).toBe(4);
   });
 
+  it('takes a finger above or below the line as on its nearest row', () => {
+    // Above the first row, right of its tiles: end of that row, not the start.
+    expect(insertionIndex(line, 300, -20)).toBe(3);
+    expect(insertionIndex(line, 10, -20)).toBe(0);
+    expect(insertionIndex(line, 200, 120)).toBe(4);
+  });
+
   it('is 0 in an empty line and skips tiles not measured yet', () => {
     expect(insertionIndex([], 10, 10)).toBe(0);
     expect(insertionIndex([null, tile(70, 0)], 80, 20)).toBe(1);
@@ -45,20 +52,34 @@ describe('placeAt', () => {
 });
 
 describe('nudgeFor', () => {
-  it('moves the tiles on both sides of the gap apart', () => {
-    expect(nudgeFor(1, 2, 10)).toBe(-10);
-    expect(nudgeFor(2, 2, 10)).toBe(10);
-    expect(nudgeFor(0, 2, 10)).toBe(0);
-    expect(nudgeFor(3, 2, 10)).toBe(0);
+  // Two rows: three tiles on the first, two on the second.
+  const line = [tile(0, 0), tile(70, 0), tile(140, 0), tile(0, 50), tile(70, 50)];
+  const first = line[0];
+  const second = line[3];
+
+  it("moves the tiles of the finger's row apart, all by the same distance", () => {
+    expect(nudgeFor(0, 2, 10, line, first)).toBe(-10);
+    expect(nudgeFor(1, 2, 10, line, first)).toBe(-10);
+    expect(nudgeFor(2, 2, 10, line, first)).toBe(10);
+  });
+
+  it('leaves the other rows alone', () => {
+    expect(nudgeFor(3, 2, 10, line, first)).toBe(0);
+    expect(nudgeFor(1, 4, 10, line, second)).toBe(0);
+    expect(nudgeFor(3, 4, 10, line, second)).toBe(-10);
+    expect(nudgeFor(4, 4, 10, line, second)).toBe(10);
+  });
+
+  it("at a row's end only that row moves, at the next row's start only that one", () => {
+    expect(nudgeFor(2, 3, 10, line, first)).toBe(-10);
+    expect(nudgeFor(3, 3, 10, line, first)).toBe(0);
+    expect(nudgeFor(2, 3, 10, line, second)).toBe(0);
+    expect(nudgeFor(3, 3, 10, line, second)).toBe(10);
   });
 
   it('leaves every tile alone when nothing is over the line, and tiles not in it', () => {
-    expect(nudgeFor(1, -1, 10)).toBe(0);
-    expect(nudgeFor(undefined, 1, 10)).toBe(0);
-  });
-
-  it('at the start or end only one tile moves', () => {
-    expect(nudgeFor(0, 0, 10)).toBe(10);
-    expect(nudgeFor(2, 3, 10)).toBe(-10);
+    expect(nudgeFor(1, -1, 10, line, first)).toBe(0);
+    expect(nudgeFor(undefined, 1, 10, line, first)).toBe(0);
+    expect(nudgeFor(1, 1, 10, line, null)).toBe(0);
   });
 });
