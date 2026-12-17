@@ -472,7 +472,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
 
         {/* Not known: nothing to weigh up, so one button that records "Again". */}
         {revealed?.typed?.dontKnow && (
-          <Button title={t('common.continue')} onPress={() => rate(AGAIN)} busy={saving} />
+          <Button title={t('common.continue')} onPress={() => rate(AGAIN)} busy={saving} enterKey />
         )}
 
         {revealed && !revealed.typed?.dontKnow && (

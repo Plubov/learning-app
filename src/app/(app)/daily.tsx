@@ -224,7 +224,7 @@ export default function DailySessionScreen() {
               </ThemedText>
             )}
             {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
-            <Button title={t('common.continue')} tone="success" onPress={() => router.back()} />
+            <Button title={t('common.continue')} tone="success" onPress={() => router.back()} enterKey />
           </>
         }
         onClose={() => router.back()}
