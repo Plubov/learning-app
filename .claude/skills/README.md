@@ -19,9 +19,14 @@ one, copy the folder again from the source and commit it.
 | `mobile-native` | Making mobile UI feel native | same | MIT |
 | `impeccable` | Design commands (`/impeccable audit`, `polish`, ...) | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) (3f28d7b, v0.1.35) | Apache-2.0 |
 | `graphify` | Builds a knowledge graph of the code (`/graphify .`) | [safishamsi/graphify](https://github.com/safishamsi/graphify) (9d5aaf1) | MIT |
+| `react-native-best-practices` | Reanimated, Gesture Handler, SVG, worklets (by the makers of those libraries) | [software-mansion-labs/skills](https://github.com/software-mansion-labs/skills) (c8b363d) | MIT |
+| `gamification-loops` | Streaks, progress, rewards and their ethics | [omer-metin/skills-for-antigravity](https://github.com/omer-metin/skills-for-antigravity) (e8dcf4e) | Apache-2.0 |
 
 Notes:
 
 - `graphify` installs the Python package `graphifyy` the first time it runs and
   writes its output to `graphify-out/` (ignored by git). Only the skill is
   installed, not its always-on hook.
+- Looked at and not installed (2026-12-17): Expo's official `expo-animation`
+  (the same text as `animate-expo`), dylantarre's `gaming-entertainment`
+  (a generic list; suggests loot boxes).
