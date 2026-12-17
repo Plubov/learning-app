@@ -227,7 +227,7 @@ export const de: Record<TextKey, string> = {
   'session.teachAgain': 'Nochmal erklären',
   'session.taughtAgain': 'Nochmal durchgegangen!',
   'session.test': 'Test',
-  'session.combo': '🔥 {n} in Folge',
+  'session.combo': '{n} in Folge',
   'ai.unreachable': 'Der KI-Dienst ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.',
   'ai.tooLong': 'Das hat auf dem Server zu lange gedauert und wurde abgebrochen. Versuch es noch einmal; bei einer Datei nimm eine kleinere.',
   'ai.serverError': 'Der Server hat mit einem Fehler geantwortet ({status}). Versuch es noch einmal.',

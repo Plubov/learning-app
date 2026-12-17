@@ -199,7 +199,9 @@ bottom (`src/lib/lesson-run.ts`):
 3. Final test: a few exercises without help; mistakes do not come back,
    and the result page shows the test score.
 
-The result page has the score, the best streak, the points and confetti.
+The result page has the score, the best streak, the points and confetti;
+the medal (all right at the first try) or star pops in, then the title
+and the numbers come in one by one and count up.
 Finishing the session marks the lesson done (closing early does not).
 "Practise again" runs the repetition (now with the introduction's
 exercises mixed in) and the test, without the introduction.
@@ -210,7 +212,9 @@ returns to the exercise (not in the test or the conversation).
 
 Feedback: after each answer a green or red panel gives the verdict, the
 right answer and the explanation, with a sound and a small animation; a
-combo counter shows answers right in a row ("3 in a row"). Every answer
+combo counter shows answers right in a row ("3 in a row"; stronger at 3,
+5 and 10, and it simply fades when an answer is wrong), and the points
+counter shows "+N" rising from the ruby when points are earned. Every answer
 is stored in `review_events` with the kind of exercise in
 `response.exercise` and earns points; it counts for the daily goal and
 for proficiency. An answer is stored when the learner moves on, so "My

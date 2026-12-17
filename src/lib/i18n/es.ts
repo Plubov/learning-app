@@ -227,7 +227,7 @@ export const es: Record<TextKey, string> = {
   'session.teachAgain': 'Explícamelo otra vez',
   'session.taughtAgain': '¡Repasado!',
   'session.test': 'prueba',
-  'session.combo': '🔥 {n} seguidas',
+  'session.combo': '{n} seguidas',
   'ai.unreachable': 'No se pudo conectar con el servicio de IA. Revisa tu conexión e inténtalo de nuevo.',
   'ai.tooLong': 'Esto tardó demasiado en el servidor y se detuvo. Inténtalo de nuevo; si es un archivo, usa uno más pequeño.',
   'ai.serverError': 'El servidor respondió con un error ({status}). Inténtalo de nuevo.',

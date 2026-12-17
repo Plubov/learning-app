@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Vibration, View } from 'react-native';
 
-import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
 import {
@@ -15,6 +14,7 @@ import { BuildExercise, ChoiceExercise, ClozeExercise, MatchExercise } from '@/c
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
+import { ComboChip, PointsBadge } from '@/components/session/rewards';
 import { SessionLayout } from '@/components/session/session-layout';
 import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text';
 import { PhaseCard, TeachCard } from '@/components/session/teach-card';
@@ -632,21 +632,14 @@ export function PracticeSession({
         footer={footer}>
         <View style={styles.scoreRow}>
           {/* The combo: answers right in a row. */}
-          {streak >= 2 && (
-            <ThemedText type="smallBold" style={{ color: theme.tint }}>
-              {t('session.combo', { n: streak })}
-            </ThemedText>
-          )}
+          <ComboChip streak={streak} />
           {inTest && (
             <ThemedText type="smallBold" themeColor="textSecondary">
               🏁 {t('session.test')}
             </ThemedText>
           )}
-          <View style={[styles.points, styles.iconRow]}>
-            <AppIcon name="ruby" size={18} />
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              {points}
-            </ThemedText>
+          <View style={styles.points}>
+            <PointsBadge points={points} />
           </View>
         </View>
         <Appear key={pageKey} style={styles.page}>

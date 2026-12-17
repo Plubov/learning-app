@@ -198,6 +198,30 @@ left, those after it right, so none overlap (`Nudge` in `build-exercise.tsx`,
 thread; not with reduced motion. Try it on `/dev-preview` → "Sample word
 tiles".
 
+Rewards (`src/components/session/rewards.tsx`, Reanimated CSS animations,
+so nothing re-renders per frame except the counting numbers):
+
+- Points: when they go up, the ruby swells (320 ms) and "+N" rises from it
+  and fades (750 ms).
+- Combo ("N in a row", from 2): swells each time it grows (280 ms, 420 ms
+  at 3, 5 and 10) and gets stronger by level: green text, then with the
+  flame in the warm colour (3), a soft warm pill (5), a filled warm pill
+  (10). A wrong answer only fades it out: rewards never punish.
+- End of a session (`ResultSummary`): the medal or star pops, the title
+  (160 ms) and line (240 ms) come in, then the number cards one by one
+  (from 380 ms, 110 ms apart), each counting up from 0 with ease-out and
+  swelling once when it arrives. Numbers use tabular figures so they do
+  not jitter while counting.
+- Reduce motion: nothing moves or swells; things fade, and numbers show
+  their value at once.
+
+Try them on `/dev-preview` → "Sample rewards (combo, points)"; the end
+screen is near the bottom of the preview page.
+
+Not used, on purpose (from the gamification-loops skill's own warnings):
+progress bars that start above 0, rewards at random intervals, and
+streaks that use the fear of losing them.
+
 ## Design panel (development only)
 
 In Settings and on `/dev-preview`, only while running `npx expo start`:
