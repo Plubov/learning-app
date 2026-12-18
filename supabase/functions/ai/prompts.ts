@@ -161,6 +161,15 @@ ${itemRules}
 How the exercises are written:
 ${QUESTION_RULES}
 
+Before you answer, check (the app rejects a lesson that breaks one of these):
+- 3 to 8 items; every term new and different from the others.
+- Exactly one unit per item, each with a different item number.
+- Every item has 1 or 2 exercises with part "unit" and that item's number.
+- 5 to 8 exercises with part "review", 3 to 5 with part "test".${language ? '\n- At most one "translate" in the whole lesson, in the test.' : ''}
+- Every exercise's item is a number from 0 to (number of items - 1).
+- Every text field is filled in except the ones a kind does not use; nothing is longer than asked.
+- Only JSON that follows the schema, with no text before or after it.
+
 ${LANGUAGE_RULE}`;
 }
 

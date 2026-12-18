@@ -105,6 +105,7 @@ export type Database = {
           connection_id: string | null
           cost_estimate: number | null
           created_at: string
+          error: string | null
           id: string
           input_tokens: number
           model: string
@@ -118,6 +119,7 @@ export type Database = {
           connection_id?: string | null
           cost_estimate?: number | null
           created_at?: string
+          error?: string | null
           id?: string
           input_tokens?: number
           model: string
@@ -130,6 +132,7 @@ export type Database = {
           connection_id?: string | null
           cost_estimate?: number | null
           created_at?: string
+          error?: string | null
           id?: string
           input_tokens?: number
           model?: string

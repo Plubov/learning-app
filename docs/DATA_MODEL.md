@@ -489,8 +489,10 @@ One row per AI call: `connection_id` (null while the server's own key is
 used), `task` ('plan_course', 'prepare_lesson', 'generate_practice', 'chat', 'gloss_sentences', 'check_answer';
 later 'generate_items', 'grade_answer'), `model`, `input_tokens`,
 `output_tokens`, `cost_estimate` (US dollars, null if the price is unknown),
-`ok`. No prompt or response text. A call whose answer failed validation is
-logged with `ok` false. Written only by the Edge Function with the service
+`ok`, `error` (why a failed call failed, at most 500 characters: the
+service's code and message, "timeout", "cut off", or the validation reason,
+which may quote a term; null when it worked). No prompt or response text. A
+call whose answer failed validation is logged with `ok` false. Written only by the Edge Function with the service
 role; the owner can read it. It also backs the daily limit per user.
 
 ## Profile
