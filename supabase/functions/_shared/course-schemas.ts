@@ -625,16 +625,24 @@ export function validateLessonContent(
     const kinds = ACTIVE_KINDS[subject];
     const most = items.length * LIMITS.unitExercises + LIMITS.reviewExercises + LIMITS.testExercises;
     const byPart: Record<ExercisePart, Question[]> = { unit: [], review: [], test: [] };
-    list(content.exercises, 'exercises', 1, most).forEach((entry, i) => {
+    // Too many exercises are not worth a second AI call (smaller models often
+    // write a few more than asked): the surplus is dropped, the first ones
+    // kept. Too few are still an error.
+    list(content.exercises, 'exercises', 1, most * 2).forEach((entry, i) => {
       const where = `exercises[${i}]`;
       const part = oneOf(record(entry, where).part, `${where}.part`, EXERCISE_PARTS);
       byPart[part].push(validateQuestion(entry, where, items.length, subject, kinds));
     });
-    oneTranslation([...byPart.unit, ...byPart.review, ...byPart.test], 'exercises');
+    // A sentence typed in full belongs in the test: surplus translations are
+    // dropped from the unit exercises first, then from the review.
+    let surplus = [...byPart.unit, ...byPart.review, ...byPart.test].filter((q) => q.kind === 'translate').length - MAX_TRANSLATIONS;
+    for (const part of EXERCISE_PARTS) {
+      byPart[part] = byPart[part].filter((q) => !(q.kind === 'translate' && surplus-- > 0));
+    }
     const count = (part: ExercisePart, min: number, max: number) => {
       const n = byPart[part].length;
-      if (n < min || n > max) throw new Invalid(`exercises: ${min} to ${max} with part "${part}" are needed, not ${n}`);
-      return byPart[part];
+      if (n < min) throw new Invalid(`exercises: ${min} to ${max} with part "${part}" are needed, not ${n}`);
+      return byPart[part].slice(0, max);
     };
 
     const taught = new Set<number>();
@@ -647,8 +655,8 @@ export function validateLessonContent(
       const style = oneOf(unit.style, `${where}.style`, UNIT_STYLES);
       const example = record(unit.example, `${where}.example`);
       // The unit's exercises: those with part "unit" about its item, in the order written.
-      const exercises = byPart.unit.filter((exercise) => exercise.item === item);
-      if (exercises.length < 1 || exercises.length > LIMITS.unitExercises) {
+      const exercises = byPart.unit.filter((exercise) => exercise.item === item).slice(0, LIMITS.unitExercises);
+      if (exercises.length < 1) {
         throw new Invalid(
           `item ${item} needs 1 to ${LIMITS.unitExercises} exercises with part "unit", not ${exercises.length}`,
         );

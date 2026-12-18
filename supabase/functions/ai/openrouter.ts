@@ -13,10 +13,12 @@
  */
 import {
   AiError,
+  shortReason,
   type AiAttachment,
   type AiProvider,
   type AiRequest,
   type AiResult,
+  type AiUsage,
   type Tier,
 } from './provider.ts';
 
@@ -32,12 +34,15 @@ export const MODEL_SECRETS: Record<Tier, string> = {
 const TIMEOUT_MS = 135_000;
 
 /**
- * Extra output room for models that think before they answer ("reasoning").
- * Their hidden thinking counts against max_tokens, so without it a long
- * lesson ran out of room before the answer was complete. Only tokens that
- * are actually used are paid for.
+ * Extra output room for models that must think before they answer
+ * ("reasoning"). Their hidden thinking counts against max_tokens, so without
+ * it a long lesson ran out of room before the answer was complete. Only
+ * tokens that are actually used are paid for.
  */
 const REASONING_ROOM = 12_000;
+
+/** A model's thinking budget where it is set in tokens (Qwen, Gemini). */
+const REASONING_BUDGET = 1024;
 
 type ContentPart =
   | { type: 'text'; text: string }
@@ -51,6 +56,8 @@ type Completion = {
   choices?: {
     finish_reason?: string | null;
     message?: { content?: string | null; refusal?: string | null };
+    /** A provider failure after the answer had started (HTTP status still 200). */
+    error?: { code?: number; message?: string };
   }[];
   usage?: { prompt_tokens?: number; completion_tokens?: number; cost?: number };
   error?: { code?: number; message?: string };
@@ -72,7 +79,7 @@ export class OpenRouterProvider implements AiProvider {
       throw new AiError(`AI is not set up yet: ${MODEL_SECRETS[request.tier]} names no model.`, 503);
     }
 
-    const thinks = await reasons(model);
+    const thinking = await thinkingOf(model);
     let response: Response;
     try {
       response = await fetch(URL, {
@@ -81,83 +88,129 @@ export class OpenRouterProvider implements AiProvider {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         body: JSON.stringify({
           model,
-          max_tokens: request.maxTokens + (thinks ? REASONING_ROOM : 0),
-          // A thinking model thinks briefly (our tasks need writing, not
-          // puzzling), and the thinking is not sent back. Only sent to models
-          // that know the setting: with require_parameters below, an unknown
-          // setting would leave no provider to send the request to.
-          ...(thinks ? { reasoning: { effort: 'low', exclude: true } } : {}),
+          max_tokens: request.maxTokens + thinking.room,
+          // Our tasks need writing, not puzzling: thinking is switched off
+          // where the model allows it, else kept short (see thinkingOf).
+          ...(thinking.reasoning ? { reasoning: thinking.reasoning } : {}),
           messages: [{ role: 'system', content: request.system }, ...withAttachments(request)],
           response_format: {
             type: 'json_schema',
             json_schema: { name: 'answer', strict: true, schema: request.schema },
           },
-          // Only send it to a provider of the model that supports the
-          // answer schema; otherwise the answer could come back in any shape.
-          provider: { require_parameters: true },
+          provider: {
+            // Only send it to a provider of the model that supports the
+            // answer schema; otherwise the answer could come back in any shape.
+            require_parameters: true,
+            // The fastest provider first: a lesson must be written within
+            // the function's time limit, and slow providers ran out of it.
+            sort: 'throughput',
+          },
           // The price of the call is returned (usage.cost) for ai_usage.
           usage: { include: true },
         }),
       });
-    } catch {
-      throw new AiError('The AI service did not answer in time. Try again.', 504);
+    } catch (error) {
+      const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+      throw new AiError(
+        'The AI service did not answer in time. Try again.',
+        504,
+        undefined,
+        timedOut ? `timeout after ${TIMEOUT_MS / 1000} s` : shortReason(`network: ${String(error)}`),
+      );
     }
 
     const body = (await response.json().catch(() => null)) as Completion | null;
-    if (!response.ok || !body || body.error) {
-      throw toAiError(response.status, body?.error?.message ?? '');
+    const usage = {
+      inputTokens: body?.usage?.prompt_tokens ?? 0,
+      outputTokens: body?.usage?.completion_tokens ?? 0,
+      costEstimate: typeof body?.usage?.cost === 'number' ? body.usage.cost : null,
+    };
+    const choice = body?.choices?.[0];
+    // OpenRouter reports a provider failure during the answer with HTTP 200
+    // and an error in the body; its code is the real status.
+    const failure = body?.error ?? choice?.error;
+    if (!response.ok || !body || failure) {
+      const status = failure?.code ?? response.status;
+      throw toAiError(status, failure?.message ?? (body ? '' : 'no readable body'), usage);
     }
 
-    const usage = {
-      inputTokens: body.usage?.prompt_tokens ?? 0,
-      outputTokens: body.usage?.completion_tokens ?? 0,
-      costEstimate: typeof body.usage?.cost === 'number' ? body.usage.cost : null,
-    };
-    const choice = body.choices?.[0];
-    if (choice?.message?.refusal) throw new AiError('The AI model declined this request.', 422, usage);
+    if (choice?.message?.refusal) {
+      throw new AiError('The AI model declined this request.', 422, usage, 'refused');
+    }
     if (choice?.finish_reason === 'length') {
       // A cut-off answer was still paid for: its usage goes into ai_usage.
-      throw new AiError('The AI answer was cut off because it became too long.', 502, usage);
+      throw new AiError('The AI answer was cut off because it became too long.', 502, usage, 'cut off');
     }
+    const text = choice?.message?.content ?? '';
     let json: unknown;
     try {
-      json = JSON.parse(stripFence(choice?.message?.content ?? ''));
+      json = JSON.parse(stripFence(text));
     } catch {
-      throw new AiError('The AI answer could not be read.', 502, usage);
+      throw new AiError(
+        'The AI answer could not be read.',
+        502,
+        usage,
+        text.trim() === '' ? `empty answer (finish ${choice?.finish_reason ?? 'unknown'})` : 'not JSON',
+      );
     }
 
     return { json, model: body.model ?? model, ...usage };
   }
 }
 
-/** Whether a model thinks before answering, per model id; filled once per server start. */
-const reasoningModels = new Map<string, boolean>();
+type Thinking = { reasoning: Record<string, unknown> | null; room: number };
+
+/** OpenRouter's description of a model's thinking (GET /api/v1/models, field reasoning). */
+type ReasoningInfo = {
+  mandatory?: boolean;
+  supported_efforts?: string[];
+  supports_max_tokens?: boolean;
+};
+
+/** Each model's thinking, from OpenRouter's public model list; refreshed hourly. */
+let reasoningInfo: { at: number; byId: Map<string, ReasoningInfo | null> } | null = null;
+
+async function loadReasoningInfo(): Promise<Map<string, ReasoningInfo | null> | null> {
+  if (reasoningInfo && Date.now() - reasoningInfo.at < 60 * 60 * 1000) return reasoningInfo.byId;
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return null;
+    const list = ((await response.json()) as { data?: { id?: string; reasoning?: ReasoningInfo }[] }).data ?? [];
+    const byId = new Map<string, ReasoningInfo | null>();
+    for (const m of list) if (m.id) byId.set(m.id, m.reasoning ?? null);
+    reasoningInfo = { at: Date.now(), byId };
+    return byId;
+  } catch {
+    return null;
+  }
+}
 
 /**
- * Asks OpenRouter's public model list (no key needed) whether any provider of
- * the model supports the "reasoning" setting. If the list cannot be read, the
- * model is treated as one that does not think, as before.
+ * How a model is asked to think. A model that does not think gets nothing
+ * extra, as before. One that may skip thinking is told to skip it (DeepSeek
+ * thought for some 14,000 tokens per lesson even at "low" and ran out of
+ * time). One that must think thinks as little as it allows and gets extra
+ * room for it. If the list cannot be read, nothing is sent, with room.
  */
-async function reasons(model: string): Promise<boolean> {
-  const known = reasoningModels.get(model);
-  if (known !== undefined) return known;
-  let result = false;
-  try {
-    const response = await fetch(`https://openrouter.ai/api/v1/models/${model}/endpoints`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    if (response.ok) {
-      const body = (await response.json()) as {
-        data?: { endpoints?: { supported_parameters?: string[] }[] };
-      };
-      result = (body.data?.endpoints ?? []).some((e) => e.supported_parameters?.includes('reasoning'));
-    }
-  } catch {
-    // Unknown: keep false and try again on the next call.
-    return false;
+async function thinkingOf(model: string): Promise<Thinking> {
+  const byId = await loadReasoningInfo();
+  const info = byId ? byId.get(model) : undefined;
+  if (info === null) return { reasoning: null, room: 0 };
+  // Not known (list unreadable or model missing): no setting is sent, since
+  // a model that does not know it would find no provider (require_parameters);
+  // the room covers thinking in case the model does think.
+  if (info === undefined) return { reasoning: null, room: REASONING_ROOM };
+  if (info && !info.mandatory) {
+    return { reasoning: info.supported_efforts?.includes('none') ? { effort: 'none' } : { enabled: false }, room: 0 };
   }
-  reasoningModels.set(model, result);
-  return result;
+  const efforts = info.supported_efforts ?? [];
+  const least = ['none', 'minimal', 'low'].find((effort) => efforts.includes(effort));
+  const reasoning = least
+    ? { effort: least, exclude: true }
+    : info.supports_max_tokens
+      ? { max_tokens: REASONING_BUDGET, exclude: true }
+      : { effort: 'low', exclude: true };
+  return { reasoning, room: REASONING_ROOM };
 }
 
 /** Some models wrap JSON in a ```json fence even when asked for JSON only. */
@@ -188,7 +241,12 @@ function withAttachments(request: AiRequest): Message[] {
   );
 }
 
-function toAiError(status: number, reason: string): AiError {
+function toAiError(status: number, reason: string, usage?: AiUsage): AiError {
+  const failed = userError(status);
+  return new AiError(failed.message, failed.status, usage, shortReason(`${status} ${reason}`));
+}
+
+function userError(status: number): AiError {
   if (status === 401) {
     return new AiError("The server's AI key was rejected. Check the OPENROUTER_API_KEY secret.", 503);
   }
@@ -197,9 +255,6 @@ function toAiError(status: number, reason: string): AiError {
   if (status === 404) return new AiError('The configured AI model does not exist.', 503);
   if (status === 429) return new AiError('The AI service is busy. Try again in a minute.', 429);
   if (status === 400) {
-    // The service's reason (about the request's form), for the function
-    // logs. No request content.
-    console.error(`AI request rejected (400): ${reason}`);
     return new AiError(
       'The AI service could not accept this request. If it has a file, try a smaller or clearer one.',
       400,

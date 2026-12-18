@@ -236,10 +236,27 @@ describe('validateLessonContent', () => {
     expect(result.ok && result.value.test[0].alternatives).toEqual(['안녕하세요, 선생님!']);
   });
 
-  it('allows only one sentence translation in a lesson', () => {
+  it('keeps only the first sentence translation in a lesson', () => {
     const tooMany = { ...content, review: [...content.review, translate(1)] };
     const result = validateLessonContent(asWritten(tooMany), 'language');
-    expect(!result.ok && result.error).toMatch(/at most 1 of kind "translate"/);
+    expect(result.ok && result.value.review.map((e) => e.kind)).toEqual(['gap', 'build', 'gap']);
+    expect(result.ok && result.value.test[0].kind).toBe('translate');
+  });
+
+  it('drops surplus exercises instead of rejecting the lesson', () => {
+    const many = {
+      ...content,
+      units: [content.units[0], { ...content.units[1], exercises: [build(1), gap(1), gap(1)] }],
+      review: Array.from({ length: 12 }, () => gap(0)),
+    };
+    const result = validateLessonContent(asWritten(many), 'language');
+    expect(result.ok && result.value.units[1].exercises).toHaveLength(2);
+    expect(result.ok && result.value.review).toHaveLength(10);
+  });
+
+  it('still rejects too few exercises', () => {
+    const result = validateLessonContent(asWritten({ ...content, review: [gap(0)] }), 'language');
+    expect(!result.ok && result.error).toMatch(/with part "review" are needed, not 1/);
   });
 
   it('keeps other right sentences of a built sentence', () => {

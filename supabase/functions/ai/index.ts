@@ -87,6 +87,7 @@ import {
   allowedModels,
   CHOOSABLE_TIERS,
   getProvider,
+  shortReason,
   type ModelChoices,
   type AiAttachment,
   type AiMessage,
@@ -190,7 +191,16 @@ async function usageSince(ctx: Context, task?: string): Promise<number> {
 
 async function logUsage(
   ctx: Context,
-  row: { task: string; model: string; input_tokens: number; output_tokens: number; cost_estimate: number | null; ok: boolean },
+  row: {
+    task: string;
+    model: string;
+    input_tokens: number;
+    output_tokens: number;
+    cost_estimate: number | null;
+    ok: boolean;
+    /** Why it failed (ai_usage.error); null when it worked. */
+    error: string | null;
+  },
 ): Promise<void> {
   const { error } = await ctx.supabaseAdmin
     .from('ai_usage')
@@ -227,6 +237,7 @@ async function runAi<T>(
         output_tokens: used?.outputTokens ?? 0,
         cost_estimate: used?.costEstimate ?? null,
         ok: false,
+        error: shortReason(error instanceof AiError ? (error.detail ?? error.message) : String(error)),
       });
       throw error;
     }
@@ -238,6 +249,7 @@ async function runAi<T>(
       output_tokens: result.outputTokens,
       cost_estimate: result.costEstimate,
       ok: checked.ok,
+      error: checked.ok ? null : shortReason(`invalid: ${checked.error}`),
     });
     if (checked.ok) return { value: checked.value, model: result.model };
     problem = checked.error;

@@ -60,6 +60,7 @@ export default function AppLayout() {
         <Stack.Screen name="courses/[courseId]/lessons/[lessonId]" options={{ title: '' }} />
         {/* A review stop is a full-screen session, like a lesson's. */}
         <Stack.Screen name="courses/[courseId]/review/[lessonId]" options={{ headerShown: false }} />
+        <Stack.Screen name="courses/[courseId]/gym" options={{ headerShown: false }} />
         <Stack.Screen name="projects/new" options={{ title: '' }} />
         <Stack.Screen name="today" options={{ title: t('today.planTitle') }} />
         <Stack.Screen name="projects/[courseId]/index" options={{ title: '' }} />

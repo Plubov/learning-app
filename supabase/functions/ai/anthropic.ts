@@ -9,6 +9,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 import {
+  shortReason,
   AiError,
   type AiAttachment,
   type AiProvider,
@@ -96,18 +97,18 @@ export class AnthropicProvider implements AiProvider {
     };
 
     if (message.stop_reason === 'refusal') {
-      throw new AiError('The AI model declined this request.', 422, used);
+      throw new AiError('The AI model declined this request.', 422, used, 'refused');
     }
     if (message.stop_reason === 'max_tokens') {
       // A cut-off answer was still paid for: its usage goes into ai_usage.
-      throw new AiError('The AI answer was cut off because it became too long.', 502, used);
+      throw new AiError('The AI answer was cut off because it became too long.', 502, used, 'cut off');
     }
     const text = message.content.find((block) => block.type === 'text');
     let json: unknown;
     try {
       json = JSON.parse(text?.text ?? '');
     } catch {
-      throw new AiError('The AI answer could not be read.', 502, used);
+      throw new AiError('The AI answer could not be read.', 502, used, 'not JSON');
     }
 
     return { json, model, ...used };
@@ -147,6 +148,12 @@ function withAttachments(request: AiRequest): Anthropic.MessageParam[] {
 }
 
 function toAiError(error: unknown): AiError {
+  const failed = toUserError(error);
+  const reason = error instanceof Error ? error.message : String(error);
+  return new AiError(failed.message, failed.status, undefined, shortReason(reason));
+}
+
+function toUserError(error: unknown): AiError {
   if (error instanceof Anthropic.AuthenticationError) {
     return new AiError('The server\'s AI key was rejected. Check the ANTHROPIC_API_KEY secret.', 503);
   }

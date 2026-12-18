@@ -65,9 +65,20 @@ export class AiError extends Error {
     readonly status: number,
     /** Set when the model answered but the answer could not be used. */
     readonly usage?: AiUsage,
+    /**
+     * Why it failed, for ai_usage.error (comparing models): the service's
+     * code and message, "timeout", "cut off". Never request or answer text.
+     */
+    readonly detail?: string,
   ) {
     super(message);
   }
+}
+
+/** Shortens a reason for ai_usage.error (the column holds at most 500 characters). */
+export function shortReason(reason: string): string {
+  const flat = reason.replace(/\s+/g, ' ').trim();
+  return flat.length > 480 ? `${flat.slice(0, 480)}…` : flat;
 }
 
 const PROVIDER_SECRETS: Record<Tier, string> = {
