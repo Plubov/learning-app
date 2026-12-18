@@ -18,6 +18,7 @@ import {
   MIN_DAILY_POINTS,
   setDailyGoal,
   setDailyPoints,
+  setStreakMode,
   type GoalStatus,
 } from '@/lib/daily-goal';
 import { AREA_CHART_DAYS, loadAreaChart, type AreaChart } from '@/lib/areas-data';
@@ -184,6 +185,21 @@ function DailyGoal({ status }: { status: GoalStatus }) {
   const [goal, setGoal] = useState(status.goal);
   const [pointsGoal, setPointsGoal] = useState(status.pointsGoal);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState(status.mode);
+  const [weeklyDays, setWeeklyDays] = useState(status.weeklyDays);
+
+  /** Saves the kind of streak; shown at once, undone if saving fails. */
+  function changeStreak(nextMode: 'daily' | 'weekly', nextDays = weeklyDays) {
+    const before = { mode, weeklyDays };
+    setMode(nextMode);
+    setWeeklyDays(nextDays);
+    setError(null);
+    setStreakMode(nextMode, nextDays).catch((reason: unknown) => {
+      setMode(before.mode);
+      setWeeklyDays(before.weeklyDays);
+      setError(reason instanceof Error ? reason.message : String(reason));
+    });
+  }
 
   function change(by: number) {
     const next = Math.min(MAX_DAILY_GOAL, Math.max(MIN_DAILY_GOAL, goal + by));
@@ -216,7 +232,13 @@ function DailyGoal({ status }: { status: GoalStatus }) {
         <Tile
           icon={status.streak > 0 ? 'streak' : undefined}
           value={status.streak}
-          label={status.streak > 0 ? t('goal.streak', { n: status.streak }) : t('stats.noStreak')}
+          label={
+            status.streak === 0
+              ? t('stats.noStreak')
+              : status.mode === 'weekly'
+                ? t('streak.weeks', { n: status.streak })
+                : t('goal.streak', { n: status.streak })
+          }
         />
         <Tile value={status.longest} label={t('stats.longest')} />
         <Tile icon="ruby" value={status.todayPoints} label={t('stats.pointsToday')} />
@@ -250,10 +272,56 @@ function DailyGoal({ status }: { status: GoalStatus }) {
         </View>
         <StepButton label="+" onPress={() => change(GOAL_STEP)} disabled={goal >= MAX_DAILY_GOAL} />
       </ThemedView>
-      {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
       <ThemedText type="small" themeColor="textSecondary">
         {t('stats.goalExplain')}
       </ThemedText>
+
+      <ThemedText type="smallBold">{t('streak.kind')}</ThemedText>
+      <View style={styles.modeRow}>
+        {(['daily', 'weekly'] as const).map((option) => (
+          <PressScale
+            key={option}
+            onPress={() => changeStreak(option)}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: mode === option }}
+            style={[
+              styles.mode,
+              { borderColor: mode === option ? theme.tint : theme.border },
+              mode === option && { backgroundColor: theme.tintSoft },
+            ]}>
+            <ThemedText type="smallBold" style={mode === option ? { color: theme.tint } : undefined}>
+              {t(option === 'daily' ? 'streak.daily' : 'streak.weekly')}
+            </ThemedText>
+          </PressScale>
+        ))}
+      </View>
+      {mode === 'weekly' && (
+        <ThemedView type="backgroundElement" style={styles.goalRow}>
+          <StepButton
+            label="−"
+            onPress={() => changeStreak('weekly', weeklyDays - 1)}
+            disabled={weeklyDays <= 1}
+          />
+          <View style={styles.goalText}>
+            <ThemedText style={styles.tileValue}>{weeklyDays}</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {t('streak.daysAWeek')}
+            </ThemedText>
+          </View>
+          <StepButton
+            label="+"
+            onPress={() => changeStreak('weekly', weeklyDays + 1)}
+            disabled={weeklyDays >= 7}
+          />
+        </ThemedView>
+      )}
+      <View style={styles.freezeRow}>
+        <AppIcon name="freeze" size={28} />
+        <ThemedText type="small" themeColor="textSecondary" style={styles.grow}>
+          {t('streak.freezeExplain', { n: status.freezes })}
+        </ThemedText>
+      </View>
+      {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
     </>
   );
 }
@@ -301,6 +369,16 @@ function Tile({
 }
 
 const styles = StyleSheet.create({
+  modeRow: { flexDirection: 'row', gap: Spacing.two },
+  mode: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: Spacing.two + Spacing.one,
+    borderRadius: Radius.control,
+    borderWidth: 2,
+  },
+  freezeRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  grow: { flex: 1 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   // Two tiles per row on a phone, up to four on a wide screen.
   tile: {

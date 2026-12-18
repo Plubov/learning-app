@@ -19,13 +19,15 @@ const flicker = css.keyframes({
 /**
  * Shown on Home while the streak is still running but today's goal is not
  * met yet: the streak ends at midnight unless the learner practises (or a
- * streak freeze saves it). Says how much is left and how long; tapping it
+ * streak freeze saves it). A weekly streak shows it when every day left in
+ * the week is needed. Says how much is left and how long; tapping it
  * starts the daily session.
  */
 export function StreakRisk({
   streak,
   pointsLeft,
   freezes,
+  daysNeeded,
   now = new Date(),
 }: {
   streak: number;
@@ -33,6 +35,8 @@ export function StreakRisk({
   pointsLeft: number;
   /** Streak freezes held: one would save the streak. */
   freezes: number;
+  /** Weekly streak: days with the goal still needed this week (undefined: daily streak). */
+  daysNeeded?: number;
   now?: Date;
 }) {
   const theme = useTheme();

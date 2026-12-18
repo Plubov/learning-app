@@ -17,7 +17,7 @@ import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { greeting } from '@/lib/course-progress';
 import { loadHomeCourses } from '@/lib/courses';
-import { loadGoalStatus, syncTimeZone } from '@/lib/daily-goal';
+import { loadGoalStatus, syncTimeZone, type GoalStatus } from '@/lib/daily-goal';
 import { currentCourse, dailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
 import { loadSessionCards } from '@/lib/session-cards';
@@ -112,7 +112,15 @@ export default function HomeScreen() {
               </ThemedView>
               <ThemedView type="backgroundElement" style={styles.badge}>
                 <AppIcon name="streak" size={22} />
-                <ThemedText style={styles.badgeText}>{goal.streak}</ThemedText>
+                <ThemedText style={styles.badgeText}>
+                  {goal.mode === 'weekly' ? t('streak.weeksShort', { n: goal.streak }) : goal.streak}
+                </ThemedText>
+                {goal.freezes > 0 && (
+                  <View style={styles.iconRow} accessibilityLabel={t('streak.freezes', { n: goal.freezes })}>
+                    <AppIcon name="freeze" size={18} />
+                    {goal.freezes > 1 && <ThemedText type="smallBold">{goal.freezes}</ThemedText>}
+                  </View>
+                )}
               </ThemedView>
             </Pressable>
           </Link>
@@ -123,9 +131,24 @@ export default function HomeScreen() {
         <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
       )}
 
-      {/* The streak runs out at midnight unless today's goal is met. */}
-      {goal && !goal.metToday && goal.streak > 0 && (
-        <StreakRisk streak={goal.streak} pointsLeft={Math.max(0, goal.pointsGoal - goal.todayPoints)} freezes={0} />
+      {/* A freeze covered missed days just now: said once. */}
+      {goal && goal.frozeNow.length > 0 && (
+        <ThemedView type="backgroundElement" style={[styles.card, styles.cardHead]}>
+          <AppIcon name="freeze" size={32} />
+          <ThemedText style={styles.grow}>
+            {goal.frozeNow.length === 1 ? t('streak.froze') : t('streak.frozeMany', { n: goal.frozeNow.length })}
+          </ThemedText>
+        </ThemedView>
+      )}
+
+      {/* The streak runs out unless today's goal is met (weekly: when every day left is needed). */}
+      {goal && streakAtRisk(goal) && (
+        <StreakRisk
+          streak={goal.streak}
+          pointsLeft={Math.max(0, goal.pointsGoal - goal.todayPoints)}
+          freezes={goal.freezes}
+          daysNeeded={goal.mode === 'weekly' ? goal.weeklyDays - goal.thisWeek : undefined}
+        />
       )}
 
       {/* Shown when there is something to do, or to say so once courses exist. */}
@@ -203,6 +226,17 @@ export default function HomeScreen() {
       )}
     </Screen>
   );
+}
+
+/**
+ * Whether the streak ends unless the learner practises: daily, today's goal
+ * is not met yet; weekly, every day left in the week is needed.
+ */
+function streakAtRisk(goal: GoalStatus): boolean {
+  if (goal.streak === 0 || goal.metToday) return false;
+  if (goal.mode === 'daily') return true;
+  const needed = goal.weeklyDays - goal.thisWeek;
+  return needed > 0 && needed >= goal.daysLeft;
 }
 
 const styles = StyleSheet.create({

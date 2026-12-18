@@ -76,7 +76,7 @@ export function GoalBar() {
           <>
             <AppIcon name="streak" size={16} />
             <ThemedText type="small" themeColor="textSecondary">
-              {t('goal.streak', { n: goal.streak })}
+              {goal.mode === 'weekly' ? t('streak.weeks', { n: goal.streak }) : t('goal.streak', { n: goal.streak })}
             </ThemedText>
           </>
         )}

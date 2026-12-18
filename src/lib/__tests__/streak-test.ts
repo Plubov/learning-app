@@ -2,9 +2,11 @@ import {
   addDays,
   currentStreak,
   dayProgress,
+  freezeState,
   goalProgress,
   longestStreak,
   toIsoDate,
+  weeklyStreak,
 } from '@/lib/streak';
 
 describe('toIsoDate', () => {
@@ -101,5 +103,67 @@ describe('dayProgress', () => {
   test('one goal reached is enough', () => {
     expect(dayProgress(0, 20, 120, 100)).toBe(1);
     expect(dayProgress(20, 20, 0, 100)).toBe(1);
+  });
+});
+
+describe('freezeState', () => {
+  const run = (from: string, days: number) => Array.from({ length: days }, (_, i) => addDays(from, i));
+
+  test('earns one freeze per 7 days in a row, at most 2', () => {
+    expect(freezeState(run('2026-12-01', 6), [], '2026-12-07').held).toBe(0);
+    expect(freezeState(run('2026-12-01', 7), [], '2026-12-08').held).toBe(1);
+    expect(freezeState(run('2026-12-01', 14), [], '2026-12-15').held).toBe(2);
+    expect(freezeState(run('2026-12-01', 30), [], '2026-12-31').held).toBe(2);
+  });
+
+  test("today's goal can complete the 7 days", () => {
+    expect(freezeState(run('2026-12-01', 7), [], '2026-12-07').held).toBe(1);
+  });
+
+  test('covers a missed day when a freeze is held', () => {
+    // 7 days met, then yesterday (12-08) missed; today is 12-09.
+    expect(freezeState(run('2026-12-01', 7), [], '2026-12-09')).toEqual({ held: 0, toUse: ['2026-12-08'] });
+  });
+
+  test('covers two missed days only with two freezes', () => {
+    expect(freezeState(run('2026-12-01', 7), [], '2026-12-10')).toEqual({ held: 1, toUse: [] });
+    expect(freezeState(run('2026-12-01', 14), [], '2026-12-17')).toEqual({
+      held: 0,
+      toUse: ['2026-12-15', '2026-12-16'],
+    });
+  });
+
+  test('a used freeze is not used again and keeps the run', () => {
+    const met = [...run('2026-12-01', 7), ...run('2026-12-09', 3)];
+    expect(freezeState(met, ['2026-12-08'], '2026-12-12')).toEqual({ held: 0, toUse: [] });
+    // The run goes on through the frozen day: 7 + 6 more days met earn the next one.
+    const longer = [...run('2026-12-01', 7), ...run('2026-12-09', 7)];
+    expect(freezeState(longer, ['2026-12-08'], '2026-12-16').held).toBe(1);
+  });
+
+  test('nothing to do without any day met', () => {
+    expect(freezeState([], [], '2026-12-09')).toEqual({ held: 0, toUse: [] });
+  });
+});
+
+describe('weeklyStreak', () => {
+  // 2026-12-14 is a Monday.
+  test('counts weeks in a row with enough days', () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-14', '2026-12-15', '2026-12-16'];
+    expect(weeklyStreak(days, '2026-12-16', 3)).toEqual({ streak: 2, thisWeek: 3, daysLeft: 5 });
+  });
+
+  test('this week still open: the streak ends last week', () => {
+    const days = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-14'];
+    expect(weeklyStreak(days, '2026-12-15', 3)).toEqual({ streak: 1, thisWeek: 1, daysLeft: 6 });
+  });
+
+  test('a week with too few days ends it', () => {
+    const days = ['2026-11-30', '2026-12-01', '2026-12-07'];
+    expect(weeklyStreak(days, '2026-12-15', 2).streak).toBe(0);
+  });
+
+  test('Sunday has one day left', () => {
+    expect(weeklyStreak([], '2026-12-20', 5).daysLeft).toBe(1);
   });
 });
