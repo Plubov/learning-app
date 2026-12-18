@@ -219,12 +219,13 @@ async function runAi<T>(
     try {
       result = await provider.complete({ ...request, messages });
     } catch (error) {
+      const used = error instanceof AiError ? error.usage : undefined;
       await logUsage(ctx, {
         task,
         model: provider.modelFor(request.tier),
-        input_tokens: 0,
-        output_tokens: 0,
-        cost_estimate: null,
+        input_tokens: used?.inputTokens ?? 0,
+        output_tokens: used?.outputTokens ?? 0,
+        cost_estimate: used?.costEstimate ?? null,
         ok: false,
       });
       throw error;
