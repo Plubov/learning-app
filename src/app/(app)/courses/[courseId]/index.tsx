@@ -280,6 +280,25 @@ export default function CourseScreen() {
             onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
           />
         )}
+        {deck && (
+          <>
+            <ToolCard
+              icon="➕"
+              title={t(deck.language ? 'course.addWords' : 'course.addFacts')}
+              subtitle={t(deck.language ? 'course.addWordsSub' : 'course.addFactsSub')}
+              onPress={() => router.push(`/decks/${deck.id}/items/new`)}
+            />
+            {/* The weakest items of the whole course, without AI; see gym.ts. */}
+            {lessons.some((l) => l.started) && (
+              <ToolCard
+                icon="🏋️"
+                title={t('course.gym')}
+                subtitle={t(deck.language ? 'course.gymSub' : 'course.gymSubFacts')}
+                onPress={() => router.push(`/courses/${courseId}/gym`)}
+              />
+            )}
+          </>
+        )}
         <ToolCard
           icon="💬"
           title={t('course.tutor')}

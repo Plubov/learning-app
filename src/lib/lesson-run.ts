@@ -268,6 +268,7 @@ export function reviewStopRun(
             { kind: 'words', words: words.map(({ id, term, meaning }) => ({ id, term, meaning })) },
             ...exercises.map((exercise) => page(exercise)),
           ],
-    lessonOf: new Map(data.items.map((item) => [item.id, item.lessonId])),
+    // Items the learner added belong to no lesson: their answers are not recorded.
+    lessonOf: new Map(data.items.flatMap((item) => (item.lessonId ? [[item.id, item.lessonId] as const] : []))),
   };
 }

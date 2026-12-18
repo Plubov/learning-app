@@ -78,6 +78,13 @@ Project:
 - [x] Sentence exercises (building in both directions, gaps); lesson run
       as a game with drills, combo and result page
 - [x] Review stops after every third lesson, made without AI
+- [x] "Add words" / "Add facts" on the course page: a word, saying or fact
+      the learner met outside the lessons becomes flashcards of the course
+- [x] Gym on the course page: a short round on the weakest items of the
+      whole course (practised items weakest first, then added ones), made
+      without AI like a review stop; repeatable at any time
+- [ ] Answers in the Gym on added words (no lesson) count towards
+      proficiency (record_quiz_answer needs a lesson today)
 - [x] Conversations per lesson, answered by speaking (browser speech
       recognition on the web) or typing
 - [x] Lessons rebuilt as one session: each new item taught with an example

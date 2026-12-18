@@ -17,6 +17,7 @@ import {
   type QuizAnswer,
 } from '@/lib/proficiency';
 import type { WrittenQuestion } from '@/lib/exercises';
+import { gymItems } from '@/lib/gym';
 import { supabase } from '@/lib/supabase';
 
 /** Cards that exist from the start of an item (listening cards unlock later). */
@@ -55,7 +56,14 @@ export type CourseOverview = {
     /** false = no week schedule: lessons in order, at the learner's own pace. */
   scheduled: boolean;
   /** The deck holding the course's cards, with its settings; null before the first plan. */
-  deck: { id: string; active: boolean; priority: boolean; examDate: string | null } | null;
+  deck: {
+    id: string;
+    active: boolean;
+    priority: boolean;
+    examDate: string | null;
+    /** A language course adds words; others add facts. */
+    language: boolean;
+  } | null;
   plannedAt: string | null;
   lessons: CourseLesson[];
 };
@@ -84,7 +92,7 @@ export async function loadCourseOverview(courseId: string): Promise<CourseOvervi
   const deck = course.data.deck_id
     ? await supabase
         .from('decks')
-        .select('id, active, priority, exam_date')
+        .select('id, active, priority, exam_date, subject')
         .eq('id', course.data.deck_id)
         .maybeSingle()
     : null;
@@ -140,6 +148,7 @@ export async function loadCourseOverview(courseId: string): Promise<CourseOvervi
           active: deck.data.active,
           priority: deck.data.priority,
           examDate: deck.data.exam_date,
+          language: deck.data.subject === 'language',
         }
       : null,
     plannedAt: course.data.planned_at,
@@ -258,8 +267,8 @@ export async function loadLessonDetail(lessonId: string): Promise<LessonDetail> 
   };
 }
 
-/** An item to review, with the lesson it belongs to. */
-export type ReviewItem = LessonItem & { lessonId: string };
+/** An item to review, with the lesson it belongs to (null: added by the learner, outside the lessons). */
+export type ReviewItem = LessonItem & { lessonId: string | null };
 
 /** What a review stop needs: the items learned so far and the questions already written for them. */
 export type ReviewData = {
@@ -330,9 +339,37 @@ export async function loadReviewData(courseId: string, afterLessonId: string): P
     new Date(),
   );
 
-  // The jsonb columns are written only from validated AI output.
+  const questions = writtenQuestions(covered, itemRows);
+  const last = covered[covered.length - 1]?.explanation as LessonExplanation | null | undefined;
+
+  return {
+    items: itemRows.map(({ cards: _cards, lesson_id, ...item }) => ({
+      ...item,
+      lessonId: lesson_id,
+      proficiency: scores[item.id],
+    })),
+    questions,
+    targetLang: deck?.data?.target_lang ?? null,
+    lang: last && 'lang' in last ? last.lang : null,
+    study: courseRow.kind === 'study',
+    upTo: after.position,
+    reviewed: after.review_completed_at !== null,
+  };
+}
+
+type QuestionLesson = { id: string; explanation: unknown; practice: unknown };
+
+/**
+ * The questions already written for some lessons (practice and the lesson's
+ * own exercises), each with the item it is about. The jsonb columns are
+ * written only from validated AI output.
+ */
+function writtenQuestions(
+  lessons: readonly QuestionLesson[],
+  itemRows: readonly { id: string; lesson_id: string | null; term: string }[],
+): ReviewData['questions'] {
   const questions: ReviewData['questions'] = [];
-  for (const lesson of covered) {
+  for (const lesson of lessons) {
     const practice = lesson.practice as StoredPractice | null;
     for (const { item_id, ...question } of practice?.questions ?? []) questions.push({ itemId: item_id, question });
     const explanation = lesson.explanation as LessonExplanation | null;
@@ -349,20 +386,87 @@ export async function loadReviewData(courseId: string, afterLessonId: string): P
       if (item) questions.push({ itemId: item.id, question });
     }
   }
-  const last = covered[covered.length - 1]?.explanation as LessonExplanation | null | undefined;
+  return questions;
+}
 
-  return {
-    items: itemRows.map(({ cards: _cards, lesson_id, ...item }) => ({
+/** What the Gym needs: the items to train and the questions already written for them. */
+export type GymData = Pick<ReviewData, 'items' | 'questions' | 'targetLang' | 'lang' | 'study'>;
+
+/**
+ * Loads the Gym of a course: the weakest items of the whole course (every
+ * started lesson and the words the learner added), chosen by gymItems, with
+ * the questions written for them before. No AI call.
+ */
+export async function loadGymData(courseId: string): Promise<GymData> {
+  const [course, lessons] = await Promise.all([
+    supabase.from('courses').select('deck_id, kind').eq('id', courseId).single(),
+    supabase
+      .from('lessons')
+      .select('id, position, explanation, practice, prepared_at')
+      .eq('course_id', courseId)
+      .not('prepared_at', 'is', null)
+      .order('position'),
+  ]);
+  const failed = course.error ?? lessons.error;
+  if (failed) throw new Error(failed.message);
+  const deckId = course.data?.deck_id;
+  if (!course.data || !deckId) throw new Error('Course not found');
+  const covered = lessons.data ?? [];
+
+  const [items, answers, deck] = await Promise.all([
+    // Newest first, so words just added come before older untrained ones.
+    supabase
+      .from('items')
+      .select(`id, lesson_id, kind, term, meaning, notes, cards(${CARD_COLUMNS})`)
+      .eq('deck_id', deckId)
+      .order('created_at', { ascending: false })
+      .range(0, MAX_ROWS - 1)
+      .overrideTypes<
+        (Omit<LessonItem, 'proficiency'> & { lesson_id: string | null; cards: CardRow[] })[],
+        { merge: false }
+      >(),
+    covered.length === 0
+      ? null
+      : supabase
+          .from('review_events')
+          .select('item_id, correct, reviewed_at')
+          .in(
+            'lesson_id',
+            covered.map((lesson) => lesson.id),
+          )
+          .order('reviewed_at', { ascending: false })
+          .limit(MAX_ROWS),
+    supabase.from('decks').select('target_lang').eq('id', deckId).maybeSingle(),
+  ]);
+  const itemsFailed = items.error ?? answers?.error ?? deck.error;
+  if (itemsFailed) throw new Error(itemsFailed.message);
+
+  const itemRows = items.data ?? [];
+  const answerRows = answers?.data ?? [];
+  const cards = relevantCards(itemRows.flatMap((item) => item.cards));
+  const scores = proficiencyByItem(
+    itemRows.map((item) => item.id),
+    cards,
+    answerRows,
+    new Date(),
+  );
+  const answered = new Set(answerRows.map((answer) => answer.item_id));
+  const chosen = gymItems(
+    itemRows.map(({ cards: itemCards, lesson_id, ...item }) => ({
       ...item,
       lessonId: lesson_id,
       proficiency: scores[item.id],
+      practised: answered.has(item.id) || itemCards.some((card) => card.reps > 0),
     })),
-    questions,
-    targetLang: deck?.data?.target_lang ?? null,
+  );
+  const last = covered[covered.length - 1]?.explanation as LessonExplanation | null | undefined;
+
+  return {
+    items: chosen.map(({ practised: _practised, ...item }) => item),
+    questions: writtenQuestions(covered, itemRows),
+    targetLang: deck.data?.target_lang ?? null,
     lang: last && 'lang' in last ? last.lang : null,
-    study: courseRow.kind === 'study',
-    upTo: after.position,
-    reviewed: after.review_completed_at !== null,
+    study: course.data.kind === 'study',
   };
 }
 
