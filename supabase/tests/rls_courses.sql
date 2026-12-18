@@ -7,6 +7,9 @@
 
 begin;
 
+-- Lucky answers (random extra rubies) off, so the points are always the same.
+select set_config('app.lucky', 'off', true);
+
 -- Setup as admin: test user B, plus a course, lesson, message and usage row
 -- owned by existing user A.
 insert into auth.users (id, email, aud, role)

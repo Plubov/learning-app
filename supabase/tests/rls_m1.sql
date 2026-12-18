@@ -6,6 +6,9 @@
 
 begin;
 
+-- Lucky answers (random extra rubies) off, so the points are always the same.
+select set_config('app.lucky', 'off', true);
+
 -- Setup as admin: test user B, plus a deck owned by existing user A.
 insert into auth.users (id, email, aud, role)
 values ('00000000-0000-4000-8000-00000000000b', 'rls-test-b@example.invalid',
@@ -124,7 +127,7 @@ begin
   );
   -- A recognition card rated "good" earns 5 points.
   if r <> '{"reviews_today": 1, "goal": 1, "goal_reached": true,
-            "points": 5, "points_today": 5, "points_goal": 100}'::jsonb then
+            "points": 5, "points_today": 5, "points_goal": 100, "bonus": 0}'::jsonb then
     raise exception 'FAIL: record_review returned %', r;
   end if;
   -- B sees exactly one day of activity (not the days of A).

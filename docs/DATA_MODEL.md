@@ -310,6 +310,14 @@ as right at the first try). `response.checked` is 'ai' when the app's own
 comparison did not match the answer and the AI judged it (task
 'check_answer'); `correct` is then the AI's verdict.
 
+Lucky answers (since 2026-12-17): `record_review` and `record_quiz_answer`
+give a right answer its points a second time about one time in eight
+(`lucky_bonus`, random, decided in the database). The extra points are
+stored with the event in `review_events.bonus_points` (0 otherwise, set
+when the row is inserted, never changed), added to the day's points, and
+returned as `bonus` next to the other keys. The database checks switch it
+off with `set_config('app.lucky', 'off', true)`.
+
 What an answer is worth is decided by the database function
 `event_points(card_type, exercise, rating, correct)` and nowhere else: card
 reviews not rated "again" earn 5 (recognition, listening) or 10
@@ -371,8 +379,50 @@ celebration. The total of all points is the sum of `points` over the days.
 No delete policy: the history only disappears with the account.
 
 The streak is computed in the app (`src/lib/streak.ts`): days in a row with
-`goal_met_at` set, ending today, or ending yesterday while today's goal is
-not met yet.
+`goal_met_at` set or covered by a streak freeze, ending today, or ending
+yesterday while today's goal is not met yet. With `profiles.streak_mode`
+'weekly' it counts weeks (Monday to Sunday) in a row with the goal met on
+at least `profiles.weekly_days` days, ending this week once it is reached,
+or last week while this week is still open.
+
+### streak_freezes (append-only)
+One row per missed day covered by a streak freeze, so the streak goes on.
+
+| column | type | note |
+|---|---|---|
+| local_date | date | the missed day it covers; unique per user |
+| used_at | timestamptz | |
+
+Freezes are earned, not bought: one for every 7 days in a row with the
+goal met, at most 2 held (counted in the app, `src/lib/streak.ts`). The app
+uses them on the first visit after missed days, when it holds enough for
+all of them. The insert policy (`freeze_allowed`) accepts only a day before
+today, in the learner's time zone, whose goal was not met; how many are
+held is not checked by the database yet (like `daily_activity`, needed
+before the shop).
+
+### achievements (append-only)
+Milestones unlocked, each once, with a ruby reward.
+
+| column | type | note |
+|---|---|---|
+| achievement | text | key from `achievement_defs()`, e.g. `words_100`; unique per user |
+| rubies | int | the reward |
+| unlocked_at | timestamptz | |
+
+Functions:
+- `achievement_defs()`: the one place that lists them (key, measure,
+  target, rubies). Measures: `words` (items introduced), `streak` (longest
+  run of days with the goal met or frozen), `lessons` (lessons finished),
+  `rubies` (points earned by answers), `focus_hours`, `lucky` (lucky
+  answers).
+- `achievement_measure(measure)`: the learner's current value.
+- `achievement_list()`: every achievement with progress and `unlocked_at`.
+- `unlock_achievements()`: unlocks all reached ones not unlocked yet and
+  returns them (key, rubies), for the app to celebrate.
+
+The insert policy (`achievement_reached`) accepts only a known
+achievement, its own reward and a reached target.
 
 ### challenge_claims (append-only)
 Rewards collected for challenges. A challenge is a target over a period
@@ -406,8 +456,9 @@ Functions:
   rubies; fails with "challenge not reached" or "already claimed".
 
 Rubies are what the app calls points. The balance is the sum of
-`daily_activity.points` plus the sum of `challenge_claims.rubies` (later
-minus what is spent in the shop).
+`daily_activity.points` (including lucky extra rubies) plus the sums of
+`challenge_claims.rubies` and `achievements.rubies` (later minus what is
+spent in the shop).
 
 ## AI
 
@@ -448,7 +499,9 @@ role; the owner can read it. It also backs the daily limit per user.
 `user_id` (primary key), `display_name`, `timezone` (IANA name, default
 'UTC'; the app keeps it equal to the device's), `reminder_time`,
 `daily_goal` (reviews per day, default 20), `daily_points` (points per day,
-default 100; reaching either goal completes the day), `push_token` null,
+default 100; reaching either goal completes the day), `streak_mode`
+('daily' or 'weekly', default 'daily') and `weekly_days` (1 to 7, default
+5: days a week with the goal met for a weekly streak), `push_token` null,
 `ai_light_model` and `ai_plan_model` null (the learner's own AI model for
 the light and plan tasks, an OpenRouter id; null = the server's standard;
 the Edge Function uses it only while it is on the allowed list in the
