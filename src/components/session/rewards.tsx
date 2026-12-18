@@ -5,7 +5,8 @@ import Animated, { css, cubicBezier, FadeOut, useReducedMotion } from 'react-nat
 import { AppIcon } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
 import { EASE_OUT } from '@/constants/motion';
-import { Spacing } from '@/constants/theme';
+import { useAppearance } from '@/lib/appearance';
+import { ICON_COLORS, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
@@ -121,28 +122,82 @@ export function CountUp({
   );
 }
 
+/** A lucky answer: the points of one answer counted twice (decided by the database). */
+export type Lucky = { id: number; amount: number };
+
+/** "Lucky ×2": bursts in, stays a moment, fades. */
+const burst = css.keyframes({
+  '0%': { opacity: 0, transform: [{ scale: 0.5 }, { rotate: '-12deg' }] },
+  '14%': { opacity: 1, transform: [{ scale: 1.2 }, { rotate: '4deg' }] },
+  '24%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
+  '80%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
+  '100%': { opacity: 0, transform: [{ scale: 0.9 }, { rotate: '0deg' }] },
+});
+
+/** The same without movement (reduce motion). */
+const burstFade = css.keyframes({
+  '0%': { opacity: 0 },
+  '14%': { opacity: 1 },
+  '80%': { opacity: 1 },
+  '100%': { opacity: 0 },
+});
+
 /**
  * The points earned so far in a session, with the ruby. When they go up,
- * the ruby swells and "+N" rises from it.
+ * the ruby swells and "+N" rises from it. A lucky answer (`lucky`, its
+ * points counted twice) also bursts a gold "Lucky ×2" beside it, and its
+ * "+N" is gold and larger.
  */
-export function PointsBadge({ points }: { points: number }) {
+export function PointsBadge({ points, lucky = null }: { points: number; lucky?: Lucky | null }) {
   const reduced = useReducedMotion();
   const theme = useTheme();
-  const [gain, setGain] = useState<{ id: number; amount: number } | null>(null);
+  const { t } = useT();
+  const { scheme } = useAppearance();
+  const gold = scheme === 'dark' ? ICON_COLORS.daily.vivid : ICON_COLORS.challenge.deep;
+  const [gain, setGain] = useState<{ id: number; amount: number; lucky: boolean } | null>(null);
   const previous = useRef(points);
+  // The last lucky answer already shown with a gain.
+  const shownLucky = useRef(0);
   useEffect(() => {
     const amount = points - previous.current;
     previous.current = points;
-    if (amount > 0) setGain((last) => ({ id: (last?.id ?? 0) + 1, amount }));
+    if (amount <= 0) return;
+    // A gain is lucky when a new lucky answer arrived with it.
+    const isLucky = lucky !== null && lucky.id !== shownLucky.current;
+    if (isLucky) shownLucky.current = lucky.id;
+    setGain((last) => ({ id: (last?.id ?? 0) + 1, amount, lucky: isLucky }));
+    // Only the points start a gain; `lucky` arrives with them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points]);
+  const luckyGain = gain?.lucky === true;
 
   return (
     <View style={styles.badge}>
+      {lucky && (
+        <Animated.View
+          key={`lucky-${lucky.id}`}
+          pointerEvents="none"
+          style={[
+            styles.lucky,
+            {
+              opacity: 0,
+              animationName: reduced ? burstFade : burst,
+              animationDuration: 1800,
+              animationTimingFunction: easeOut,
+              animationFillMode: 'forwards',
+            },
+          ]}>
+          <AppIcon name="star" size={22} />
+          <ThemedText type="smallBold" style={{ color: gold }}>
+            {t('session.lucky')}
+          </ThemedText>
+        </Animated.View>
+      )}
       <Animated.View
         key={gain?.id ?? 0}
         style={
           gain && !reduced
-            ? { animationName: swell, animationDuration: 320, animationTimingFunction: easeOut }
+            ? { animationName: swell, animationDuration: luckyGain ? 420 : 320, animationTimingFunction: easeOut }
             : undefined
         }>
         <AppIcon name="ruby" size={18} />
@@ -159,12 +214,14 @@ export function PointsBadge({ points }: { points: number }) {
             {
               opacity: 0,
               animationName: reduced ? fadeOutOnly : rise,
-              animationDuration: reduced ? 600 : 750,
+              animationDuration: reduced ? 600 : luckyGain ? 1100 : 750,
               animationTimingFunction: easeOut,
               animationFillMode: 'forwards',
             },
           ]}>
-          <ThemedText type="smallBold" style={{ color: theme.tint }}>
+          <ThemedText
+            type="smallBold"
+            style={[{ color: luckyGain ? gold : theme.tint }, luckyGain && styles.luckyGain]}>
             +{gain.amount}
           </ThemedText>
         </Animated.View>
@@ -219,6 +276,18 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ['tabular-nums'] },
   badge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   floater: { position: 'absolute', right: 0, bottom: '100%' },
+  luckyGain: { fontSize: 18, lineHeight: 24 },
+  // A fixed width, right-aligned: beside the badge, never wrapped.
+  lucky: {
+    position: 'absolute',
+    right: '100%',
+    width: 160,
+    justifyContent: 'flex-end',
+    marginRight: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
   combo: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   comboPill: { paddingHorizontal: Spacing.two, paddingVertical: 2, borderRadius: 999 },
 });

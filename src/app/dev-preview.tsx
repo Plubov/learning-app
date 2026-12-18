@@ -30,7 +30,7 @@ import { CourseCarousel } from '@/components/course-carousel';
 import { StreakRisk } from '@/components/streak-risk';
 import { SwipeLock } from '@/components/swipe-lock';
 import { BuildExercise } from '@/components/session/build-exercise';
-import { ComboChip, PointsBadge } from '@/components/session/rewards';
+import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
@@ -499,12 +499,13 @@ function SampleTiles({ onClose }: { onClose: () => void }) {
 function SampleRewards({ onClose }: { onClose: () => void }) {
   const [streak, setStreak] = useState(0);
   const [points, setPoints] = useState(0);
+  const [lucky, setLucky] = useState<Lucky | null>(null);
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.four }}>
         <ComboChip streak={streak} />
         <View style={{ marginLeft: 'auto' }}>
-          <PointsBadge points={points} />
+          <PointsBadge points={points} lucky={lucky} />
         </View>
       </View>
       <Button
@@ -513,6 +514,16 @@ function SampleRewards({ onClose }: { onClose: () => void }) {
         onPress={() => {
           setStreak((n) => n + 1);
           setPoints((n) => n + 10);
+        }}
+      />
+      <Button
+        title="Right and lucky (×2)"
+        tone="success"
+        variant="secondary"
+        onPress={() => {
+          setStreak((n) => n + 1);
+          setPoints((n) => n + 20);
+          setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: 10 }));
         }}
       />
       <Button title="Wrong" tone="danger" variant="secondary" onPress={() => setStreak(0)} />

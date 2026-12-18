@@ -229,6 +229,7 @@ export const en = {
   'session.teachAgain': 'Teach me again',
   'session.taughtAgain': 'Gone through again!',
   'session.test': 'test',
+  'session.lucky': 'Lucky ×2!',
   'session.combo': '{n} in a row',
   'ai.unreachable': 'The AI service could not be reached. Check your connection and try again.',
   'ai.tooLong': 'This took too long on the server and was stopped. Try again; if it is a file, use a smaller one.',

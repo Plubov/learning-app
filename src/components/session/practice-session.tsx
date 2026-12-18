@@ -14,7 +14,7 @@ import { BuildExercise, ChoiceExercise, ClozeExercise, MatchExercise } from '@/c
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
-import { ComboChip, PointsBadge } from '@/components/session/rewards';
+import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
 import { endowedProgress } from '@/lib/endowed';
 import { SessionLayout } from '@/components/session/session-layout';
 import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text';
@@ -76,7 +76,8 @@ type Props = {
 };
 
 /** What record_quiz_answer returns (see the points migration). */
-type AnswerResult = { points: number; goal_reached: boolean };
+/** What record_quiz_answer returns; `bonus`: lucky extra rubies (usually 0; missing from older servers). */
+type AnswerResult = { points: number; goal_reached: boolean; bonus?: number };
 
 type Verdict = {
   correct: boolean;
@@ -148,6 +149,7 @@ export function PracticeSession({
   const [finished, setFinished] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [points, setPoints] = useState(0); // earned in this session
+  const [lucky, setLucky] = useState<Lucky | null>(null); // the last lucky answer
   const [goalReached, setGoalReached] = useState(false);
   // Stable function, so the running celebration is not restarted on re-render.
   const endCelebration = useCallback(() => setGoalReached(false), []);
@@ -248,6 +250,11 @@ export function PracticeSession({
     if (result) {
       // Added to the latest value: answers to pairs can arrive close together.
       setPoints((sum) => sum + result.points);
+      const bonus = result.bonus ?? 0;
+      if (bonus > 0) {
+        setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: bonus }));
+        Vibration.vibrate([0, 25, 50, 25, 50, 40]);
+      }
       if (result.goal_reached) setGoalReached(true);
     }
     setSaveError(error ? t('session.saveError', { message: error.message }) : null);
@@ -640,7 +647,7 @@ export function PracticeSession({
             </ThemedText>
           )}
           <View style={styles.points}>
-            <PointsBadge points={points} />
+            <PointsBadge points={points} lucky={lucky} />
           </View>
         </View>
         <Appear key={pageKey} style={styles.page}>

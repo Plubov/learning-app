@@ -227,6 +227,7 @@ export const ko: Record<TextKey, string> = {
   'session.teachAgain': '다시 알려 주세요',
   'session.taughtAgain': '다시 한 번 끝!',
   'session.test': '테스트',
+  'session.lucky': '행운 ×2!',
   'session.combo': '{n}연속',
   'ai.unreachable': 'AI 서비스에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 시도하세요.',
   'ai.tooLong': '서버에서 너무 오래 걸려서 멈췄어요. 다시 시도하고, 파일이라면 더 작은 파일을 쓰세요.',
