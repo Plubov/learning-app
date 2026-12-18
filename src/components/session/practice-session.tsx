@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Vibration, View } from 'react-native';
 
-import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
 import {
@@ -15,6 +14,9 @@ import { BuildExercise, ChoiceExercise, ClozeExercise, MatchExercise } from '@/c
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
+import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
+import { checkAchievements } from '@/lib/achievements';
+import { endowedProgress } from '@/lib/endowed';
 import { SessionLayout } from '@/components/session/session-layout';
 import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text';
 import { PhaseCard, TeachCard } from '@/components/session/teach-card';
@@ -75,7 +77,8 @@ type Props = {
 };
 
 /** What record_quiz_answer returns (see the points migration). */
-type AnswerResult = { points: number; goal_reached: boolean };
+/** What record_quiz_answer returns; `bonus`: lucky extra rubies (usually 0; missing from older servers). */
+type AnswerResult = { points: number; goal_reached: boolean; bonus?: number };
 
 type Verdict = {
   correct: boolean;
@@ -147,6 +150,7 @@ export function PracticeSession({
   const [finished, setFinished] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [points, setPoints] = useState(0); // earned in this session
+  const [lucky, setLucky] = useState<Lucky | null>(null); // the last lucky answer
   const [goalReached, setGoalReached] = useState(false);
   // Stable function, so the running celebration is not restarted on re-render.
   const endCelebration = useCallback(() => setGoalReached(false), []);
@@ -247,6 +251,11 @@ export function PracticeSession({
     if (result) {
       // Added to the latest value: answers to pairs can arrive close together.
       setPoints((sum) => sum + result.points);
+      const bonus = result.bonus ?? 0;
+      if (bonus > 0) {
+        setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: bonus }));
+        Vibration.vibrate([0, 25, 50, 25, 50, 40]);
+      }
       if (result.goal_reached) setGoalReached(true);
     }
     setSaveError(error ? t('session.saveError', { message: error.message }) : null);
@@ -484,6 +493,8 @@ export function PracticeSession({
       Vibration.vibrate([0, 60, 80, 60]);
       pop();
       onFinished();
+      // Answers just saved may have reached a milestone.
+      checkAchievements();
       return;
     }
     go(index + 1);
@@ -625,28 +636,21 @@ export function PracticeSession({
   const body = (
     <View style={styles.fill}>
       <SessionLayout
-        progress={index / queue.length}
+        progress={endowedProgress(index, queue.length)}
         sound={sound}
         onToggleSound={toggleSound}
         onClose={close}
         footer={footer}>
         <View style={styles.scoreRow}>
           {/* The combo: answers right in a row. */}
-          {streak >= 2 && (
-            <ThemedText type="smallBold" style={{ color: theme.tint }}>
-              {t('session.combo', { n: streak })}
-            </ThemedText>
-          )}
+          <ComboChip streak={streak} />
           {inTest && (
             <ThemedText type="smallBold" themeColor="textSecondary">
               🏁 {t('session.test')}
             </ThemedText>
           )}
-          <View style={[styles.points, styles.iconRow]}>
-            <AppIcon name="ruby" size={18} />
-            <ThemedText type="smallBold" themeColor="textSecondary">
-              {points}
-            </ThemedText>
+          <View style={styles.points}>
+            <PointsBadge points={points} lucky={lucky} />
           </View>
         </View>
         <Appear key={pageKey} style={styles.page}>

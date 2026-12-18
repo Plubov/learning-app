@@ -48,6 +48,16 @@ const SHAPES: Record<AppIconName, Part[]> = {
     ['shade', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 24 42 Z'],
     ['light', circle(24, 30, 5)],
   ],
+  // A streak freeze: an ice crystal (hexagon) with a white snowflake on it.
+  freeze: [
+    ['body', 'M24 4 L41.3 14 V34 L24 44 L6.7 34 V14 Z'],
+    ['shade', 'M24 4 L41.3 14 V34 L24 44 Z'],
+    ['wline', 'M24 12 V36'],
+    ['wline', 'M13.6 18 L34.4 30'],
+    ['wline', 'M13.6 30 L34.4 18'],
+    ['wline', 'M20.5 13.5 L24 16.5 L27.5 13.5'],
+    ['wline', 'M20.5 34.5 L24 31.5 L27.5 34.5'],
+  ],
   cards: [
     ['body', rrect(9, 9, 24, 30, 6), 'rotate(-14 21 24)'],
     ['shade', rrect(9, 9, 24, 30, 6), 'rotate(-14 21 24)'],

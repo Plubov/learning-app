@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          achievement: string
+          id: string
+          rubies: number
+          unlocked_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          achievement: string
+          id?: string
+          rubies: number
+          unlocked_at?: string
+          user_id?: string
+        }
+        Update: {
+          achievement?: string
+          id?: string
+          rubies?: number
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       activities: {
         Row: {
           course_id: string
@@ -785,9 +810,11 @@ export type Database = {
           display_name: string | null
           push_token: string | null
           reminder_time: string | null
+          streak_mode: string
           timezone: string
           updated_at: string
           user_id: string
+          weekly_days: number
         }
         ComputedFields: never
         Insert: {
@@ -800,9 +827,11 @@ export type Database = {
           display_name?: string | null
           push_token?: string | null
           reminder_time?: string | null
+          streak_mode?: string
           timezone?: string
           updated_at?: string
           user_id?: string
+          weekly_days?: number
         }
         Update: {
           ai_light_model?: string | null
@@ -814,14 +843,17 @@ export type Database = {
           display_name?: string | null
           push_token?: string | null
           reminder_time?: string | null
+          streak_mode?: string
           timezone?: string
           updated_at?: string
           user_id?: string
+          weekly_days?: number
         }
         Relationships: []
       }
       review_events: {
         Row: {
+          bonus_points: number
           card_id: string | null
           correct: boolean | null
           created_at: string
@@ -837,6 +869,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bonus_points?: number
           card_id?: string | null
           correct?: boolean | null
           created_at?: string
@@ -851,6 +884,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          bonus_points?: number
           card_id?: string | null
           correct?: boolean | null
           created_at?: string
@@ -976,11 +1010,58 @@ export type Database = {
           },
         ]
       }
+      streak_freezes: {
+        Row: {
+          id: string
+          local_date: string
+          used_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          local_date: string
+          used_at?: string
+          user_id?: string
+        }
+        Update: {
+          id?: string
+          local_date?: string
+          used_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      achievement_defs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          key: string
+          measure: string
+          rubies: number
+          target: number
+        }[]
+      }
+      achievement_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          key: string
+          measure: string
+          progress: number
+          rubies: number
+          target: number
+          unlocked_at: string
+        }[]
+      }
+      achievement_measure: { Args: { p_measure: string }; Returns: number }
+      achievement_reached: {
+        Args: { p_achievement: string; p_rubies: number }
+        Returns: boolean
+      }
       area_stats: {
         Args: { p_since: string }
         Returns: {
@@ -1056,6 +1137,7 @@ export type Database = {
           week_ms: number
         }[]
       }
+      freeze_allowed: { Args: { p_date: string }; Returns: boolean }
       import_items: {
         Args: {
           p_deck_id: string
@@ -1067,6 +1149,7 @@ export type Database = {
       }
       is_area_choice: { Args: { p_areas: string[] }; Returns: boolean }
       life_areas: { Args: Record<PropertyKey, never>; Returns: string[] }
+      lucky_bonus: { Args: { p_points: number }; Returns: number }
       record_quiz_answer: {
         Args: {
           p_correct: boolean
@@ -1107,6 +1190,13 @@ export type Database = {
       save_lesson_content: {
         Args: { p_explanation: Json; p_items: Json; p_lesson_id: string }
         Returns: undefined
+      }
+      unlock_achievements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          key: string
+          rubies: number
+        }[]
       }
     }
     Enums: {

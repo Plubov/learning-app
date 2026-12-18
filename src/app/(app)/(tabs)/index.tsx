@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { ChallengeList } from '@/components/challenge-list';
+import { StreakRisk } from '@/components/streak-risk';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { Screen } from '@/components/screen';
@@ -16,7 +17,8 @@ import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { greeting } from '@/lib/course-progress';
 import { loadHomeCourses } from '@/lib/courses';
-import { loadGoalStatus, syncTimeZone } from '@/lib/daily-goal';
+import { checkAchievements } from '@/lib/achievements';
+import { loadGoalStatus, syncTimeZone, type GoalStatus } from '@/lib/daily-goal';
 import { currentCourse, dailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
 import { loadSessionCards } from '@/lib/session-cards';
@@ -69,7 +71,14 @@ export default function HomeScreen() {
   const [goalVersion, setGoalVersion] = useState(0);
   const loadGoal = useCallback(() => {
     syncTimeZone().catch(() => {}); // see syncTimeZone: retried on the next visit
-    return settled(loadGoalStatus());
+    // After the status (which may use streak freezes): milestones reached
+    // meanwhile, e.g. in a session that was closed early, are celebrated.
+    return settled(
+      loadGoalStatus().then((status) => {
+        checkAchievements();
+        return status;
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goalVersion]);
   const reloadGoal = useCallback(() => setGoalVersion((v) => v + 1), []);
@@ -111,7 +120,15 @@ export default function HomeScreen() {
               </ThemedView>
               <ThemedView type="backgroundElement" style={styles.badge}>
                 <AppIcon name="streak" size={22} />
-                <ThemedText style={styles.badgeText}>{goal.streak}</ThemedText>
+                <ThemedText style={styles.badgeText}>
+                  {goal.mode === 'weekly' ? t('streak.weeksShort', { n: goal.streak }) : goal.streak}
+                </ThemedText>
+                {goal.freezes > 0 && (
+                  <View style={styles.iconRow} accessibilityLabel={t('streak.freezes', { n: goal.freezes })}>
+                    <AppIcon name="freeze" size={18} />
+                    {goal.freezes > 1 && <ThemedText type="smallBold">{goal.freezes}</ThemedText>}
+                  </View>
+                )}
               </ThemedView>
             </Pressable>
           </Link>
@@ -120,6 +137,26 @@ export default function HomeScreen() {
 
       {(error ?? coursesError) && (
         <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
+      )}
+
+      {/* A freeze covered missed days just now: said once. */}
+      {goal && goal.frozeNow.length > 0 && (
+        <ThemedView type="backgroundElement" style={[styles.card, styles.cardHead]}>
+          <AppIcon name="freeze" size={32} />
+          <ThemedText style={styles.grow}>
+            {goal.frozeNow.length === 1 ? t('streak.froze') : t('streak.frozeMany', { n: goal.frozeNow.length })}
+          </ThemedText>
+        </ThemedView>
+      )}
+
+      {/* The streak runs out unless today's goal is met (weekly: when every day left is needed). */}
+      {goal && streakAtRisk(goal) && (
+        <StreakRisk
+          streak={goal.streak}
+          pointsLeft={Math.max(0, goal.pointsGoal - goal.todayPoints)}
+          freezes={goal.freezes}
+          daysNeeded={goal.mode === 'weekly' ? goal.weeklyDays - goal.thisWeek : undefined}
+        />
       )}
 
       {/* Shown when there is something to do, or to say so once courses exist. */}
@@ -197,6 +234,17 @@ export default function HomeScreen() {
       )}
     </Screen>
   );
+}
+
+/**
+ * Whether the streak ends unless the learner practises: daily, today's goal
+ * is not met yet; weekly, every day left in the week is needed.
+ */
+function streakAtRisk(goal: GoalStatus): boolean {
+  if (goal.streak === 0 || goal.metToday) return false;
+  if (goal.mode === 'daily') return true;
+  const needed = goal.weeklyDays - goal.thisWeek;
+  return needed > 0 && needed >= goal.daysLeft;
 }
 
 const styles = StyleSheet.create({

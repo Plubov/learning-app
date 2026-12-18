@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { GoalCelebration } from '@/components/goal-celebration';
+import { PointsBadge, type Lucky } from '@/components/session/rewards';
+import { checkAchievements } from '@/lib/achievements';
 import { Screen } from '@/components/screen';
 import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
@@ -58,7 +59,14 @@ type Revealed = {
 };
 
 /** What record_review returns (see count_activity in the points migration). */
-type ReviewResult = { reviews_today: number; goal: number; points: number; goal_reached: boolean };
+type ReviewResult = {
+  reviews_today: number;
+  goal: number;
+  points: number;
+  goal_reached: boolean;
+  /** Lucky extra rubies (usually 0; missing from older servers). */
+  bonus?: number;
+};
 
 /** Shown while the celebration is up; streak is null until it has loaded. */
 type Celebration = { streak: number | null };
@@ -103,6 +111,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   const [saving, setSaving] = useState(false);
   const [doneCount, setDoneCount] = useState(0);
   const [points, setPoints] = useState(0); // earned in this session
+  const [lucky, setLucky] = useState<Lucky | null>(null); // the last lucky review
   const [autoplay, setAutoplayState] = useState<boolean | null>(null); // null = loading
   // 0 = today's limit only; STUDY_MORE_COUNT after "Learn more".
   const [extraNew, setExtraNew] = useState(0);
@@ -362,7 +371,11 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
     }
     // jsonb arrives typed only as "Json"; its shape is fixed by the migration.
     const result = data as unknown as ReviewResult | null;
-    if (result) setPoints(points + result.points);
+    if (result) {
+      setPoints(points + result.points);
+      const bonus = result.bonus ?? 0;
+      if (bonus > 0) setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: bonus }));
+    }
     if (result?.goal_reached) celebrate();
 
     const rest = queue.slice(1);
@@ -383,10 +396,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
             <ThemedText type="small" themeColor="textSecondary">
               {t('review.left', { n: queue.length })} ·
             </ThemedText>
-            <AppIcon name="ruby" size={16} />
-            <ThemedText type="small" themeColor="textSecondary">
-              {points}
-            </ThemedText>
+            <PointsBadge points={points} lucky={lucky} />
           </View>
           {autoplay !== null && (
             <Pressable onPress={toggleAutoplay} accessibilityRole="button" hitSlop={Spacing.two}>
@@ -521,6 +531,8 @@ function DoneSignal({ onDone, result }: { onDone: (result: FlashcardResult) => v
     if (sent.current) return;
     sent.current = true;
     onDone(result);
+    // The reviews just saved may have reached a milestone.
+    checkAchievements();
   }, [onDone, result]);
   return null;
 }

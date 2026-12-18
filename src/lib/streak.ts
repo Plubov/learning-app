@@ -65,3 +65,97 @@ export function dayProgress(
 ): number {
   return Math.max(goalProgress(reviews, goal), goalProgress(points, pointsGoal));
 }
+
+/** A streak freeze is earned for every this many days in a row with the goal met. */
+export const FREEZE_EVERY = 7;
+/** At most this many freezes are held at once. */
+export const MAX_FREEZES = 2;
+
+/**
+ * Streak freezes: how many the learner holds, and the missed days that
+ * freezes should cover now. One is earned for every FREEZE_EVERY days in a
+ * row with the goal met (at most MAX_FREEZES held); each covered day uses
+ * one. Missed days are covered only when there are enough freezes for all
+ * of them since the last day that counted (otherwise the streak is over
+ * anyway and the freezes are kept). Today is never covered: it is not over.
+ * @param metDates days with the goal met
+ * @param frozenDates days already covered by a freeze
+ */
+export function freezeState(
+  metDates: readonly string[],
+  frozenDates: readonly string[],
+  today: string,
+): { held: number; toUse: string[] } {
+  const met = new Set(metDates);
+  const frozen = new Set(frozenDates);
+  const known = [...met, ...frozen].filter((day) => day < today).sort();
+  let held = 0;
+  let run = 0;
+  let lastCounted: string | null = null;
+  if (known.length > 0) {
+    const yesterday = addDays(today, -1);
+    for (let day = known[0]; day <= yesterday; day = addDays(day, 1)) {
+      if (met.has(day)) {
+        run += 1;
+        lastCounted = day;
+        if (run % FREEZE_EVERY === 0) held = Math.min(MAX_FREEZES, held + 1);
+      } else if (frozen.has(day)) {
+        held = Math.max(0, held - 1);
+        lastCounted = day;
+      } else {
+        run = 0;
+      }
+    }
+  }
+  const toUse: string[] = [];
+  if (lastCounted) {
+    for (let day = addDays(lastCounted, 1); day < today; day = addDays(day, 1)) toUse.push(day);
+  }
+  if (toUse.length === 0 || toUse.length > held) {
+    toUse.length = 0;
+  } else {
+    held -= toUse.length;
+  }
+  // Today's goal can earn one too: the run goes on when yesterday counted
+  // (or is covered now).
+  if (met.has(today)) {
+    const continues = lastCounted === addDays(today, -1) || toUse.length > 0;
+    if ((continues ? run + 1 : 1) % FREEZE_EVERY === 0) held = Math.min(MAX_FREEZES, held + 1);
+  }
+  return { held, toUse };
+}
+
+/** Day of the week, 1 = Monday … 7 = Sunday. */
+function weekday(isoDate: string): number {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  const sunday0 = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return sunday0 === 0 ? 7 : sunday0;
+}
+
+/**
+ * The weekly streak: weeks (Monday to Sunday) in a row with the goal met on
+ * at least `daysPerWeek` days, ending this week once it is reached, or last
+ * week while this week is still open. Also this week's days so far and the
+ * days left in it (today included).
+ * @param countedDates days with the goal met or covered by a freeze
+ */
+export function weeklyStreak(
+  countedDates: readonly string[],
+  today: string,
+  daysPerWeek: number,
+): { streak: number; thisWeek: number; daysLeft: number } {
+  const perWeek = new Map<string, number>();
+  for (const day of new Set(countedDates)) {
+    const monday = addDays(day, 1 - weekday(day));
+    perWeek.set(monday, (perWeek.get(monday) ?? 0) + 1);
+  }
+  const thisMonday = addDays(today, 1 - weekday(today));
+  const thisWeek = perWeek.get(thisMonday) ?? 0;
+  let week = thisWeek >= daysPerWeek ? thisMonday : addDays(thisMonday, -7);
+  let streak = 0;
+  while ((perWeek.get(week) ?? 0) >= daysPerWeek) {
+    streak += 1;
+    week = addDays(week, -7);
+  }
+  return { streak, thisWeek, daysLeft: 8 - weekday(today) };
+}

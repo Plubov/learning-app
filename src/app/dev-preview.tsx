@@ -27,8 +27,12 @@ import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
+import { StreakRisk } from '@/components/streak-risk';
+import { AchievementGrid, AchievementOverlay } from '@/components/achievements';
+import { celebrate, type Achievement } from '@/lib/achievements';
 import { SwipeLock } from '@/components/swipe-lock';
 import { BuildExercise } from '@/components/session/build-exercise';
+import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
 import { DailyTile } from '@/components/daily-tile';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
@@ -60,7 +64,13 @@ import type { ProjectPlan } from '@/lib/roadmap-data';
  */
 export default function DevPreview() {
   if (!__DEV__) return <Redirect href="/" />;
-  return <Preview />;
+  // The preview is outside the signed-in layout: it shows the celebrations itself.
+  return (
+    <View style={{ flex: 1 }}>
+      <Preview />
+      <AchievementOverlay />
+    </View>
+  );
 }
 
 /** The sample lesson, as the lesson screen runs it (see lessons/[lessonId].tsx). */
@@ -493,6 +503,43 @@ function SampleTiles({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** The rewards of a session: answer "right" and "wrong" to see the combo and the points. */
+function SampleRewards({ onClose }: { onClose: () => void }) {
+  const [streak, setStreak] = useState(0);
+  const [points, setPoints] = useState(0);
+  const [lucky, setLucky] = useState<Lucky | null>(null);
+  return (
+    <Screen>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.four }}>
+        <ComboChip streak={streak} />
+        <View style={{ marginLeft: 'auto' }}>
+          <PointsBadge points={points} lucky={lucky} />
+        </View>
+      </View>
+      <Button
+        title="Right"
+        tone="success"
+        onPress={() => {
+          setStreak((n) => n + 1);
+          setPoints((n) => n + 10);
+        }}
+      />
+      <Button
+        title="Right and lucky (×2)"
+        tone="success"
+        variant="secondary"
+        onPress={() => {
+          setStreak((n) => n + 1);
+          setPoints((n) => n + 20);
+          setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: 10 }));
+        }}
+      />
+      <Button title="Wrong" tone="danger" variant="secondary" onPress={() => setStreak(0)} />
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+    </Screen>
+  );
+}
+
 /** The AI models screen with sample models (the real list comes from the server). */
 
 function SampleModels({ onClose }: { onClose: () => void }) {
@@ -552,6 +599,7 @@ function Preview() {
   const [sampleAreas, setSampleAreas] = useState(false);
   const [sampleTabs, setSampleTabs] = useState(false);
   const [sampleTiles, setSampleTiles] = useState(false);
+  const [sampleRewards, setSampleRewards] = useState(false);
 
   if (sample) return <SampleLesson mode={sample} onClose={() => setSample(null)} />;
   if (project) return <SampleProject onClose={() => setProject(false)} />;
@@ -561,6 +609,7 @@ function Preview() {
   if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
   if (sampleTabs) return <SampleTabs onClose={() => setSampleTabs(false)} />;
   if (sampleTiles) return <SampleTiles onClose={() => setSampleTiles(false)} />;
+  if (sampleRewards) return <SampleRewards onClose={() => setSampleRewards(false)} />;
   // Saving needs a signed-in user; here it shows the error instead.
   if (sampleAreas) return <AreaChoice initial={['languages', 'health']} first onSaved={() => setSampleAreas(false)} />;
 
@@ -590,6 +639,19 @@ function Preview() {
       <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />
+      <Button title="Sample rewards (combo, points)" variant="secondary" onPress={() => setSampleRewards(true)} />
+      <Button
+        title="Sample achievement"
+        variant="secondary"
+        onPress={() =>
+          celebrate([
+            { key: 'words_100', kind: 'words', target: 100, rubies: 50 },
+            { key: 'streak_7', kind: 'streak', target: 7, rubies: 25 },
+          ])
+        }
+      />
+      <AchievementGrid achievements={SAMPLE_ACHIEVEMENTS} />
+      <StreakRisk streak={12} pointsLeft={40} freezes={1} />
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
@@ -732,6 +794,15 @@ function Preview() {
 }
 
 const WEEK = lastDays(toIsoDate(new Date()));
+
+const SAMPLE_ACHIEVEMENTS: Achievement[] = [
+  { key: 'words_10', kind: 'words', target: 10, rubies: 10, progress: 64, unlockedAt: '2026-12-01' },
+  { key: 'words_50', kind: 'words', target: 50, rubies: 25, progress: 64, unlockedAt: '2026-12-10' },
+  { key: 'words_100', kind: 'words', target: 100, rubies: 50, progress: 64, unlockedAt: null },
+  { key: 'streak_7', kind: 'streak', target: 7, rubies: 25, progress: 5, unlockedAt: null },
+  { key: 'lessons_1', kind: 'lessons', target: 1, rubies: 10, progress: 3, unlockedAt: '2026-11-20' },
+  { key: 'lucky_10', kind: 'lucky', target: 10, rubies: 25, progress: 2, unlockedAt: null },
+];
 
 const sampleLesson = (id: string, position: number, title: string) => ({
   id,
