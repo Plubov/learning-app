@@ -81,35 +81,36 @@ export class AnthropicProvider implements AiProvider {
       throw toAiError(error);
     }
 
-    if (message.stop_reason === 'refusal') {
-      throw new AiError('The AI model declined this request.', 422);
-    }
-    if (message.stop_reason === 'max_tokens') {
-      throw new AiError('The AI answer was cut off because it became too long.', 502);
-    }
-    const text = message.content.find((block) => block.type === 'text');
-    let json: unknown;
-    try {
-      json = JSON.parse(text?.text ?? '');
-    } catch {
-      throw new AiError('The AI answer could not be read.', 502);
-    }
-
     const usage = message.usage;
     const inputTokens =
       usage.input_tokens +
       (usage.cache_creation_input_tokens ?? 0) +
       (usage.cache_read_input_tokens ?? 0);
     const price = PRICES[model];
-    return {
-      json,
-      model,
+    const used = {
       inputTokens,
       outputTokens: usage.output_tokens,
       costEstimate: price
         ? (inputTokens * price[0] + usage.output_tokens * price[1]) / 1_000_000
         : null,
     };
+
+    if (message.stop_reason === 'refusal') {
+      throw new AiError('The AI model declined this request.', 422, used);
+    }
+    if (message.stop_reason === 'max_tokens') {
+      // A cut-off answer was still paid for: its usage goes into ai_usage.
+      throw new AiError('The AI answer was cut off because it became too long.', 502, used);
+    }
+    const text = message.content.find((block) => block.type === 'text');
+    let json: unknown;
+    try {
+      json = JSON.parse(text?.text ?? '');
+    } catch {
+      throw new AiError('The AI answer could not be read.', 502, used);
+    }
+
+    return { json, model, ...used };
   }
 }
 

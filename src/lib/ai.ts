@@ -48,9 +48,23 @@ export async function planCourse(courseId: string, instructions?: string): Promi
   await callAi({ task: 'plan_course', courseId, instructions });
 }
 
-/** Writes a lesson's explanation and items. Once per lesson. */
-export async function prepareLesson(lessonId: string): Promise<void> {
-  await callAi({ task: 'prepare_lesson', lessonId });
+/**
+ * Whether a lesson still needs its conversation (prepareConversation). It is
+ * asked for with a request of its own: lesson and conversation in one request
+ * could pass the server's time limit with a slower AI model.
+ */
+function conversationNeeded(answer: unknown): boolean {
+  if (typeof answer !== 'object' || answer === null || !('result' in answer)) return false;
+  const result = answer.result;
+  return typeof result === 'object' && result !== null && 'conversationNeeded' in result && result.conversationNeeded === true;
+}
+
+/**
+ * Writes a lesson's explanation and items. Once per lesson. Returns whether
+ * its conversation is still to be written (language courses).
+ */
+export async function prepareLesson(lessonId: string): Promise<boolean> {
+  return conversationNeeded(await callAi({ task: 'prepare_lesson', lessonId, conversationLater: true }));
 }
 
 /**
@@ -64,10 +78,11 @@ export async function writeLessonAhead(lessonId: string): Promise<void> {
 
 /**
  * Writes a started lesson anew with the current AI model (units, examples,
- * exercises, conversation). Its items, the learner's flashcards, stay.
+ * exercises). Its items, the learner's flashcards, stay. Returns whether a
+ * new conversation is to be written (language courses).
  */
-export async function regenerateLesson(lessonId: string): Promise<void> {
-  await callAi({ task: 'regenerate_lesson', lessonId });
+export async function regenerateLesson(lessonId: string): Promise<boolean> {
+  return conversationNeeded(await callAi({ task: 'regenerate_lesson', lessonId, conversationLater: true }));
 }
 
 /**

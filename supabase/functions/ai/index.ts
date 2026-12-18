@@ -219,12 +219,13 @@ async function runAi<T>(
     try {
       result = await provider.complete({ ...request, messages });
     } catch (error) {
+      const used = error instanceof AiError ? error.usage : undefined;
       await logUsage(ctx, {
         task,
         model: provider.modelFor(request.tier),
-        input_tokens: 0,
-        output_tokens: 0,
-        cost_estimate: null,
+        input_tokens: used?.inputTokens ?? 0,
+        output_tokens: used?.outputTokens ?? 0,
+        cost_estimate: used?.costEstimate ?? null,
         ok: false,
       });
       throw error;
@@ -649,16 +650,29 @@ async function saveConversation(ctx: Context, lessonId: string, stored: StoredCo
 }
 
 /**
+ * Whether the app writes the conversation with a request of its own
+ * (prepare_conversation) after the lesson. A lesson and its conversation
+ * written in one request could pass the Edge Function's time limit with a
+ * slower model. Older app versions do not send it and get both at once.
+ */
+function conversationLater(body: Body): boolean {
+  return body.conversationLater === true;
+}
+
+/** The answer of prepare_lesson and regenerate_lesson. */
+type LessonWritten = { conversationNeeded: boolean };
+
+/**
  * Writes a lesson's content when the learner starts it: saves its items
  * (which creates their flashcards) and its run, and marks it started
  * (prepared_at). A draft written in advance (preloadLesson) is used when
  * none of its terms has meanwhile come into the course another way;
  * otherwise AI writes the lesson now.
  */
-async function prepareLesson(ctx: Context, body: Body): Promise<void> {
+async function prepareLesson(ctx: Context, body: Body): Promise<LessonWritten> {
   const loaded = await loadLesson(ctx, uuid(body.lessonId, 'lessonId'));
   const { lesson, deckId, subject, targetLang } = loaded;
-  if (lesson.prepared_at) return; // already done, e.g. on another device
+  if (lesson.prepared_at) return { conversationNeeded: false }; // already done, e.g. on another device
 
   const existingTerms = await deckTerms(ctx, deckId);
   const taken = new Set(existingTerms.map(termKey));
@@ -701,11 +715,13 @@ async function prepareLesson(ctx: Context, body: Body): Promise<void> {
     try {
       const fromDraft = draft?.conversation ? await draftConversation(ctx, lesson.id, draft.conversation) : null;
       if (fromDraft) await saveConversation(ctx, lesson.id, fromDraft);
+      else if (conversationLater(body)) return { conversationNeeded: true };
       else await prepareConversation(ctx, body);
     } catch (error) {
       console.error(`conversation for a new lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
   }
+  return { conversationNeeded: false };
 }
 
 /** A draft's conversation with the ids of the now saved items; null when a term has no item. */
@@ -736,27 +752,34 @@ async function preloadLesson(ctx: Context, body: Body): Promise<void> {
   if (lesson.prepared_at || lesson.draft_at) return;
 
   const content = await writeLessonContent(ctx, 'preload_lesson', loaded, await deckTerms(ctx, deckId), body);
-  let conversation: LessonDraft['conversation'] = null;
+  // Only while the lesson is still not started (e.g. not meanwhile on another device).
+  const saveDraft = async (draft: LessonDraft) => {
+    const saved = await ctx.supabase
+      .from('lessons')
+      .update({ draft, draft_at: new Date().toISOString() })
+      .eq('id', lesson.id)
+      .is('prepared_at', null);
+    if (saved.error) throw new AiError(`Database error (draft): ${saved.error.message}`, 500);
+  };
+  // Saved before the conversation is written: if the request runs out of
+  // time during the conversation, the lesson itself is kept.
+  await saveDraft({ version: 1, content, conversation: null });
   if (subject === 'language' && targetLang !== '') {
     try {
       const written = await writeConversation(ctx, 'preload_lesson', loaded, content.items, body);
-      conversation = {
-        ...written,
-        turns: written.turns.map(({ item, ...turn }) => ({ ...turn, term: content.items[item].term })),
-      };
+      await saveDraft({
+        version: 1,
+        content,
+        conversation: {
+          ...written,
+          turns: written.turns.map(({ item, ...turn }) => ({ ...turn, term: content.items[item].term })),
+        },
+      });
     } catch (error) {
       // Written when the lesson starts instead.
       console.error(`conversation for a preloaded lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
   }
-  const draft: LessonDraft = { version: 1, content, conversation };
-  // Only while the lesson is still not started (e.g. not meanwhile on another device).
-  const saved = await ctx.supabase
-    .from('lessons')
-    .update({ draft, draft_at: new Date().toISOString() })
-    .eq('id', lesson.id)
-    .is('prepared_at', null);
-  if (saved.error) throw new AiError(`Database error (draft): ${saved.error.message}`, 500);
 }
 
 /**
@@ -766,7 +789,7 @@ async function preloadLesson(ctx: Context, body: Body): Promise<void> {
  * with a review history; the new lesson must teach exactly those. Only
  * lessons.explanation (and the conversation) is replaced.
  */
-async function regenerateLesson(ctx: Context, body: Body): Promise<void> {
+async function regenerateLesson(ctx: Context, body: Body): Promise<LessonWritten> {
   const { lesson, course, deckId, subject, targetLang } = await loadLesson(
     ctx,
     uuid(body.lessonId, 'lessonId'),
@@ -832,12 +855,14 @@ async function regenerateLesson(ctx: Context, body: Body): Promise<void> {
   // As for a new lesson: the conversation is written by a call of its own,
   // and the lesson works without it.
   if (subject === 'language' && targetLang !== '') {
+    if (conversationLater(body)) return { conversationNeeded: true };
     try {
       await prepareConversation(ctx, body);
     } catch (error) {
       console.error(`conversation for a regenerated lesson failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     }
   }
+  return { conversationNeeded: false };
 }
 
 async function generatePractice(ctx: Context, body: Body): Promise<void> {

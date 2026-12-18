@@ -150,7 +150,9 @@ export default function LessonScreen() {
     setAiError(null);
     setRegen(null);
     try {
-      await regenerateLesson(from.id);
+      // The conversation separately (see regenerateLesson); the lesson is
+      // already rewritten, so a failure there is not shown.
+      if (await regenerateLesson(from.id)) await prepareConversation(from.id).catch(() => {});
       setRegen('done');
       setReload((n) => n + 1);
     } catch (reason) {

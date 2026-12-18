@@ -31,6 +31,14 @@ export const MODEL_SECRETS: Record<Tier, string> = {
 /** As in anthropic.ts: Edge Functions must answer within 150 seconds. */
 const TIMEOUT_MS = 135_000;
 
+/**
+ * Extra output room for models that think before they answer ("reasoning").
+ * Their hidden thinking counts against max_tokens, so without it a long
+ * lesson ran out of room before the answer was complete. Only tokens that
+ * are actually used are paid for.
+ */
+const REASONING_ROOM = 12_000;
+
 type ContentPart =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
@@ -64,6 +72,7 @@ export class OpenRouterProvider implements AiProvider {
       throw new AiError(`AI is not set up yet: ${MODEL_SECRETS[request.tier]} names no model.`, 503);
     }
 
+    const thinks = await reasons(model);
     let response: Response;
     try {
       response = await fetch(URL, {
@@ -72,7 +81,12 @@ export class OpenRouterProvider implements AiProvider {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         body: JSON.stringify({
           model,
-          max_tokens: request.maxTokens,
+          max_tokens: request.maxTokens + (thinks ? REASONING_ROOM : 0),
+          // A thinking model thinks briefly (our tasks need writing, not
+          // puzzling), and the thinking is not sent back. Only sent to models
+          // that know the setting: with require_parameters below, an unknown
+          // setting would leave no provider to send the request to.
+          ...(thinks ? { reasoning: { effort: 'low', exclude: true } } : {}),
           messages: [{ role: 'system', content: request.system }, ...withAttachments(request)],
           response_format: {
             type: 'json_schema',
@@ -94,26 +108,56 @@ export class OpenRouterProvider implements AiProvider {
       throw toAiError(response.status, body?.error?.message ?? '');
     }
 
+    const usage = {
+      inputTokens: body.usage?.prompt_tokens ?? 0,
+      outputTokens: body.usage?.completion_tokens ?? 0,
+      costEstimate: typeof body.usage?.cost === 'number' ? body.usage.cost : null,
+    };
     const choice = body.choices?.[0];
-    if (choice?.message?.refusal) throw new AiError('The AI model declined this request.', 422);
+    if (choice?.message?.refusal) throw new AiError('The AI model declined this request.', 422, usage);
     if (choice?.finish_reason === 'length') {
-      throw new AiError('The AI answer was cut off because it became too long.', 502);
+      // A cut-off answer was still paid for: its usage goes into ai_usage.
+      throw new AiError('The AI answer was cut off because it became too long.', 502, usage);
     }
     let json: unknown;
     try {
       json = JSON.parse(stripFence(choice?.message?.content ?? ''));
     } catch {
-      throw new AiError('The AI answer could not be read.', 502);
+      throw new AiError('The AI answer could not be read.', 502, usage);
     }
 
-    return {
-      json,
-      model: body.model ?? model,
-      inputTokens: body.usage?.prompt_tokens ?? 0,
-      outputTokens: body.usage?.completion_tokens ?? 0,
-      costEstimate: typeof body.usage?.cost === 'number' ? body.usage.cost : null,
-    };
+    return { json, model: body.model ?? model, ...usage };
   }
+}
+
+/** Whether a model thinks before answering, per model id; filled once per server start. */
+const reasoningModels = new Map<string, boolean>();
+
+/**
+ * Asks OpenRouter's public model list (no key needed) whether any provider of
+ * the model supports the "reasoning" setting. If the list cannot be read, the
+ * model is treated as one that does not think, as before.
+ */
+async function reasons(model: string): Promise<boolean> {
+  const known = reasoningModels.get(model);
+  if (known !== undefined) return known;
+  let result = false;
+  try {
+    const response = await fetch(`https://openrouter.ai/api/v1/models/${model}/endpoints`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.ok) {
+      const body = (await response.json()) as {
+        data?: { endpoints?: { supported_parameters?: string[] }[] };
+      };
+      result = (body.data?.endpoints ?? []).some((e) => e.supported_parameters?.includes('reasoning'));
+    }
+  } catch {
+    // Unknown: keep false and try again on the next call.
+    return false;
+  }
+  reasoningModels.set(model, result);
+  return result;
 }
 
 /** Some models wrap JSON in a ```json fence even when asked for JSON only. */

@@ -1,4 +1,4 @@
-import { prepareLesson, writeLessonAhead } from '@/lib/ai';
+import { prepareConversation, prepareLesson, writeLessonAhead } from '@/lib/ai';
 import { supabase } from '@/lib/supabase';
 
 /** Lessons being written in advance right now. */
@@ -24,11 +24,13 @@ export function preloadLesson(lessonId: string): void {
 /**
  * Starts a lesson: saves its content (from the draft written in advance,
  * or written by AI now). If it is still being written in advance, that is
- * waited for first instead of writing it twice.
+ * waited for first instead of writing it twice. A conversation that is still
+ * missing is written afterwards, without waiting: it comes at the end of the
+ * lesson, and the lesson works without it.
  */
 export async function ensureLessonPrepared(lessonId: string): Promise<void> {
   await ahead.get(lessonId);
-  await prepareLesson(lessonId);
+  if (await prepareLesson(lessonId)) prepareConversation(lessonId).catch(() => {});
 }
 
 /** Writes the course's lesson after `position` in advance, if it is not started or written yet. */

@@ -55,11 +55,16 @@ export interface AiProvider {
   complete(request: AiRequest): Promise<AiResult>;
 }
 
+/** What a call used; failed calls can have used (and cost) tokens too. */
+export type AiUsage = Pick<AiResult, 'inputTokens' | 'outputTokens' | 'costEstimate'>;
+
 /** A failure with the HTTP status and message the app should see. */
 export class AiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Set when the model answered but the answer could not be used. */
+    readonly usage?: AiUsage,
   ) {
     super(message);
   }
