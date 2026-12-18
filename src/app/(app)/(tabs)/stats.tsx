@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AchievementGrid } from '@/components/achievements';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { AreaRadar } from '@/components/area-radar';
 import { PressScale } from '@/components/press-scale';
@@ -32,6 +33,7 @@ import {
 } from '@/lib/stats';
 import { supabase } from '@/lib/supabase';
 import { deviceTimeZone } from '@/lib/time-zone';
+import { loadAchievements } from '@/lib/achievements';
 import { useT } from '@/lib/i18n';
 
 const CHART_DAYS = 14;
@@ -64,6 +66,16 @@ export default function StatsScreen() {
     [],
   );
   const { data: goalStatus } = useFocusQuery<GoalStatus>(loadGoal);
+
+  const loadBadges = useCallback(
+    () =>
+      loadAchievements().then(
+        (list) => ({ data: list, error: null }),
+        (reason: unknown) => ({ data: null, error: { message: String(reason) } }),
+      ),
+    [],
+  );
+  const { data: achievements } = useFocusQuery(loadBadges);
 
   const loadAreas = useCallback(
     () =>
@@ -115,6 +127,8 @@ export default function StatsScreen() {
       )}
 
       {goalStatus && <DailyGoal status={goalStatus} />}
+
+      {achievements && achievements.length > 0 && <AchievementGrid achievements={achievements} />}
 
       <ThemedText type="smallBold">{t('stats.today')}</ThemedText>
       <View style={styles.tiles}>

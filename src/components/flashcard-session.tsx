@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { GoalCelebration } from '@/components/goal-celebration';
 import { PointsBadge, type Lucky } from '@/components/session/rewards';
+import { checkAchievements } from '@/lib/achievements';
 import { Screen } from '@/components/screen';
 import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
@@ -530,6 +531,8 @@ function DoneSignal({ onDone, result }: { onDone: (result: FlashcardResult) => v
     if (sent.current) return;
     sent.current = true;
     onDone(result);
+    // The reviews just saved may have reached a milestone.
+    checkAchievements();
   }, [onDone, result]);
   return null;
 }

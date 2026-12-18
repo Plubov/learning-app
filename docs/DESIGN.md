@@ -218,9 +218,21 @@ so nothing re-renders per frame except the counting numbers):
 Try them on `/dev-preview` → "Sample rewards (combo, points)"; the end
 screen is near the bottom of the preview page.
 
-Not used, on purpose (from the gamification-loops skill's own warnings):
-progress bars that start above 0, rewards at random intervals, and
-streaks that use the fear of losing them.
+Engagement on purpose (Carlos, 2026-12-17: the app should pull learners
+back as strongly as possible, as long as it is towards learning):
+
+- Endowed progress: a session's bar starts a little filled
+  (`endowedProgress`), and reaches 100 % only at the end.
+- Variable rewards: about one right answer in eight is lucky and earns its
+  rubies twice (decided by the database). It bursts a gold star with
+  "Lucky ×2!" beside the rubies (1.8 s) and a larger gold "+N".
+- Loss aversion: while the streak is running and today's goal is not met,
+  Home shows a warm banner with a flickering flame ("Your 12-day streak
+  ends tonight", rubies and hours left). Streak freezes soften it (earned,
+  never bought), and a weekly streak is the gentler option.
+- Achievements: a medal spins in with two rings of light and confetti,
+  then the ruby reward pops (`AchievementOverlay`, 3.4 s, tap to skip);
+  Stats lists them all with progress (`AchievementGrid`).
 
 ## Design panel (development only)
 

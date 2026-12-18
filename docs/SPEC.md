@@ -199,6 +199,10 @@ bottom (`src/lib/lesson-run.ts`):
 3. Final test: a few exercises without help; mistakes do not come back,
    and the result page shows the test score.
 
+Rewards: a session's progress bar starts a little filled. About one right
+answer in eight is a lucky answer: its rubies count twice, and a gold
+"Lucky ×2!" bursts beside the rubies (also in flashcard reviews).
+
 The result page has the score, the best streak, the points and confetti;
 the medal (all right at the first try) or star pops in, then the title
 and the numbers come in one by one and count up.
@@ -427,7 +431,24 @@ cannot be chosen.
   Reaching the day's goal shows a short celebration (the flame icon with the streak, a
   short vibration), in a review or a practice session.
 - Daily streak: days in a row with the goal reached. Today only breaks it
-  once the day is over. Changing the goal never changes past days.
+  once the day is over. Changing the goal never changes past days. While
+  it runs and today's goal is not met, Home warns that it ends tonight,
+  with the rubies and hours left; tapping the warning starts the daily
+  session.
+- Streak freezes: one is earned for every 7 days in a row with the goal
+  (at most 2 held, shown beside the streak on Home and explained on
+  Stats). After missed days, the next visit uses as many as are needed,
+  if there are enough for all of them, and Home says once that a freeze
+  kept the streak going.
+- Weekly streak (Stats → Streak → "Days a week"): weeks in a row with the
+  goal reached on 1 to 7 chosen days (default 5). Home warns when every
+  day left in the week is needed.
+- Achievements: milestones, each unlocked once with a ruby reward: words
+  learned (10 to 1000), streak (3 to 365 days), lessons finished (1, 10,
+  50), rubies earned (1000, 10000), hours of focus (10, 100) and 10 lucky
+  answers. The database decides when one is reached; the app checks after
+  every session and on Home, celebrates each new one over the screen, and
+  Stats lists all of them with their progress.
 - Challenges: targets for the day and the week that give extra rubies,
   e.g. 20 flashcards today (+5) or the daily goal on 5 days this week
   (+40). Progress is worked out by the database from what was recorded;

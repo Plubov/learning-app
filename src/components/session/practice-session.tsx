@@ -15,6 +15,7 @@ import { FeedbackBar } from '@/components/session/feedback-bar';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
 import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
+import { checkAchievements } from '@/lib/achievements';
 import { endowedProgress } from '@/lib/endowed';
 import { SessionLayout } from '@/components/session/session-layout';
 import { GlossProvider, TapParts, TapText } from '@/components/session/tap-text';
@@ -492,6 +493,8 @@ export function PracticeSession({
       Vibration.vibrate([0, 60, 80, 60]);
       pop();
       onFinished();
+      // Answers just saved may have reached a milestone.
+      checkAchievements();
       return;
     }
     go(index + 1);

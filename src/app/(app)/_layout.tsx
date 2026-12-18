@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 
+import { AchievementOverlay } from '@/components/achievements';
 import { AreaChoice } from '@/components/area-choice';
 import { FloatingTabBarHost } from '@/components/floating-tab-bar';
 import { loadChosenAreas } from '@/lib/areas-data';
@@ -69,6 +70,8 @@ export default function AppLayout() {
         {/* The running timer is a full-screen session, like a lesson. */}
         <Stack.Screen name="timer/[courseId]" options={{ headerShown: false }} />
       </Stack>
+      {/* Newly unlocked achievements are celebrated over every screen. */}
+      <AchievementOverlay />
     </FloatingTabBarHost>
   );
 }

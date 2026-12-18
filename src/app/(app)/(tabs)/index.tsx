@@ -17,6 +17,7 @@ import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { greeting } from '@/lib/course-progress';
 import { loadHomeCourses } from '@/lib/courses';
+import { checkAchievements } from '@/lib/achievements';
 import { loadGoalStatus, syncTimeZone, type GoalStatus } from '@/lib/daily-goal';
 import { currentCourse, dailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
@@ -70,7 +71,14 @@ export default function HomeScreen() {
   const [goalVersion, setGoalVersion] = useState(0);
   const loadGoal = useCallback(() => {
     syncTimeZone().catch(() => {}); // see syncTimeZone: retried on the next visit
-    return settled(loadGoalStatus());
+    // After the status (which may use streak freezes): milestones reached
+    // meanwhile, e.g. in a session that was closed early, are celebrated.
+    return settled(
+      loadGoalStatus().then((status) => {
+        checkAchievements();
+        return status;
+      }),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goalVersion]);
   const reloadGoal = useCallback(() => setGoalVersion((v) => v + 1), []);

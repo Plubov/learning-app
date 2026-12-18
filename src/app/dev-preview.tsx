@@ -28,6 +28,8 @@ import { ChallengeRow } from '@/components/challenge-list';
 import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
 import { StreakRisk } from '@/components/streak-risk';
+import { AchievementGrid, AchievementOverlay } from '@/components/achievements';
+import { celebrate, type Achievement } from '@/lib/achievements';
 import { SwipeLock } from '@/components/swipe-lock';
 import { BuildExercise } from '@/components/session/build-exercise';
 import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
@@ -62,7 +64,13 @@ import type { ProjectPlan } from '@/lib/roadmap-data';
  */
 export default function DevPreview() {
   if (!__DEV__) return <Redirect href="/" />;
-  return <Preview />;
+  // The preview is outside the signed-in layout: it shows the celebrations itself.
+  return (
+    <View style={{ flex: 1 }}>
+      <Preview />
+      <AchievementOverlay />
+    </View>
+  );
 }
 
 /** The sample lesson, as the lesson screen runs it (see lessons/[lessonId].tsx). */
@@ -632,6 +640,17 @@ function Preview() {
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />
       <Button title="Sample rewards (combo, points)" variant="secondary" onPress={() => setSampleRewards(true)} />
+      <Button
+        title="Sample achievement"
+        variant="secondary"
+        onPress={() =>
+          celebrate([
+            { key: 'words_100', kind: 'words', target: 100, rubies: 50 },
+            { key: 'streak_7', kind: 'streak', target: 7, rubies: 25 },
+          ])
+        }
+      />
+      <AchievementGrid achievements={SAMPLE_ACHIEVEMENTS} />
       <StreakRisk streak={12} pointsLeft={40} freezes={1} />
       <AppearancePicker />
       <DesignPanel />
@@ -775,6 +794,15 @@ function Preview() {
 }
 
 const WEEK = lastDays(toIsoDate(new Date()));
+
+const SAMPLE_ACHIEVEMENTS: Achievement[] = [
+  { key: 'words_10', kind: 'words', target: 10, rubies: 10, progress: 64, unlockedAt: '2026-12-01' },
+  { key: 'words_50', kind: 'words', target: 50, rubies: 25, progress: 64, unlockedAt: '2026-12-10' },
+  { key: 'words_100', kind: 'words', target: 100, rubies: 50, progress: 64, unlockedAt: null },
+  { key: 'streak_7', kind: 'streak', target: 7, rubies: 25, progress: 5, unlockedAt: null },
+  { key: 'lessons_1', kind: 'lessons', target: 1, rubies: 10, progress: 3, unlockedAt: '2026-11-20' },
+  { key: 'lucky_10', kind: 'lucky', target: 10, rubies: 25, progress: 2, unlockedAt: null },
+];
 
 const sampleLesson = (id: string, position: number, title: string) => ({
   id,
