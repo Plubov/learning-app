@@ -190,21 +190,24 @@ async function loadReasoningInfo(): Promise<Map<string, ReasoningInfo | null> | 
  * extra, as before. One that may skip thinking is told to skip it (DeepSeek
  * thought for some 14,000 tokens per lesson even at "low" and ran out of
  * time). One that must think thinks as little as it allows and gets extra
- * room for it. If the list cannot be read, the model is treated as one that
- * may think: briefly, with room.
+ * room for it. If the list cannot be read, nothing is sent, with room.
  */
 async function thinkingOf(model: string): Promise<Thinking> {
   const byId = await loadReasoningInfo();
   const info = byId ? byId.get(model) : undefined;
   if (info === null) return { reasoning: null, room: 0 };
+  // Not known (list unreadable or model missing): no setting is sent, since
+  // a model that does not know it would find no provider (require_parameters);
+  // the room covers thinking in case the model does think.
+  if (info === undefined) return { reasoning: null, room: REASONING_ROOM };
   if (info && !info.mandatory) {
     return { reasoning: info.supported_efforts?.includes('none') ? { effort: 'none' } : { enabled: false }, room: 0 };
   }
-  const efforts = info?.supported_efforts ?? [];
+  const efforts = info.supported_efforts ?? [];
   const least = ['none', 'minimal', 'low'].find((effort) => efforts.includes(effort));
   const reasoning = least
     ? { effort: least, exclude: true }
-    : info?.supports_max_tokens
+    : info.supports_max_tokens
       ? { max_tokens: REASONING_BUDGET, exclude: true }
       : { effort: 'low', exclude: true };
   return { reasoning, room: REASONING_ROOM };
