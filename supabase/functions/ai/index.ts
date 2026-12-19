@@ -625,13 +625,40 @@ async function writeLessonContent(
  * Has AI write a conversation (language courses) about the given items;
  * turns name their item by its position in `items`. Validated, not stored.
  */
+/**
+ * What the learner knows from before a lesson, for a conversation they can
+ * answer: the items of earlier lessons and the words they added themselves
+ * (no lesson). The lesson's own items are not included.
+ */
+async function knownBefore(ctx: Context, { lesson, course, deckId }: LoadedLesson): Promise<{ term: string; meaning: string }[]> {
+  const earlier = must(
+    await ctx.supabase.from('lessons').select('id').eq('course_id', course.id).lt('position', lesson.position),
+    'lessons',
+  ) as { id: string }[];
+  const ids = earlier.map((l) => l.id);
+  const rows = must(
+    await ctx.supabase
+      .from('items')
+      .select('term, meaning, lesson_id')
+      .eq('deck_id', deckId)
+      .order('created_at')
+      .limit(1000),
+    'items',
+  ) as { term: string; meaning: string; lesson_id: string | null }[];
+  return rows
+    .filter((row) => row.lesson_id === null || ids.includes(row.lesson_id))
+    .map(({ term, meaning }) => ({ term, meaning }));
+}
+
 async function writeConversation(
   ctx: Context,
   task: string,
-  { lesson, course, targetLang }: LoadedLesson,
+  loaded: LoadedLesson,
   items: ItemText[],
   body: Body,
 ): Promise<Conversation> {
+  const { lesson, course, targetLang } = loaded;
+  const known = await knownBefore(ctx, loaded);
   const { value } = await runAi(
     ctx,
     task,
@@ -641,7 +668,7 @@ async function writeConversation(
       messages: [
         {
           role: 'user',
-          content: conversationUser({ courseTitle: course.title ?? '', lesson, targetLang, items }),
+          content: conversationUser({ courseTitle: course.title ?? '', lesson, targetLang, items, known, level: course.level }),
         },
       ],
       schema: CONVERSATION_SCHEMA,

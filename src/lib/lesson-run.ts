@@ -51,8 +51,13 @@ export type RunSource = {
   targetLang: string | null;
 };
 
-/** Exercises of the repetition in one run; the rest waits for the next time. */
-const PRACTICE_EXERCISES = 10;
+/**
+ * Exercises of the repetition and of the test in one run; the rest waits for
+ * the next time. Lowered on 2026-12-19 (from 10 and all) so a daily lesson
+ * takes about 30% less time, older lessons included.
+ */
+export const PRACTICE_EXERCISES = 7;
+export const TEST_EXERCISES = 3;
 
 function shuffled<T>(values: readonly T[], random: () => number): T[] {
   const result = [...values];
@@ -151,7 +156,9 @@ function finalTest(exercises: readonly Exercise[], random: () => number): FlowPa
   if (exercises.length === 0) return [];
   return [
     { kind: 'phase', phase: 'test' },
-    ...shuffled(exercises, random).map((exercise) => page(exercise, true)),
+    ...shuffled(exercises, random)
+      .slice(0, TEST_EXERCISES)
+      .map((exercise) => page(exercise, true)),
   ];
 }
 

@@ -185,8 +185,14 @@ uses an ease-in, except falling confetti (gravity).
   it shrinks to 97 % (small round controls 92 %) and dims a little the
   moment the finger goes down, then settles back. It runs as a Reanimated
   CSS transition on the UI thread.
-- New pages and cards fade in while rising 12 px (`Appear`); right answers
-  pop, wrong ones shake (`usePop`, `useShake` in `session/motion.tsx`).
+- New pages of a session swing in from the right in 3D (36 px, turned
+  22° away, 280 ms; `Appear`); right answers pop, wrong ones shake
+  (`usePop`, `useShake` in `session/motion.tsx`).
+- 3D on purpose (Carlos, 2026-12-19: rewards should be eccentric, with
+  things flying in and out): the keyframes live in
+  `src/components/session/flair.ts` (perspective first, then tilts, flips
+  and spins). What plays after every answer stays under 400 ms and never
+  blocks a tap; the long, big ones are for rare moments.
 - Things grow from 85 to 90 %, never from nothing.
 - "Reduce motion" in the phone's settings is respected: no movement,
   bouncing or confetti, only fades.
@@ -201,16 +207,24 @@ tiles".
 Rewards (`src/components/session/rewards.tsx`, Reanimated CSS animations,
 so nothing re-renders per frame except the counting numbers):
 
-- Points: when they go up, the ruby swells (320 ms) and "+N" rises from it
-  and fades (750 ms).
-- Combo ("N in a row", from 2): swells each time it grows (280 ms, 420 ms
-  at 3, 5 and 10) and gets stronger by level: green text, then with the
+- Feedback after an answer: a right answer's panel swings up hinged at its
+  bottom edge with a little overshoot (380 ms), a wrong one only tilts in
+  (260 ms).
+- Points: when they go up, the ruby jumps and spins once (480 ms) and "+N"
+  flips up out of it, grows and tumbles away upwards (950 ms).
+- Combo ("N in a row", from 2): turns over like a scoreboard card each time
+  it grows (340 ms), spins a full turn with a jump at 3, 5 and 10 (650 ms),
+  and gets stronger by level: green text, then with the
   flame in the warm colour (3), a soft warm pill (5), a filled warm pill
   (10). A wrong answer only fades it out: rewards never punish.
-- End of a session (`ResultSummary`): the medal or star pops, the title
-  (160 ms) and line (240 ms) come in, then the number cards one by one
-  (from 380 ms, 110 ms apart), each counting up from 0 with ease-out and
-  swelling once when it arrives. Numbers use tabular figures so they do
+- End of a session (`ResultSummary`): the medal or star drops in from
+  above spinning twice (950 ms), then floats and turns gently back and forth;
+  the title (420 ms) and line (540 ms) swing up, then the number cards fly
+  in one by one (from 700 ms, 160 ms apart; from the left, tumbling up from
+  below, from the right), each counting up from 0 with ease-out and
+  swelling once when it arrives. Confetti is shot up from both bottom
+  corners and the middle and flutters down turning over in 3D (60 pieces,
+  2.6 s). Numbers use tabular figures so they do
   not jitter while counting.
 - Reduce motion: nothing moves or swells; things fade, and numbers show
   their value at once.
@@ -224,14 +238,17 @@ back as strongly as possible, as long as it is towards learning):
 - Endowed progress: a session's bar starts a little filled
   (`endowedProgress`), and reaches 100 % only at the end.
 - Variable rewards: about one right answer in eight is lucky and earns its
-  rubies twice (decided by the database). It bursts a gold star with
-  "Lucky ×2!" beside the rubies (1.8 s) and a larger gold "+N".
+  rubies twice (decided by the database). A gold star with "Lucky ×2!"
+  flies in beside the rubies spinning like a tossed coin and spins away
+  (2 s), with a larger gold "+N".
 - Loss aversion: while the streak is running and today's goal is not met,
   Home shows a warm banner with a flickering flame ("Your 12-day streak
   ends tonight", rubies and hours left). Streak freezes soften it (earned,
   never bought), and a weekly streak is the gentler option.
-- Achievements: a medal spins in with two rings of light and confetti,
-  then the ruby reward pops (`AchievementOverlay`, 3.4 s, tap to skip);
+- Achievements: the card tumbles in, the medal drops in spinning twice in
+  3D and keeps floating, with two rings of light and confetti, then the
+  ruby reward is tossed in like a coin (`AchievementOverlay`, 3.8 s, tap
+  to skip);
   Stats lists them all with progress (`AchievementGrid`).
 
 ## Design panel (development only)

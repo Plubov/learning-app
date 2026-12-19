@@ -301,7 +301,7 @@ describe('validateLessonContent', () => {
     ['a passive choice question', { review: [...content.review, { ...gap(0), kind: 'choice', options: ['a', 'b', 'c'], answer: 'a' }] }],
     ['a gap without its gap', { review: [...content.review, { ...gap(0), prompt: '선생님, 안녕하세요!' }] }],
     ['too short a review', { review: [gap(0)] }],
-    ['too short a test', { test: [gap(0), gap(1)] }],
+    ['too short a test', { test: [gap(0)] }],
     ['a language name instead of a code', { lang: 'English' }],
   ])('rejects %s', (_name, overrides) => {
     expect(validateLessonContent(asWritten({ ...content, ...overrides }), 'language').ok).toBe(false);

@@ -58,7 +58,7 @@ What a plan is:
 - Lessons in study order, each placed in a stage (index into the stages, from 0) and in a week of the course (from 1). Stages and weeks never go backwards along the list.
 
 How lessons are used, which decides what makes a good one:
-- A lesson is one sitting: 3 to 5 cards that each present one idea with an example, 4 to 10 new items (words, grammar points, facts, concepts or methods) that become flashcards, and a quiz. Size each lesson so that this fits the learner's daily time.
+- A lesson is one sitting: 3 to 5 cards that each present one idea with an example, 3 to 7 new items (words, grammar points, facts, concepts or methods) that become flashcards, and a quiz. Size each lesson so that this fits the learner's daily time.
 - The flashcards are reviewed on the days in between, and reviews take most of the daily time. Plan 2 to 4 new lessons per week, fewer when the daily time is short.
 - Each lesson's content is written later by a smaller model that sees only the lesson's title, summary and objectives plus the list of lesson titles. So make each lesson specific: the summary names the actual content to cover, and the objectives are things the learner can be tested on.
 - Lessons build on each other: nothing is used before the lesson that introduces it.
@@ -137,13 +137,13 @@ export function lessonSystem(subject: Subject, targetLang: string): string {
     : '"word" for a fact or term to remember, "idea" for a concept or method that needs a sentence of explanation.';
   return `You write one lesson of a self-study course in a learning app. The learner goes through the lesson on a phone, one page at a time, and should use every new thing actively right after meeting it. The lesson has three parts, run as one session:
 
-1. Units, one per item, in a good teaching order. A unit introduces its item on one page and is followed at once by 1 or 2 exercises in which the learner uses that item in a sentence.
+1. Units, one per item, in a good teaching order. A unit introduces its item on one page and is followed at once by 1 exercise (2 only for a grammar point that needs it) in which the learner uses that item in a sentence.
 2. Review: exercises across all items of the lesson, mixed${language ? ' (a short conversation is written separately and added to it)' : ''}.
 3. Test: a few final exercises without help.
 
 Each item also becomes a flashcard in the learner's daily reviews, so the items are what the learner will remember from the lesson.
 
-- items: 3 to 8 items that together cover the objectives; fewer, well practised items are better than many. kind is one of: ${kinds}.
+- items: 3 to 6 items that together cover the objectives; fewer, well practised items are better than many. A lesson should take about 10 minutes. kind is one of: ${kinds}.
 ${itemRules}
 - Every term is new: none of the terms the course already has may appear again, and no two items share a term.
 - units: exactly one per item; item is that item's number in the items list (starting at 0). Order them so each builds on the ones before; simple and frequent first.
@@ -152,20 +152,21 @@ ${itemRules}
 - parts: for "idea", the idea in one plain sentence of at most 120 characters, stated directly as the rule or fact, in everyday words. For "word", empty, or a short usage note when it matters (politeness, a common mistake). The sentence is a list of parts that the app joins exactly as written, so the spaces between words belong inside the parts. ${targetRule}
 - example: ${exampleRule} At most 100 characters each. Write it plain, without brackets or slashes, because it is read aloud.
 - exercises: one list with all exercises of the lesson; part says where each belongs. ${exerciseKinds}
-  - part "unit": 1 or 2 per item, shown right after its unit, each about that item (item = the unit's item). Each uses the item in a new sentence, different from the unit's example and from the item's notes (the learner just saw those, so copying them only tests memory of the page). Use only this item, the items of earlier units and very common words.
-  - part "review": 5 to 8 across all items, each tied to the item it mainly practises; every item at least once. Combine items in one sentence where it is natural.
-  - part "test": 3 to 5 that check the most important items, a little harder than the review: new sentences, no copies of earlier exercises.
+  - part "unit": 1 per item (2 only for a grammar point that needs it), shown right after its unit, each about that item (item = the unit's item). Each uses the item in a new sentence, different from the unit's example and from the item's notes (the learner just saw those, so copying them only tests memory of the page). Use only this item, the items of earlier units and very common words.
+  - part "review": 3 to 5 across all items, each tied to the item it mainly practises; every item at least once where the number allows. Combine items in one sentence where it is natural.
+  - part "test": 2 or 3 that check the most important items, a little harder than the review: new sentences, no copies of earlier exercises.
 - Stay inside this lesson's summary and objectives; earlier lessons can be assumed, later ones must not be anticipated.
+- Every exercise, in its question and in its answer, uses only this lesson's items, the terms the course already has (learned in earlier lessons or added by the learner), what the learner knew before the course, and the most basic words. The learner must be able to answer with what they have learned; never make them produce a word, ending or pattern they have not met.
 - lang: the two-letter code of the language the explanations are written in (for example "en").
 
 How the exercises are written:
 ${QUESTION_RULES}
 
 Before you answer, check (the app rejects a lesson that breaks one of these):
-- 3 to 8 items; every term new and different from the others.
+- 3 to 6 items; every term new and different from the others.
 - Exactly one unit per item, each with a different item number.
-- Every item has 1 or 2 exercises with part "unit" and that item's number.
-- 5 to 8 exercises with part "review", 3 to 5 with part "test".${language ? '\n- At most one "translate" in the whole lesson, in the test.' : ''}
+- Every item has 1 exercise with part "unit" and that item's number (2 at most).
+- 3 to 5 exercises with part "review", 2 or 3 with part "test".${language ? '\n- At most one "translate" in the whole lesson, in the test.' : ''}
 - Every exercise's item is a number from 0 to (number of items - 1).
 - Every text field is filled in except the ones a kind does not use; nothing is longer than asked.
 - Only JSON that follows the schema, with no text before or after it.
@@ -282,11 +283,15 @@ export function practiceUser(input: {
 const CONVERSATION_RULES = `The app plays the partner's lines with text-to-speech, the learner answers aloud (or types), and the app compares the answer with the answers you give, so the learner's answers must be short and predictable enough to be checked that way.
   - scenario: the everyday situation in one sentence, in the learner's language ("You order a coffee at a café.").
   - partner: who the learner talks to, in a word or two in the learner's language ("Barista").
-  - turns: 3 to 5. In each turn the partner says one short line (partner, in the language being learned, at most 12 words), and the learner answers with one short sentence of 2 to 8 words. The conversation flows naturally from turn to turn and ends after the learner's last answer.
+  - turns: 3 or 4. In each turn the partner says one short line (partner, in the language being learned, at most 12 words), and the learner answers with one short sentence of 2 to 8 words. The conversation flows naturally from turn to turn and ends after the learner's last answer.
   - partner_translation: the partner's line in the learner's language.
-  - answers: 2 to 6 different short answers that fit at that point, in the language being learned, the most natural one first. Include the usual variations a learner might say: with and without the subject (저는), with and without 네 or 아니요 where it fits, a shorter form. An answer the learner gives that is not in this list is checked by AI, but the list should cover the common ones. Use the lesson's items and otherwise only very common words the learner already knows; keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
+  - answers: 2 to 6 different short answers that fit at that point, in the language being learned, the most natural one first. Include the usual variations a learner might say: with and without the subject (저는), with and without 네 or 아니요 where it fits, a shorter form. An answer the learner gives that is not in this list is checked by AI, but the list should cover the common ones. Keep the politeness level the lesson teaches. No romanisation, no brackets, no alternatives written with slashes.
   - hint: exactly what the learner should say, in the learner's language, so clearly that the answers above follow from it and nothing else fits: name the content of the answer (which thing, which action, yes or no), not only its topic ("Say that you are listening to music right now.", not "Say what you are doing."). It may name the lesson's word in the learner's language, but never the words in the language being learned. The app always shows it next to the partner's line.
-  - item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.`;
+  - item: the number of the item (in the list, starting at 0) that the learner's answer mainly uses. Use every item at least once when the turns allow.
+
+Only what the learner has learned: the learner must be able to say every answer with what they know, and understand the partner. What they know is this lesson's items, the words and grammar in <known> (earlier lessons and words they added), what <level> says they knew before the course, and a handful of the most basic words (yes, no, I, this, thank you). Every word, ending and sentence pattern in an answer must come from there; the same holds for the partner's lines, apart from at most one other very common word in a line. Choose the situation so that it can be played with these words. If a natural answer would need something not learned yet, change the question so that it does not, rather than use it.
+
+Before you answer, go through every answer and every partner line word by word, including endings and particles, and replace anything that is not in the items, in <known>, in <level> or among the most basic words.`;
 
 export const CONVERSATION_SYSTEM = `You write a short spoken conversation for one lesson of a language course in a learning app. It is part of the lesson's repetition, and is written again when the learner asks for extra practice. ${CONVERSATION_RULES}
 - Everything is plain text without markdown.
@@ -299,14 +304,19 @@ export function conversationUser(input: {
   /** Code of the language being learned. */
   targetLang: string;
   items: { kind: string; term: string; meaning: string; notes: string | null }[];
+  /** What the learner knows from before this lesson: earlier lessons' items and words they added. */
+  known: { term: string; meaning: string }[];
+  /** What the learner knew before the course, as they described it. */
+  level: string | null;
 }): string {
+  const known = input.known.map((k) => `${k.term} = ${k.meaning}`).join('\n') || '(nothing yet)';
   const items = input.items
     .map(
       (item, i) =>
         `${i}. [${item.kind}] ${item.term} = ${item.meaning}${item.notes ? ` (${item.notes})` : ''}`,
     )
     .join('\n');
-  return `<lesson>\n${input.courseTitle}: ${input.lesson.title}\n${input.lesson.summary}\nThe language being learned has the code "${input.targetLang}".\n</lesson>\n\n<items>\n${items}\n</items>`;
+  return `<lesson>\n${input.courseTitle}: ${input.lesson.title}\n${input.lesson.summary}\nThe language being learned has the code "${input.targetLang}".\n</lesson>\n\n<items>\n${items}\n</items>\n\n<known>\n${known}\n</known>\n\n<level>\n${input.level?.trim() || 'a beginner: nothing beyond the most basic words'}\n</level>`;
 }
 
 // --- Checking an answer --------------------------------------------------------

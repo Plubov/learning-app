@@ -5,6 +5,7 @@ import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reani
 import { AppIcon } from '@/components/app-icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { Confetti } from '@/components/session/confetti';
+import { coinToss, hover3d, spinDrop, tumbleIn } from '@/components/session/flair';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { EASE_OUT } from '@/constants/motion';
@@ -17,7 +18,7 @@ import { useT } from '@/lib/i18n';
 const easeOut = cubicBezier(...EASE_OUT);
 type Keyframes = ReturnType<typeof css.keyframes>;
 /** How long one celebration stays (tapping closes it earlier). */
-const SHOW_MS = 3400;
+const SHOW_MS = 3800;
 
 /** The name of an achievement, e.g. "100 words learned". */
 export function useAchievementName(): (kind: Kind, target: number) => string {
@@ -30,35 +31,17 @@ export function useAchievementName(): (kind: Kind, target: number) => string {
 
 /** The backdrop fades in. */
 const fade = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
-/** The card rises and grows into place with a small overshoot. */
-const cardIn = css.keyframes({
-  '0%': { opacity: 0, transform: [{ translateY: 40 }, { scale: 0.85 }] },
-  '60%': { opacity: 1, transform: [{ translateY: -4 }, { scale: 1.03 }] },
-  '100%': { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
-});
-/** The medal spins in and lands with a bounce. */
-const medalIn = css.keyframes({
-  '0%': { transform: [{ scale: 0.3 }, { rotate: '-180deg' }] },
-  '60%': { transform: [{ scale: 1.25 }, { rotate: '12deg' }] },
-  '80%': { transform: [{ scale: 0.95 }, { rotate: '-4deg' }] },
-  '100%': { transform: [{ scale: 1 }, { rotate: '0deg' }] },
-});
 /** A ring of light spreads from the medal, twice. */
 const ring = css.keyframes({
   '0%': { opacity: 0.7, transform: [{ scale: 0.6 }] },
   '100%': { opacity: 0, transform: [{ scale: 1.55 }] },
 });
-/** The reward counts in after the medal. */
-const rewardIn = css.keyframes({
-  '0%': { opacity: 0, transform: [{ scale: 0.6 }] },
-  '70%': { opacity: 1, transform: [{ scale: 1.15 }] },
-  '100%': { opacity: 1, transform: [{ scale: 1 }] },
-});
 const fadeIn = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 
 /**
  * Celebrates newly unlocked achievements over every screen, one after the
- * other: the medal spins in with rings of light and confetti, then the
+ * other: the card tumbles in, the medal drops in spinning twice in 3D and
+ * keeps floating, with rings of light and confetti, then the
  * reward. Listens to checkAchievements; mounted once in the app layout.
  * With "reduce motion", it only fades.
  */
@@ -104,17 +87,29 @@ function Celebration({ achievement, onDone }: { achievement: Unlocked; onDone: (
         onPress={onDone}
         accessibilityRole="button"
         accessibilityLabel={`${t('achievement.unlocked')} ${name(achievement.kind, achievement.target)}`}>
-        <Animated.View style={play(cardIn, 520)}>
+        <Animated.View style={play(tumbleIn, 700)}>
           <ThemedView type="backgroundElement" style={styles.card}>
             <View style={styles.medal}>
               {!reduced && (
                 <>
-                  <Animated.View style={[styles.ring, { borderColor: theme.warm }, play(ring, 1100, 350, 2)]} />
-                  <Animated.View style={[styles.ring, { borderColor: theme.tint }, play(ring, 1100, 700, 2)]} />
+                  <Animated.View style={[styles.ring, { borderColor: theme.warm }, play(ring, 1100, 750, 2)]} />
+                  <Animated.View style={[styles.ring, { borderColor: theme.tint }, play(ring, 1100, 1100, 2)]} />
                 </>
               )}
-              <Animated.View style={play(medalIn, 700, 120)}>
-                <AppIcon name="challenge" size={112} />
+              <Animated.View style={play(spinDrop, 1000, 200)}>
+                <Animated.View
+                  style={
+                    !reduced && {
+                      animationName: hover3d,
+                      animationDuration: 1600,
+                      animationDelay: 1200,
+                      animationIterationCount: 'infinite',
+                      animationDirection: 'alternate',
+                      animationTimingFunction: 'ease-in-out',
+                    }
+                  }>
+                  <AppIcon name="challenge" size={112} />
+                </Animated.View>
               </Animated.View>
             </View>
             <ThemedText type="smallBold" style={[styles.center, styles.caps, { color: theme.warm }]}>
@@ -123,7 +118,7 @@ function Celebration({ achievement, onDone }: { achievement: Unlocked; onDone: (
             <ThemedText type="subtitle" style={styles.center}>
               {name(achievement.kind, achievement.target)}
             </ThemedText>
-            <Animated.View style={[styles.reward, play(rewardIn, 420, 650)]}>
+            <Animated.View style={[styles.reward, play(coinToss, 2700, 1100)]}>
               <AppIcon name="ruby" size={24} />
               <ThemedText style={styles.rewardText}>{t('achievement.reward', { n: achievement.rubies })}</ThemedText>
             </Animated.View>

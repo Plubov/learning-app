@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
 import { Button } from '@/components/button';
 import { IconTile } from '@/components/icon-tile';
-import { Appear } from '@/components/session/motion';
+import { fadeIn, flipUp, tiltUp } from '@/components/session/flair';
 import { ThemedText } from '@/components/themed-text';
+import { EASE_OUT } from '@/constants/motion';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -24,16 +26,24 @@ type Props = {
 
 /**
  * What the learner sees right after answering: a green or red panel that
- * rises from the bottom with the verdict, the right answer if needed, a
+ * swings up from the bottom in 3D (a right answer with a little overshoot, a
+ * wrong one only tilts in; both under 400 ms, the button works at once) with the verdict, the right answer if needed, a
  * short explanation and the button to go on.
  */
 export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue, extra }: Props) {
   const theme = useTheme();
   const { radius, cardShadow } = useTokens();
   const { t } = useT();
+  const reduced = useReducedMotion();
   const color = correct ? theme.success : theme.danger;
   return (
-    <Appear>
+    <Animated.View
+      style={{
+        animationName: reduced ? fadeIn : correct ? flipUp : tiltUp,
+        animationDuration: reduced ? 200 : correct ? 380 : 260,
+        animationTimingFunction: easeOut,
+        animationFillMode: 'both',
+      }}>
       <View
         style={[styles.panel, cardShadow, { backgroundColor: theme.backgroundElement, borderRadius: radius.sheet }]}
         accessibilityLiveRegion="polite">
@@ -63,9 +73,11 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
         {extra}
         <Button title={buttonTitle} tone={correct ? 'success' : 'danger'} onPress={onContinue} enterKey />
       </View>
-    </Appear>
+    </Animated.View>
   );
 }
+
+const easeOut = cubicBezier(...EASE_OUT);
 
 const styles = StyleSheet.create({
   panel: { padding: Spacing.three + Spacing.one, borderRadius: Radius.sheet, gap: Spacing.two },

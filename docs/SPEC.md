@@ -120,11 +120,17 @@ AI is used in three places, and only there:
    weeks: the lessons in order, at their own pace. It is made again only
    when the learner asks for a change. Lessons already started are kept; the rest is replaced.
 2. A lesson's content, once per lesson, with the small model, when the
-   learner first presses "Start lesson": 3 to 8 items, one unit per item
-   (how it is introduced, an example sentence and 1 or 2 exercises that use
-   it in new sentences; the example differs from the one on the flashcard
-   and the exercises differ from both), 5 to 8 review exercises across the lesson, 3 to 5 test exercises
-   and, in language courses, a short conversation (3 to 5 turns, written
+   learner first presses "Start lesson": 3 to 6 items, one unit per item
+   (how it is introduced, an example sentence and 1 exercise, 2 for a
+   grammar point that needs it, that uses it in new sentences; the example
+   differs from the one on the flashcard and the exercises differ from
+   both), 3 to 5 review exercises across the lesson, 2 or 3 test exercises
+   (about 10 minutes; one run shows at most 7 review and 3 test exercises,
+   so older, longer lessons are shorter too). Every exercise and every
+   answer in the conversation uses only what the learner has learned: the
+   lesson's items, earlier lessons' items, words they added and what they
+   knew before the course (the conversation call gets that list)
+   and, in language courses, a short conversation (3 or 4 turns, written
    by a second, small call right after, because the AI service limits how
    large the answer format of one call may be). The items become cards and
    enter the normal daily reviews. So the learner rarely waits for this,

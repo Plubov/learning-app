@@ -19,8 +19,8 @@ export const easeOut = Easing.bezier(...EASE_OUT);
 export const useNativeDriver = Platform.OS !== 'web';
 
 /**
- * Fades its content in while it rises a little. Give it a `key` that changes
- * with the page, so every new page appears this way.
+ * Fades its content in while it swings in from the right in 3D. Give it a
+ * `key` that changes with the page, so every new page appears this way.
  */
 export function Appear({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const reduced = useReducedMotion();
@@ -35,9 +35,14 @@ export function Appear({ children, style }: { children: ReactNode; style?: Style
     animation.start();
     return () => animation.stop();
   }, [progress]);
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [reduced ? 0 : 12, 0] });
+  // A new page swings in from the right, turned away a little in depth, and
+  // faces the learner as it lands (pages are frequent, so it stays short).
+  const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [reduced ? 0 : 36, 0] });
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [reduced ? 0 : 8, 0] });
+  const rotateY = progress.interpolate({ inputRange: [0, 1], outputRange: [reduced ? '0deg' : '-22deg', '0deg'] });
   return (
-    <Animated.View style={[style, { opacity: progress, transform: [{ translateY }] }]}>
+    <Animated.View
+      style={[style, { opacity: progress, transform: [{ perspective: 900 }, { translateX }, { translateY }, { rotateY }] }]}>
       {children}
     </Animated.View>
   );

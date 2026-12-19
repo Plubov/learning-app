@@ -680,7 +680,7 @@ export function validateLessonContent(
       items,
       units,
       review: count('review', 3, LIMITS.reviewExercises),
-      test: count('test', 3, LIMITS.testExercises),
+      test: count('test', 2, LIMITS.testExercises),
     };
   });
 }
