@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { css, cubicBezier, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
+import { coinToss, flipUp, gainFly, milestoneSpin, rubySpin, scoreFlip } from '@/components/session/flair';
 import { ThemedText } from '@/components/themed-text';
 import { EASE_OUT } from '@/constants/motion';
 import { useAppearance } from '@/lib/appearance';
@@ -20,25 +21,7 @@ import { useT } from '@/lib/i18n';
 
 const easeOut = cubicBezier(...EASE_OUT);
 
-/** A quick, happy swell: a number or a badge that just went up. */
-const swell = css.keyframes({
-  '0%': { transform: [{ scale: 1 }] },
-  '40%': { transform: [{ scale: 1.25 }] },
-  '100%': { transform: [{ scale: 1 }] },
-});
-
-/** "+N" rising from the counter and fading away. */
-const rise = css.keyframes({
-  '0%': { opacity: 0, transform: [{ translateY: 4 }, { scale: 0.9 }] },
-  '20%': { opacity: 1, transform: [{ translateY: -6 }, { scale: 1 }] },
-  '100%': { opacity: 0, transform: [{ translateY: -26 }, { scale: 1 }] },
-});
-
-/** Coming in: fades in while rising a little and growing to full size. */
-const enter = css.keyframes({
-  '0%': { opacity: 0, transform: [{ translateY: 14 }, { scale: 0.96 }] },
-  '100%': { opacity: 1, transform: [{ translateY: 0 }, { scale: 1 }] },
-});
+type Keyframes = ReturnType<typeof css.keyframes>;
 
 /** Coming in without movement (reduce motion): only the fade. */
 const fadeIn = css.keyframes({ '0%': { opacity: 0 }, '100%': { opacity: 1 } });
@@ -47,13 +30,13 @@ const fadeIn = css.keyframes({ '0%': { opacity: 0 }, '100%': { opacity: 1 } });
  * A style that makes an element come in after `delay` ms: one step of a
  * sequence (the end of a session: trophy, title, then the numbers one by one).
  */
-export function useEnterStyle(delay: number) {
+export function useEnterStyle(delay: number, keyframes: Keyframes = flipUp, duration = 560) {
   const reduced = useReducedMotion();
   return {
     // CSS animations start after the first paint: until then it is hidden.
     opacity: 0,
-    animationName: reduced ? fadeIn : enter,
-    animationDuration: reduced ? 200 : 420,
+    animationName: reduced ? fadeIn : keyframes,
+    animationDuration: reduced ? 200 : duration,
     animationDelay: delay,
     animationTimingFunction: easeOut,
     animationFillMode: 'forwards' as const,
@@ -125,15 +108,6 @@ export function CountUp({
 /** A lucky answer: the points of one answer counted twice (decided by the database). */
 export type Lucky = { id: number; amount: number };
 
-/** "Lucky ×2": bursts in, stays a moment, fades. */
-const burst = css.keyframes({
-  '0%': { opacity: 0, transform: [{ scale: 0.5 }, { rotate: '-12deg' }] },
-  '14%': { opacity: 1, transform: [{ scale: 1.2 }, { rotate: '4deg' }] },
-  '24%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
-  '80%': { opacity: 1, transform: [{ scale: 1 }, { rotate: '0deg' }] },
-  '100%': { opacity: 0, transform: [{ scale: 0.9 }, { rotate: '0deg' }] },
-});
-
 /** The same without movement (reduce motion). */
 const burstFade = css.keyframes({
   '0%': { opacity: 0 },
@@ -144,9 +118,9 @@ const burstFade = css.keyframes({
 
 /**
  * The points earned so far in a session, with the ruby. When they go up,
- * the ruby swells and "+N" rises from it. A lucky answer (`lucky`, its
- * points counted twice) also bursts a gold "Lucky ×2" beside it, and its
- * "+N" is gold and larger.
+ * the ruby jumps and spins and "+N" flips up out of it and tumbles away.
+ * A lucky answer (`lucky`, its points counted twice) also tosses in a gold
+ * "Lucky ×2" beside it like a spinning coin, and its "+N" is gold and larger.
  */
 export function PointsBadge({ points, lucky = null }: { points: number; lucky?: Lucky | null }) {
   const reduced = useReducedMotion();
@@ -181,8 +155,8 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
             styles.lucky,
             {
               opacity: 0,
-              animationName: reduced ? burstFade : burst,
-              animationDuration: 1800,
+              animationName: reduced ? burstFade : coinToss,
+              animationDuration: 2000,
               animationTimingFunction: easeOut,
               animationFillMode: 'forwards',
             },
@@ -197,7 +171,7 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
         key={gain?.id ?? 0}
         style={
           gain && !reduced
-            ? { animationName: swell, animationDuration: luckyGain ? 420 : 320, animationTimingFunction: easeOut }
+            ? { animationName: rubySpin, animationDuration: luckyGain ? 700 : 480, animationTimingFunction: easeOut }
             : undefined
         }>
         <AppIcon name="ruby" size={18} />
@@ -213,8 +187,8 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
             styles.floater,
             {
               opacity: 0,
-              animationName: reduced ? fadeOutOnly : rise,
-              animationDuration: reduced ? 600 : luckyGain ? 1100 : 750,
+              animationName: reduced ? fadeOutOnly : gainFly,
+              animationDuration: reduced ? 600 : luckyGain ? 1300 : 950,
               animationTimingFunction: easeOut,
               animationFillMode: 'forwards',
             },
@@ -234,8 +208,9 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
 const fadeOutOnly = css.keyframes({ '0%': { opacity: 1 }, '100%': { opacity: 0 } });
 
 /**
- * Answers right in a row, shown from 2 on. It swells each time it grows,
- * and looks a little stronger at 3, 5 and 10 in a row; when an answer is
+ * Answers right in a row, shown from 2 on. It turns over like a scoreboard
+ * card each time it grows, spins and jumps at 3, 5 and 10 in a row, and
+ * looks a little stronger at each of those; when an answer is
  * wrong it only fades away (no "you lost it").
  */
 export function ComboChip({ streak }: { streak: number }) {
@@ -257,11 +232,10 @@ export function ComboChip({ streak }: { streak: number }) {
           pill && styles.comboPill,
           // The soft pill: the warm colour see-through (as IconTile does).
           pill && { backgroundColor: filled ? theme.warm : `${theme.warm}2E` },
-          !reduced && {
-            animationName: swell,
-            animationDuration: level > 0 && [3, 5, 10].includes(streak) ? 420 : 280,
-            animationTimingFunction: easeOut,
-          },
+          !reduced &&
+            (level > 0 && [3, 5, 10].includes(streak)
+              ? { animationName: milestoneSpin, animationDuration: 650, animationTimingFunction: easeOut }
+              : { animationName: scoreFlip, animationDuration: 340, animationTimingFunction: easeOut }),
         ]}>
         {level >= 1 && <AppIcon name="streak" size={16} />}
         <ThemedText type="smallBold" style={[styles.tabular, { color }]}>
