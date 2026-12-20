@@ -326,8 +326,13 @@ then be moved there or rebuilt from `theme.ts`.
 
 ## App icon
 
-An owl in the icon palette: dark `#0a191e`, green `#4a9878`, gold
-`#d8b65c` (only for the icon and splash screen, not the app's theme). The
+A round wolf medallion (Carlos, 2026-12-20; it replaced the owl): a
+geometric wolf head with gold eyes and muzzle on a dark disc with a gold
+ring, in the icon palette: dark `#0a191e`, green `#4a9878`, gold `#d8b65c`
+(only for the icon and splash screen, not the app's theme). The Android
+foreground layer is the medallion at 62 % in the middle (the launcher cuts
+the edges); the monochrome layer is the head alone, with ears, eyes and
+nose cut out. The
 drawing is `assets/images/icon-source.svg`; the PNGs in `assets/images/`
 (app icon, Android adaptive layers and monochrome, splash, favicon) and in
 `public/` (home-screen icon of the website: `apple-touch-icon.png` for
