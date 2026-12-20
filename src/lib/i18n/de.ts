@@ -503,6 +503,8 @@ export const de: Record<TextKey, string> = {
   'review.correct': 'Richtig',
   'review.close': 'Fast genau ✓ (du hast geschrieben: {value})',
   'review.youTyped': 'Du hast geschrieben: {value}',
+  'review.checking': 'Prüfe, ob {value} auch passt …',
+  'review.synonym': 'Auch richtig ✓ (du hast geschrieben: {value})',
   'review.dontKnow': 'Weiß ich nicht',
   'review.notKnown': 'Noch nicht gewusst. Die Karte kommt bald wieder.',
   'review.showAnswer': 'Antwort zeigen',

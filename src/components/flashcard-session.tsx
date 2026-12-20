@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { useHideTabBar } from '@/components/floating-tab-bar';
-import { GoalCelebration } from '@/components/goal-celebration';
+import { GoalTransition } from '@/components/session/goal-transition';
 import { PointsBadge, type Lucky } from '@/components/session/rewards';
 import { checkAchievements } from '@/lib/achievements';
+import { checkAnswer } from '@/lib/ai';
 import { Screen } from '@/components/screen';
 import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
@@ -15,7 +16,6 @@ import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { loadGoalStatus } from '@/lib/daily-goal';
 import { getDeviceId } from '@/lib/device-id';
 import { examSettings } from '@/lib/exam';
 import { useT } from '@/lib/i18n';
@@ -55,7 +55,19 @@ type Revealed = {
    * `dontKnow`: "I don't know" was pressed instead of typing. `close`: right,
    * but not written exactly (a typo, missing blanks or spaces; see answerCloseness).
    */
-  typed: { value: string; correct: boolean; close: boolean; dontKnow: boolean } | null;
+  typed: Typed | null;
+};
+
+type Typed = {
+  value: string;
+  correct: boolean;
+  close: boolean;
+  dontKnow: boolean;
+  /** Korean that matched no stored form is being checked by AI (another word with the same meaning counts). */
+  checking?: boolean;
+  /** AI found it means the same (여자 for 여성); `feedback` says how the two differ. */
+  synonym?: boolean;
+  feedback?: string;
 };
 
 /** What record_review returns (see count_activity in the points migration). */
@@ -68,11 +80,13 @@ type ReviewResult = {
   bonus?: number;
 };
 
-/** Shown while the celebration is up; streak is null until it has loaded. */
-type Celebration = { streak: number | null };
-
 /** How a flashcard session ended (for the daily session, which goes on after it). */
-export type FlashcardResult = { done: number; points: number };
+export type FlashcardResult = {
+  done: number;
+  points: number;
+  /** The daily goal was reached here; celebrated at the end of the lesson that follows. */
+  goalReached: boolean;
+};
 
 type Props = {
   /** Only this deck; without, all active decks. */
@@ -117,22 +131,19 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   const [extraNew, setExtraNew] = useState(0);
   const [loadNumber, setLoadNumber] = useState(0); // increased to reload the queue
   const [moreNewAvailable, setMoreNewAvailable] = useState(false);
-  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  // The daily goal was reached: noted only, and celebrated with a page of its
+  // own after the last card (GoalTransition), never between two cards.
+  const [goalReached, setGoalReached] = useState(false);
+  const [goalShown, setGoalShown] = useState(false);
+  // Counts AI checks of typed answers, so a late verdict does not land on the next card.
+  const checkNumber = useRef(0);
   // "Can't listen right now": listening cards taken out of this session.
   // Nothing is recorded for them, so they stay due for the next session.
   const [skippedListening, setSkippedListening] = useState<SessionCard[]>([]);
   // Read by the loading effect, so "Learn more" also leaves them out.
   const skipListeningRef = useRef(false);
-  // Stable function, so the running animation is not restarted on re-render.
-  const endCelebration = useCallback(() => setCelebration(null), []);
-
-  function celebrate() {
-    setCelebration({ streak: null });
-    loadGoalStatus().then(
-      (status) => setCelebration((c) => c && { streak: status.streak }),
-      () => {}, // the message still shows, only without the streak number
-    );
-  }
+  // Stable function, so the running transition is not restarted on re-render.
+  const endGoal = useCallback(() => setGoalShown(true), []);
 
   useEffect(() => {
     getAutoplay().then(setAutoplayState, () => setAutoplayState(true));
@@ -246,19 +257,20 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
     );
   }
 
-  // Over every screen state below: the goal may be reached by the last card.
-  const overlay = celebration && (
-    <GoalCelebration streak={celebration.streak} onDone={endCelebration} />
-  );
-
   const card = queue[0];
   if (!card && onDone) {
     // The daily session goes on; skipped listening cards simply stay due.
     return (
       <>
-        <DoneSignal onDone={onDone} result={{ done: doneCount, points }} />
-        {overlay}
+        <DoneSignal onDone={onDone} result={{ done: doneCount, points, goalReached }} />
       </>
+    );
+  }
+  if (!card && goalReached && !goalShown) {
+    return (
+      <View style={styles.fill}>
+        <GoalTransition onDone={endGoal} />
+      </View>
     );
   }
   if (!card) {
@@ -293,7 +305,6 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
             onPress={() => router.back()}
           />
         </Screen>
-        {overlay}
       </View>
     );
   }
@@ -331,18 +342,42 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   /** Shows the answer side; `dontKnow` when "I don't know" was pressed instead of typing. */
   function reveal(dontKnow = false) {
     if (!scheduler || !card) return;
+    const typed: Typed | null = typesAnswer
+      ? dontKnow
+        ? { value: '', correct: false, close: false, dontKnow: true }
+        : closenessOf(cleanText(answer), card.item.term)
+      : null;
+    // Korean that is not the stored word may still mean the same: AI decides.
+    const askAi = typed !== null && !typed.correct && !typed.dontKnow && typed.value !== '' && card.item.target_lang === 'ko';
     setRevealed({
       intervals: previewIntervals(schedulerFor(card), card, new Date()),
-      typed: typesAnswer
-        ? dontKnow
-          ? { value: '', correct: false, close: false, dontKnow: true }
-          : closenessOf(cleanText(answer), card.item.term)
-        : null,
+      typed: typed && askAi ? { ...typed, checking: true } : typed,
     });
+    if (!askAi) return;
+    const asked = ++checkNumber.current;
+    checkAnswer(null, { kind: 'flashcard', prompt: card.item.meaning, answers: [card.item.term], given: typed.value }).then(
+      (verdict) => {
+        // Only for the card still shown (the learner may have rated it already).
+        if (asked !== checkNumber.current) return;
+        setRevealed((shown) =>
+          shown?.typed
+            ? {
+                ...shown,
+                typed: { ...shown.typed, checking: false, correct: verdict.correct, synonym: verdict.correct, feedback: verdict.feedback },
+              }
+            : shown,
+        );
+      },
+      () => {
+        // Without AI (offline, daily limit) the app's own verdict stays.
+        if (asked === checkNumber.current) setRevealed((shown) => shown?.typed ? { ...shown, typed: { ...shown.typed, checking: false } } : shown);
+      },
+    );
   }
 
   async function rate(rating: ReviewRating) {
     if (!scheduler || !card || !queue || !revealed) return;
+    checkNumber.current++; // a verdict still on its way belongs to this card, no longer shown
     const now = new Date();
     const schedule = reviewCard(schedulerFor(card), card, rating, now);
 
@@ -361,7 +396,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
         p_correct: revealed.typed.correct,
         p_response: revealed.typed.dontKnow
           ? { type: 'dont_know' }
-          : { type: 'text', value: revealed.typed.value },
+          : { type: 'text', value: revealed.typed.value, ...(revealed.typed.synonym ? { checked: 'ai' } : {}) },
       }),
     });
     setSaving(false);
@@ -376,7 +411,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
       const bonus = result.bonus ?? 0;
       if (bonus > 0) setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: bonus }));
     }
-    if (result?.goal_reached) celebrate();
+    if (result?.goal_reached) setGoalReached(true);
 
     const rest = queue.slice(1);
     // "Again" and learning steps are due within minutes: show them again at the end.
@@ -431,9 +466,19 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
               {isProduction && isKorean && listenButton(false)}
               {revealed.typed && (
                 <ThemedText
-                  style={{ color: revealed.typed.correct ? theme.tint : theme.danger }}>
+                  style={{
+                    color: revealed.typed.checking
+                      ? theme.textSecondary
+                      : revealed.typed.correct
+                        ? theme.tint
+                        : theme.danger,
+                  }}>
                   {revealed.typed.dontKnow
                     ? t('review.notKnown')
+                    : revealed.typed.checking
+                      ? t('review.checking', { value: revealed.typed.value })
+                    : revealed.typed.synonym
+                      ? t('review.synonym', { value: revealed.typed.value })
                     : revealed.typed.close
                       ? t('review.close', { value: revealed.typed.value })
                       : revealed.typed.correct
@@ -443,6 +488,11 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
                         })}
                 </ThemedText>
               )}
+              {revealed.typed?.feedback ? (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.notes}>
+                  {revealed.typed.feedback}
+                </ThemedText>
+              ) : null}
               {card.item.notes && (
                 <ThemedText type="small" themeColor="textSecondary" style={styles.notes}>
                   {card.item.notes}
@@ -509,7 +559,6 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
           </View>
         )}
       </Screen>
-      {overlay}
     </View>
   );
 }
@@ -524,7 +573,7 @@ function closenessOf(value: string, term: string) {
   return { value, correct: closeness !== 'wrong', close: closeness === 'close', dontKnow: false };
 }
 
-/** Reports the end once, after the last card (a celebration may still be showing). */
+/** Reports the end once, after the last card. */
 function DoneSignal({ onDone, result }: { onDone: (result: FlashcardResult) => void; result: FlashcardResult }) {
   const sent = useRef(false);
   useEffect(() => {

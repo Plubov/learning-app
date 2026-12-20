@@ -1284,14 +1284,19 @@ async function glossSentenceWords(ctx: Context, body: Body): Promise<void> {
 
 /**
  * Checks an answer the app could not match with its model answers (a
- * conversation turn or a typed translation). Unlike the other tasks it
- * stores nothing: the verdict goes back to the app at once, which records
- * the answer with it.
+ * conversation turn, a typed translation, or a flashcard typed in Korean,
+ * where another word with the same meaning counts). Unlike the other tasks
+ * it stores nothing: the verdict goes back to the app at once, which records
+ * the answer with it. A flashcard may belong to no course; its feedback is
+ * then in the app's language.
  */
 async function checkAnswer(ctx: Context, body: Body): Promise<AnswerCheck> {
-  const course = await loadCourse(ctx, uuid(body.courseId, 'courseId'));
-  const kind = body.kind === 'talk' || body.kind === 'translate' ? body.kind : null;
+  const kind = body.kind === 'talk' || body.kind === 'translate' || body.kind === 'flashcard' ? body.kind : null;
   if (!kind) throw new AiError('kind is missing', 400);
+  const course =
+    kind === 'flashcard' && (body.courseId === undefined || body.courseId === null)
+      ? null
+      : await loadCourse(ctx, uuid(body.courseId, 'courseId'));
   const text = (value: unknown, name: string, optional = false) => {
     const cleaned = typeof value === 'string' ? value.normalize('NFC').trim() : '';
     if (cleaned === '' && !optional) throw new AiError(`${name} is missing`, 400);
@@ -1308,7 +1313,7 @@ async function checkAnswer(ctx: Context, body: Body): Promise<AnswerCheck> {
     'check_answer',
     {
       tier: 'light',
-      system: inLanguage(ANSWER_CHECK_SYSTEM, await courseLang(ctx, course, body)),
+      system: inLanguage(ANSWER_CHECK_SYSTEM, course ? await courseLang(ctx, course, body) : langOf(body)),
       messages: [
         {
           role: 'user',

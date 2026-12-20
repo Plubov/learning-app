@@ -503,6 +503,8 @@ export const ko: Record<TextKey, string> = {
   'review.correct': '정답',
   'review.close': '거의 맞았어요 ✓ (입력한 답: {value})',
   'review.youTyped': '입력한 답: {value}',
+  'review.checking': '{value}도 맞는지 확인하는 중…',
+  'review.synonym': '이것도 맞아요 ✓ (입력한 답: {value})',
   'review.dontKnow': '모르겠어요',
   'review.notKnown': '아직 몰라요. 이 카드는 곧 다시 나와요.',
   'review.showAnswer': '정답 보기',

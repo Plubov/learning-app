@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { StyleSheet, Vibration, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { GoalCelebration } from '@/components/goal-celebration';
 import {
   GapExercise,
   ShortAnswerExercise,
@@ -12,6 +11,7 @@ import {
 import { Confetti } from '@/components/session/confetti';
 import { BuildExercise, ChoiceExercise, ClozeExercise, MatchExercise } from '@/components/session/exercises';
 import { FeedbackBar } from '@/components/session/feedback-bar';
+import { GoalTransition } from '@/components/session/goal-transition';
 import { Appear, usePop } from '@/components/session/motion';
 import { ResultSummary } from '@/components/session/result-summary';
 import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
@@ -71,6 +71,11 @@ type Props = {
   resultText: string;
   /** Called once when the last page is done, before the result page shows. */
   onFinished: () => void;
+  /**
+   * The daily goal was already reached before this session started (in the
+   * daily session's flashcards): it is celebrated at the end of this one.
+   */
+  goalReachedBefore?: boolean;
   /** The buttons (and any message) at the bottom of the result page. */
   resultFooter: ReactNode;
   onClose: () => void;
@@ -132,6 +137,7 @@ export function PracticeSession({
   resultTitle,
   resultText,
   onFinished,
+  goalReachedBefore = false,
   resultFooter,
   onClose,
 }: Props) {
@@ -151,12 +157,16 @@ export function PracticeSession({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [points, setPoints] = useState(0); // earned in this session
   const [lucky, setLucky] = useState<Lucky | null>(null); // the last lucky answer
-  const [goalReached, setGoalReached] = useState(false);
-  // Stable function, so the running celebration is not restarted on re-render.
-  const endCelebration = useCallback(() => setGoalReached(false), []);
+  // The daily goal was reached: noted only, and celebrated with a page of its
+  // own after the last exercise (GoalTransition), never in the middle.
+  const [goalReached, setGoalReached] = useState(goalReachedBefore);
+  const [goalShown, setGoalShown] = useState(false);
+  // Stable function, so the running transition is not restarted on re-render.
+  const endGoal = useCallback(() => setGoalShown(true), []);
   // When the current page appeared, for the answer time.
   const [shownAt, setShownAt] = useState(() => new Date().getTime());
   const pending = useRef<Pending | null>(null);
+  const finishing = useRef(false);
   // A word of this page was tapped for its translation.
   const hinted = useRef(false);
   // An answer is being checked by AI (the app's own comparison did not match it).
@@ -485,24 +495,41 @@ export function PracticeSession({
   }
 
   function next() {
-    flush();
+    const saved = flush();
     if (last) {
       stopSpeaking();
-      setFinished(true);
-      if (sound) playSound('complete');
-      Vibration.vibrate([0, 60, 80, 60]);
-      pop();
-      onFinished();
-      // Answers just saved may have reached a milestone.
-      checkAchievements();
+      // The last answer may reach the daily goal: wait for it (briefly), so
+      // its page comes before the result instead of over it.
+      Promise.race([saved, new Promise((resolve) => setTimeout(resolve, 1500))]).finally(finish);
       return;
     }
     go(index + 1);
   }
 
+  /** Ends the session once (a second tap while the last answer saves does nothing). */
+  function finish() {
+    if (finishing.current) return;
+    finishing.current = true;
+    setFinished(true);
+    if (sound) playSound('complete');
+    Vibration.vibrate([0, 60, 80, 60]);
+    pop();
+    onFinished();
+    // Answers just saved may have reached a milestone.
+    checkAchievements();
+  }
+
   function close() {
     flush();
     onClose();
+  }
+
+  if (finished && goalReached && !goalShown) {
+    return (
+      <View style={styles.fill}>
+        <GoalTransition onDone={endGoal} />
+      </View>
+    );
   }
 
   if (finished) {
@@ -538,7 +565,6 @@ export function PracticeSession({
           />
         </SessionLayout>
         <Confetti />
-        {goalReached && <GoalCelebration streak={null} onDone={endCelebration} />}
       </View>
     );
   }
@@ -868,7 +894,6 @@ export function PracticeSession({
           )}
         </Appear>
       </SessionLayout>
-      {goalReached && <GoalCelebration streak={null} onDone={endCelebration} />}
     </View>
   );
   if (!glosses) return body;
