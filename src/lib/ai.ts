@@ -138,13 +138,15 @@ export type AnswerVerdict = { correct: boolean; feedback: string };
 
 /**
  * Asks whether an answer the app could not match with its model answers is
- * right anyway (a conversation turn or a typed translation): the AI judges
+ * right anyway (a conversation turn, a typed translation, or a flashcard): the AI judges
  * meaning and grammar. `feedback` is one sentence for the learner.
  */
 export async function checkAnswer(
-  courseId: string,
+  /** Null for a flashcard of a deck without a course. */
+  courseId: string | null,
   input: {
-    kind: 'talk' | 'translate';
+    /** 'flashcard': Korean typed for a meaning; another word that means the same counts. */
+    kind: 'talk' | 'translate' | 'flashcard';
     prompt: string;
     scenario?: string;
     hint?: string;

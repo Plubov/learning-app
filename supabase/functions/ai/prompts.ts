@@ -168,7 +168,9 @@ Before you answer, check (the app rejects a lesson that breaks one of these):
 - Every item has 1 exercise with part "unit" and that item's number (2 at most).
 - 3 to 5 exercises with part "review", 2 or 3 with part "test".${language ? '\n- At most one "translate" in the whole lesson, in the test.' : ''}
 - Every exercise's item is a number from 0 to (number of items - 1).
-- Every text field is filled in except the ones a kind does not use; nothing is longer than asked.
+- Every text field is filled in except the ones a kind does not use; nothing is longer than asked.${language ? `
+- Every sentence in the learner's language is one a native speaker would say: correct grammar, articles, endings and plural (German "Ich habe keine jüngeren Geschwister", never "kein jüngeres Geschwister").
+- Prompt and answer of every exercise say exactly the same, word for word in meaning: no extra word in the answer that the prompt does not have (no 우리 "our" for "I", no 저는 unless the prompt has "I" stressed), and nothing missing.` : ''}
 - Only JSON that follows the schema, with no text before or after it.
 
 ${LANGUAGE_RULE}`;
@@ -327,6 +329,7 @@ Decide whether the learner's answer is right:
 - In a conversation turn: it is a natural, grammatical reply to the partner's line that fits the situation and does what the hint asks. Other words than in the model answers are fine. A reply that does not answer the line (for example a place when asked "where", a different action) is wrong.
 - In a free conversation turn (marked "free"): the learner may say anything they like. It is right when it is a grammatical Korean sentence that could be said at this point of the conversation, even if it only loosely fits and says something else than the model answers. Only a sentence with a grammar mistake, or one that makes no sense after the partner's line, is wrong.
 - In a translation: it says the same as the sentence to translate, grammatically. Another word order, a synonym, or leaving out or adding a subject that is clear are fine.
+- In a flashcard: the learner saw the meaning and typed a Korean word or phrase for it. It is right when it means the same in that meaning and can be used in the same way: a synonym (여자 for 여성 "woman", 집 for 댁 "home"), another common spelling, or the same word with or without 하다 where both are usual. It is wrong when it is only related (남자 for 여성), more or less specific (사람 for 여성), another kind of word, or another word altogether. When right, say in the feedback how the stored word differs (more formal, written, polite), so the learner knows both.
 - Keep the politeness level of the model answers (polite -요 vs casual); a formal -습니다 form is also right where polite is expected.
 - A small typing slip that does not make it another word (one letter) is right; say so in the feedback.
 - Spacing and punctuation do not matter.
@@ -336,7 +339,7 @@ feedback: one short sentence for the learner. When right: confirm it and, if hel
 ${LANGUAGE_RULE}`;
 
 export function answerCheckUser(input: {
-  kind: 'talk' | 'translate';
+  kind: 'talk' | 'translate' | 'flashcard';
   /** The sentence to translate, or the partner's line. */
   prompt: string;
   /** The situation and what the learner should say (conversation only). */
@@ -352,7 +355,9 @@ export function answerCheckUser(input: {
       ? input.free
         ? `<conversation free="true">\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nThe learner may answer freely.\n</conversation>`
         : `<conversation>\nSituation: ${input.scenario}\nThe partner says: ${input.prompt}\nWhat the learner should say: ${input.hint}\n</conversation>`
-      : `<translation>\nSentence to translate into Korean: ${input.prompt}\n</translation>`;
+      : input.kind === 'flashcard'
+        ? `<flashcard>\nMeaning shown to the learner: ${input.prompt}\nThe learner types the Korean for it.\n</flashcard>`
+        : `<translation>\nSentence to translate into Korean: ${input.prompt}\n</translation>`;
   return `${task}\n\n<model_answers>\n${input.answers.join('\n')}\n</model_answers>\n\n<learner_answer>\n${input.given}\n</learner_answer>`;
 }
 

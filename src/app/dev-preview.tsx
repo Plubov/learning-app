@@ -20,6 +20,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { usePop } from '@/components/session/motion';
 import { OptionCard } from '@/components/session/option-card';
+import { GoalTransition } from '@/components/session/goal-transition';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
@@ -596,6 +597,7 @@ function Preview() {
   const [sampleTimer, setSampleTimer] = useState(false);
   const [sampleToday, setSampleToday] = useState(false);
   const [sampleModels, setSampleModels] = useState(false);
+  const [sampleGoal, setSampleGoal] = useState(false);
   const [sampleAreas, setSampleAreas] = useState(false);
   const [sampleTabs, setSampleTabs] = useState(false);
   const [sampleTiles, setSampleTiles] = useState(false);
@@ -607,6 +609,7 @@ function Preview() {
   if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
   if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
   if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
+  if (sampleGoal) return <GoalTransition onDone={() => setSampleGoal(false)} />;
   if (sampleTabs) return <SampleTabs onClose={() => setSampleTabs(false)} />;
   if (sampleTiles) return <SampleTiles onClose={() => setSampleTiles(false)} />;
   if (sampleRewards) return <SampleRewards onClose={() => setSampleRewards(false)} />;
@@ -636,6 +639,7 @@ function Preview() {
       <Button title="Sample timer" variant="secondary" onPress={() => setSampleTimer(true)} />
       <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
       <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
+      <Button title="Sample daily goal page" variant="secondary" onPress={() => setSampleGoal(true)} />
       <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />

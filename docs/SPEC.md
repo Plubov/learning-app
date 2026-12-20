@@ -76,7 +76,11 @@ Card types:
   `politeVariants` in `politeness.ts`). Such an answer counts as right and
   shows "Close enough" with the exact form on the card. Lesson exercises
   stay strict about words and endings, except that the other speech level
-  is accepted there too (`typedMatches`).
+  is accepted there too (`typedMatches`). Korean typed on a flashcard that
+  matches none of this is checked by AI (`checkAnswer`, kind 'flashcard'):
+  another word with the same meaning (여자 for 여성) counts as right and
+  shows "Also right", with a line on how the two differ; it is stored with
+  `checked: 'ai'`. Without AI (offline, daily limit) the app's verdict stays.
   "Can't listen right now" on a listening card takes all listening cards out
   of the current session without recording anything, so they stay due and
   come back in the next session ("I can listen now" at the end of the
@@ -438,8 +442,12 @@ cannot be chosen.
   number of reviews (default 20) or a number of points (default 100), both
   changeable on the statistics screen. Flashcard reviews earn points too,
   so the points goal can be reached by reviews, by practice, or by a mix.
-  Reaching the day's goal shows a short celebration (the flame icon with the streak, a
-  short vibration), in a review or a practice session.
+  Reaching the day's goal is celebrated only at the end of a session, never
+  in the middle (that would invite stopping): after the last card or
+  exercise a page of its own swings in (the flame drops in spinning, the
+  streak turns over, a short vibration) and flies out to the result page
+  (`GoalTransition`). In the daily session a goal reached in the flashcards
+  is celebrated after the lesson part.
 - Daily streak: days in a row with the goal reached. Today only breaks it
   once the day is over. Changing the goal never changes past days. While
   it runs and today's goal is not met, Home warns that it ends tonight,

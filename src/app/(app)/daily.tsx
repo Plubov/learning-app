@@ -114,7 +114,7 @@ export default function DailySessionScreen() {
   const [plan, setPlan] = useState<DailyPlan | null | undefined>(undefined); // undefined = loading
   const [loadError, setLoadError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('cards');
-  const [cards, setCards] = useState<FlashcardResult>({ done: 0, points: 0 });
+  const [cards, setCards] = useState<FlashcardResult>({ done: 0, points: 0, goalReached: false });
   const [part, setPart] = useState<PartState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0); // increased by "Try again"
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -207,6 +207,8 @@ export default function DailySessionScreen() {
         calm={ready.calm}
         courseId={ready.courseId}
         teachFor={ready.teachFor}
+        // A goal reached in the flashcards is celebrated after the lesson.
+        goalReachedBefore={cards.goalReached}
         resultTitle={t('daily.done')}
         resultText={t('session.inReviews')}
         onFinished={() => {

@@ -505,6 +505,8 @@ export const en = {
   'review.correct': 'Correct',
   'review.close': 'Close enough ✓ (you typed: {value})',
   'review.youTyped': 'You typed: {value}',
+  'review.checking': 'Checking whether {value} also fits…',
+  'review.synonym': 'Also right ✓ (you typed: {value})',
   'review.dontKnow': 'I don’t know',
   'review.notKnown': 'Not known yet. The card comes back soon.',
   'review.showAnswer': 'Show answer',
