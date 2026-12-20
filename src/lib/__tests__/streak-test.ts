@@ -1,6 +1,7 @@
 import {
   addDays,
   currentStreak,
+  streakLook,
   dayProgress,
   freezeState,
   goalProgress,
@@ -165,5 +166,21 @@ describe('weeklyStreak', () => {
 
   test('Sunday has one day left', () => {
     expect(weeklyStreak([], '2026-12-20', 5).daysLeft).toBe(1);
+  });
+});
+
+describe('streakLook', () => {
+  const today = '2026-12-20';
+  it('lights up once today is done', () => {
+    expect(streakLook({ metToday: true, frozenDates: ['2026-12-19'], today })).toBe('lit');
+  });
+  it('is on ice while a freeze covered yesterday and today is not done', () => {
+    expect(streakLook({ metToday: false, frozenDates: ['2026-12-19'], today })).toBe('ice');
+  });
+  it('is empty when today is not done and no freeze holds it', () => {
+    expect(streakLook({ metToday: false, frozenDates: ['2026-12-15'], today })).toBe('open');
+  });
+  it('is lit in weekly mode when the week is done', () => {
+    expect(streakLook({ metToday: false, frozenDates: [], today, weekDone: true })).toBe('lit');
   });
 });

@@ -2,7 +2,7 @@
  * Loads and changes the daily goals (reviews, points) and the streak. The counting rules are in
  * streak.ts; this file only talks to the database.
  */
-import { currentStreak, freezeState, longestStreak, toIsoDate, weeklyStreak } from '@/lib/streak';
+import { currentStreak, freezeState, longestStreak, streakLook, toIsoDate, weeklyStreak, type StreakLook } from '@/lib/streak';
 import { supabase } from '@/lib/supabase';
 import { lastDays, valuesByDay } from '@/lib/trend';
 import { deviceTimeZone } from '@/lib/time-zone';
@@ -29,6 +29,8 @@ export type GoalStatus = {
   daysLeft: number;
   /** Streak freezes held. */
   freezes: number;
+  /** How the flame looks: lit when today is done, on ice when a freeze holds the streak, otherwise empty. */
+  look: StreakLook;
   /** Missed days a freeze covered just now (to tell the learner once). */
   frozeNow: string[];
   /** The last 7 days, oldest first, ending today (for the trend in the goal bar). */
@@ -101,6 +103,12 @@ export async function loadGoalStatus(): Promise<GoalStatus> {
     // If storing failed, the freezes meant for those days are still held.
     freezes: frozeNow.length > 0 || freezes.toUse.length === 0 ? freezes.held : freezes.held + freezes.toUse.length,
     frozeNow,
+    look: streakLook({
+      metToday: todayRow?.goal_met_at != null,
+      frozenDates,
+      today,
+      weekDone: mode === 'weekly' && weekly.thisWeek >= profile.data.weekly_days,
+    }),
     week: {
       days: week,
       points: valuesByDay(byDate, week, (r) => r.points),

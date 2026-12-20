@@ -159,3 +159,23 @@ export function weeklyStreak(
   }
   return { streak, thisWeek, daysLeft: 8 - weekday(today) };
 }
+
+/**
+ * How the streak flame looks today, so it is clear at a glance whether
+ * today is done:
+ *   lit   today's goal is met (weekly mode: also when this week is done)
+ *   ice   not yet, and the streak only lives because a freeze covered
+ *         yesterday (it is "on ice")
+ *   open  not yet: an empty outline that lights up once the goal is met
+ */
+export type StreakLook = 'lit' | 'ice' | 'open';
+
+export function streakLook(input: {
+  metToday: boolean;
+  frozenDates: readonly string[];
+  today: string;
+  weekDone?: boolean;
+}): StreakLook {
+  if (input.metToday || input.weekDone) return 'lit';
+  return input.frozenDates.includes(addDays(input.today, -1)) ? 'ice' : 'open';
+}

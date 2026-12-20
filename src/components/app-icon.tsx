@@ -48,6 +48,15 @@ const SHAPES: Record<AppIconName, Part[]> = {
     ['shade', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 24 42 Z'],
     ['light', circle(24, 30, 5)],
   ],
+  // The streak flame turned to ice: the same flame, icy, with frost lines and a sparkle.
+  streakIce: [
+    ['body', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 10 28 C10 17 24 4 24 4 Z'],
+    ['shade', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 24 42 Z'],
+    ['wline', 'M24 20 V36'],
+    ['wline', 'M17 24 L31 32'],
+    ['wline', 'M17 32 L31 24'],
+    ['light', 'M16 14 L17.5 17.5 L21 19 L17.5 20.5 L16 24 L14.5 20.5 L11 19 L14.5 17.5 Z'],
+  ],
   // A streak freeze: an ice crystal (hexagon) with a white snowflake on it.
   freeze: [
     ['body', 'M24 4 L41.3 14 V34 L24 44 L6.7 34 V14 Z'],

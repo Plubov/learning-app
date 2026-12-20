@@ -260,6 +260,13 @@ back as strongly as possible, as long as it is towards learning):
   rubies twice (decided by the database). A gold star with "Lucky ×2!"
   flies in beside the rubies spinning like a tossed coin and spins away
   (2 s), with a larger gold "+N".
+- The streak flame tells at a glance whether today is done
+  (`StreakIcon`, `streakLook` in `streak.ts`; Carlos, 2026-12-20): an empty
+  dashed outline (and a grey number) until today's goal is met, then it
+  lights up in full colour, flickering in 3D with a breathing warm glow
+  (number in orange); while a streak freeze holds the streak (yesterday
+  frozen, today not done) it is an icy flame that shimmers (number in ice
+  blue). 36 on Home, 22 in the goal bar.
 - Loss aversion: while the streak is running and today's goal is not met,
   Home shows a warm banner with a flickering flame ("Your 12-day streak
   ends tonight", rubies and hours left). Streak freezes soften it (earned,

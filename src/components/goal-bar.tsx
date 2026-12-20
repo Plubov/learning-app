@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Ruby3D } from '@/components/session/ruby-3d';
+import { StreakIcon } from '@/components/streak-icon';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
 import { TrendChart } from '@/components/trend-chart';
@@ -75,7 +76,7 @@ export function GoalBar() {
         </ThemedText>
         {goal.streak > 0 && (
           <>
-            <AppIcon name="streak" size={16} />
+            <StreakIcon look={goal.look} size={22} />
             <ThemedText type="small" themeColor="textSecondary">
               {goal.mode === 'weekly' ? t('streak.weeks', { n: goal.streak }) : t('goal.streak', { n: goal.streak })}
             </ThemedText>

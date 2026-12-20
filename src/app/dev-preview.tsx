@@ -23,6 +23,7 @@ import { OptionCard } from '@/components/session/option-card';
 import { CourseStepBar } from '@/components/session/course-step';
 import { GoalTransition } from '@/components/session/goal-transition';
 import { GoalCelebration } from '@/components/goal-celebration';
+import { StreakIcon } from '@/components/streak-icon';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
@@ -657,6 +658,11 @@ function Preview() {
         )}
       </Modal>
       <CourseStepBar key={`step-${sampleRuby}`} step={{ before: 33, after: 37 }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
+        <StreakIcon look="open" size={48} />
+        <StreakIcon look="lit" size={48} />
+        <StreakIcon look="ice" size={48} />
+      </View>
       <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />

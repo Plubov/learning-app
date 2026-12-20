@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Ruby3D } from '@/components/session/ruby-3d';
+import { StreakIcon } from '@/components/streak-icon';
 import { Button } from '@/components/button';
 import { ChallengeList } from '@/components/challenge-list';
 import { StreakRisk } from '@/components/streak-risk';
@@ -13,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
-import { Radius, Spacing } from '@/constants/theme';
+import { ICON_COLORS, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { greeting } from '@/lib/course-progress';
@@ -113,15 +114,26 @@ export default function HomeScreen() {
           <Link href="/stats" asChild>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${t('home.totalPoints', { n: goal.totalPoints })}. ${goal.streak}-day streak. ${t('tabs.stats')}`}
+              accessibilityLabel={`${t('home.totalPoints', { n: goal.totalPoints })}. ${goal.streak}-day streak, ${t(`streak.look.${goal.look}`)}. ${t('tabs.stats')}`}
               style={styles.badges}>
               <ThemedView type="backgroundElement" style={styles.badge}>
                 <Ruby3D size={22} playKey={goal.totalPoints} />
                 <ThemedText style={styles.badgeText}>{goal.totalPoints}</ThemedText>
               </ThemedView>
               <ThemedView type="backgroundElement" style={styles.badge}>
-                <AppIcon name="streak" size={22} />
-                <ThemedText style={styles.badgeText}>
+                <StreakIcon look={goal.look} size={36} />
+                <ThemedText
+                  style={[
+                    styles.badgeText,
+                    {
+                      color:
+                        goal.look === 'lit'
+                          ? ICON_COLORS.streak.vivid
+                          : goal.look === 'ice'
+                            ? ICON_COLORS.streakIce.deep
+                            : theme.textSecondary,
+                    },
+                  ]}>
                   {goal.mode === 'weekly' ? t('streak.weeksShort', { n: goal.streak }) : goal.streak}
                 </ThemedText>
                 {goal.freezes > 0 && (
