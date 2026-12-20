@@ -107,3 +107,53 @@ export const tumbleIn = css.keyframes({
 
 /** A plain fade for "reduce motion". */
 export const fadeIn = css.keyframes({ '0%': { opacity: 0 }, '100%': { opacity: 1 } });
+
+/**
+ * A ruby that comes alive: it jumps, turns over twice around its upright
+ * axis while tipping towards the viewer, and lands with a small squash.
+ */
+export const rubyFlip = css.keyframes({
+  '0%': { transform: [{ perspective: 220 }, { translateY: 0 }, { rotateY: '0deg' }, { rotateX: '0deg' }, { scale: 1 }] },
+  '35%': { transform: [{ perspective: 220 }, { translateY: -10 }, { rotateY: '400deg' }, { rotateX: '25deg' }, { scale: 1.5 }] },
+  '70%': { transform: [{ perspective: 220 }, { translateY: 2 }, { rotateY: '700deg' }, { rotateX: '-10deg' }, { scale: 0.9 }] },
+  '100%': { transform: [{ perspective: 220 }, { translateY: 0 }, { rotateY: '720deg' }, { rotateX: '0deg' }, { scale: 1 }] },
+});
+
+/** How many directions a burst of rubies can fly in. */
+export const BURST_DIRECTIONS = 12;
+
+/**
+ * Small rubies bursting out of a point, one keyframe sequence per direction
+ * (evenly round the circle, slightly upwards): each flies out spinning in
+ * depth, arcs down a little and fades. Made once, when the app loads.
+ */
+export const rubyBursts = Array.from({ length: BURST_DIRECTIONS }, (_, i) => {
+  const angle = (i / BURST_DIRECTIONS) * Math.PI * 2 - Math.PI / 2;
+  const x = Math.cos(angle);
+  const y = Math.sin(angle) - 0.35; // a little upwards overall
+  const spin = i % 2 === 0 ? 1 : -1;
+  return css.keyframes({
+    '0%': {
+      opacity: 0,
+      transform: [{ perspective: 300 }, { translateX: 0 }, { translateY: 0 }, { rotateY: '0deg' }, { rotateX: '0deg' }, { scale: 0.3 }],
+    },
+    '15%': {
+      opacity: 1,
+      transform: [{ perspective: 300 }, { translateX: x * 30 }, { translateY: y * 30 }, { rotateY: `${spin * 180}deg` }, { rotateX: '40deg' }, { scale: 1.2 }],
+    },
+    '70%': {
+      opacity: 1,
+      transform: [{ perspective: 300 }, { translateX: x * 85 }, { translateY: y * 85 + 10 }, { rotateY: `${spin * 620}deg` }, { rotateX: '-30deg' }, { scale: 1 }],
+    },
+    '100%': {
+      opacity: 0,
+      transform: [{ perspective: 300 }, { translateX: x * 100 }, { translateY: y * 100 + 40 }, { rotateY: `${spin * 900}deg` }, { rotateX: '60deg' }, { scale: 0.5 }],
+    },
+  });
+});
+
+/** A panel leaving: it tips back into the screen and flies off upwards. */
+export const flyAway = css.keyframes({
+  '0%': { opacity: 1, transform: [{ perspective: 700 }, { translateY: 0 }, { rotateX: '0deg' }, { scale: 1 }] },
+  '100%': { opacity: 0, transform: [{ perspective: 700 }, { translateY: -240 }, { rotateX: '65deg' }, { scale: 0.6 }] },
+});

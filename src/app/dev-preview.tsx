@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Modal, StyleSheet, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
 import { AreaChoice } from '@/components/area-choice';
@@ -20,7 +20,9 @@ import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
 import { usePop } from '@/components/session/motion';
 import { OptionCard } from '@/components/session/option-card';
+import { CourseStepBar } from '@/components/session/course-step';
 import { GoalTransition } from '@/components/session/goal-transition';
+import { GoalCelebration } from '@/components/goal-celebration';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
@@ -598,6 +600,9 @@ function Preview() {
   const [sampleToday, setSampleToday] = useState(false);
   const [sampleModels, setSampleModels] = useState(false);
   const [sampleGoal, setSampleGoal] = useState(false);
+  const [sampleRuby, setSampleRuby] = useState(0); // a new number plays the ruby reward again
+  const [rubyShown, setRubyShown] = useState(false);
+  const endRuby = useCallback(() => setRubyShown(false), []);
   const [sampleAreas, setSampleAreas] = useState(false);
   const [sampleTabs, setSampleTabs] = useState(false);
   const [sampleTiles, setSampleTiles] = useState(false);
@@ -640,6 +645,18 @@ function Preview() {
       <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
       <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
       <Button title="Sample daily goal page" variant="secondary" onPress={() => setSampleGoal(true)} />
+      <Button title="Sample ruby reward" variant="secondary" onPress={() => {
+          setSampleRuby((n) => n + 1);
+          setRubyShown(true);
+        }}
+      />
+      {/* Like a collected challenge (challenge-list.tsx): in a modal above everything. */}
+      <Modal visible={rubyShown} transparent animationType="none" onRequestClose={endRuby}>
+        {rubyShown && (
+          <GoalCelebration streak={null} icon="ruby" title="+40 rubies" detail="Daily goal on 5 days" onDone={endRuby} />
+        )}
+      </Modal>
+      <CourseStepBar key={`step-${sampleRuby}`} step={{ before: 33, after: 37 }} />
       <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />

@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { Ruby3D } from '@/components/session/ruby-3d';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
 import { TrendChart } from '@/components/trend-chart';
@@ -49,7 +50,7 @@ export function GoalBar() {
           <View style={styles.row}>
             <AppIcon name="goal" size={20} />
             <View style={[styles.row, styles.grow]}>
-              <AppIcon name="ruby" size={16} />
+              <Ruby3D size={16} playKey={goal.todayPoints} />
               <ThemedText type="smallBold" numberOfLines={1}>
                 {t('home.today.points', { done: goal.todayPoints, goal: goal.pointsGoal })}
               </ThemedText>
