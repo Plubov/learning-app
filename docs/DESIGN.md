@@ -260,6 +260,13 @@ back as strongly as possible, as long as it is towards learning):
   rubies twice (decided by the database). A gold star with "Lucky ×2!"
   flies in beside the rubies spinning like a tossed coin and spins away
   (2 s), with a larger gold "+N".
+- The streak flame tells at a glance whether today is done
+  (`StreakIcon`, `streakLook` in `streak.ts`; Carlos, 2026-12-20): an empty
+  dashed outline (and a grey number) until today's goal is met, then it
+  lights up in full colour, flickering in 3D with a breathing warm glow
+  (number in orange); while a streak freeze holds the streak (yesterday
+  frozen, today not done) it is an icy flame that shimmers (number in ice
+  blue). 36 on Home, 22 in the goal bar.
 - Loss aversion: while the streak is running and today's goal is not met,
   Home shows a warm banner with a flickering flame ("Your 12-day streak
   ends tonight", rubies and hours left). Streak freezes soften it (earned,
@@ -326,8 +333,13 @@ then be moved there or rebuilt from `theme.ts`.
 
 ## App icon
 
-An owl in the icon palette: dark `#0a191e`, green `#4a9878`, gold
-`#d8b65c` (only for the icon and splash screen, not the app's theme). The
+A round wolf medallion (Carlos, 2026-12-20; it replaced the owl): a
+geometric wolf head with gold eyes and muzzle on a dark disc with a gold
+ring, in the icon palette: dark `#0a191e`, green `#4a9878`, gold `#d8b65c`
+(only for the icon and splash screen, not the app's theme). The Android
+foreground layer is the medallion at 62 % in the middle (the launcher cuts
+the edges); the monochrome layer is the head alone, with ears, eyes and
+nose cut out. The
 drawing is `assets/images/icon-source.svg`; the PNGs in `assets/images/`
 (app icon, Android adaptive layers and monochrome, splash, favicon) and in
 `public/` (home-screen icon of the website: `apple-touch-icon.png` for

@@ -143,6 +143,8 @@ export const ICON_COLORS = {
   ruby: { fill: '#F6A3B7', vivid: '#E23A62', deep: '#B5244B' },
   streak: { fill: '#FBC9A4', vivid: '#F07A2E', deep: '#C2561F' },
   freeze: { fill: '#CDEBFA', vivid: '#5BB8E8', deep: '#2A7DA8' },
+  /** The streak flame frozen: kept by a streak freeze, today not done yet. */
+  streakIce: { fill: '#E4F6FF', vivid: '#7CCBF0', deep: '#2A7DA8' },
   cards: { fill: '#D9CFF7', vivid: '#8C74E0', deep: '#5B47A8' },
   lesson: { fill: '#B7E3F5', vivid: '#3AA5D6', deep: '#1F6F94' },
   daily: { fill: '#F6E7A6', vivid: '#F2C230', deep: '#9A7A12' },
