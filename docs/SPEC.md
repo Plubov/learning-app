@@ -115,6 +115,13 @@ A course turns a learning goal into a plan and then into lessons. It works
 for any subject; its items, cards and reviews are the same knowledge model as
 everywhere else (a course owns a deck).
 
+Progress: every course shows how far along it is, from 0 to 100 % (the
+share of its lessons finished, rounded down; `progressPercent`), on its
+card and on its page, with a bar. At the end of a lesson (on its own or in
+the daily session) the result page shows the course's bar moving from
+before to after the lesson, with "+N %"; a lesson finished before does not
+move it (`markLessonCompleted` returns both values).
+
 Creating a course: the learner states a goal, optionally what they already
 know, minutes per day, a number of weeks, and pasted course material (a
 syllabus, notes, a video transcript; at most 150,000 characters). Later: PDF

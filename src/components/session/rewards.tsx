@@ -3,7 +3,8 @@ import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { css, cubicBezier, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
-import { coinToss, flipUp, gainFly, milestoneSpin, rubySpin, scoreFlip } from '@/components/session/flair';
+import { coinToss, flipUp, gainFly, milestoneSpin, rubyFlip, rubySpin, scoreFlip } from '@/components/session/flair';
+import { RubyBurst } from '@/components/session/ruby-3d';
 import { ThemedText } from '@/components/themed-text';
 import { EASE_OUT } from '@/constants/motion';
 import { useAppearance } from '@/lib/appearance';
@@ -167,15 +168,31 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
           </ThemedText>
         </Animated.View>
       )}
-      <Animated.View
-        key={gain?.id ?? 0}
-        style={
-          gain && !reduced
-            ? { animationName: rubySpin, animationDuration: luckyGain ? 700 : 480, animationTimingFunction: easeOut }
-            : undefined
-        }>
-        <AppIcon name="ruby" size={18} />
-      </Animated.View>
+      <View>
+        <Animated.View
+          key={gain?.id ?? 0}
+          style={
+            gain && !reduced
+              ? {
+                  animationName: luckyGain ? rubyFlip : rubySpin,
+                  animationDuration: luckyGain ? 900 : 480,
+                  animationTimingFunction: easeOut,
+                }
+              : undefined
+          }>
+          <AppIcon name="ruby" size={18} />
+        </Animated.View>
+        {/* Small rubies spray out of it: a few for every gain, a shower for a lucky one. */}
+        {gain && (
+          <RubyBurst
+            key={`burst-${gain.id}`}
+            count={luckyGain ? 12 : 5}
+            size={luckyGain ? 9 : 7}
+            duration={luckyGain ? 900 : 560}
+            scale={luckyGain ? 0.6 : 0.32}
+          />
+        )}
+      </View>
       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.tabular}>
         {points}
       </ThemedText>

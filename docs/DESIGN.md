@@ -210,8 +210,26 @@ so nothing re-renders per frame except the counting numbers):
 - Feedback after an answer: a right answer's panel swings up hinged at its
   bottom edge with a little overshoot (380 ms), a wrong one only tilts in
   (260 ms).
-- Points: when they go up, the ruby jumps and spins once (480 ms) and "+N"
-  flips up out of it, grows and tumbles away upwards (950 ms).
+- Points: when they go up, the ruby jumps and spins once (480 ms), five
+  small rubies spray out of it spinning in 3D (560 ms), and "+N" flips up
+  out of it, grows and tumbles away upwards (950 ms). A lucky gain flips the
+  ruby over twice (`rubyFlip`, 900 ms) with a shower of twelve.
+- Rubies everywhere are 3D (Carlos, 2026-12-20: "all 3D and more
+  exciting"; `session/ruby-3d.tsx`): `RubyBurst` sprays small rubies out of
+  a point, each flying off in its own direction while spinning in depth;
+  `Ruby3D` flips the ruby over twice when it appears and when its total
+  goes up (Home's ruby count, the goal bar). A reward over the screen
+  (`GoalCelebration`: a collected challenge, the focus timer) tumbles in,
+  drops its icon in spinning, bursts into two rings of rubies, then tips
+  back and flies away (2.6 s, tap to skip). Achievements' ruby reward bursts
+  too when it lands.
+- Course progress at the end of a lesson (`CourseStepBar`): the course's bar
+  (0 to 100 %) shows where it stood, fills to the new value (1.1 s,
+  ease-out), "+N %" flies up and the number turns over. A lesson done before
+  does not move it.
+- The daily goal is a page of its own between the last exercise and the
+  result (`GoalTransition`): it swings in like a turned page, the flame
+  drops in spinning, and it flies out to the left (2.6 s, tap to skip).
 - Combo ("N in a row", from 2): turns over like a scoreboard card each time
   it grows (340 ms), spins a full turn with a jump at 3, 5 and 10 (650 ms),
   and gets stronger by level: green text, then with the
@@ -229,8 +247,9 @@ so nothing re-renders per frame except the counting numbers):
 - Reduce motion: nothing moves or swells; things fade, and numbers show
   their value at once.
 
-Try them on `/dev-preview` → "Sample rewards (combo, points)"; the end
-screen is near the bottom of the preview page.
+Try them on `/dev-preview` → "Sample rewards (combo, points)", "Sample
+ruby reward" (with the course bar below it) and "Sample daily goal page";
+the end screen is near the bottom of the preview page.
 
 Engagement on purpose (Carlos, 2026-12-17: the app should pull learners
 back as strongly as possible, as long as it is towards learning):

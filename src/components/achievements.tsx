@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
+import { RubyBurst } from '@/components/session/ruby-3d';
 import { ProgressBar } from '@/components/progress-bar';
 import { Confetti } from '@/components/session/confetti';
 import { coinToss, hover3d, spinDrop, tumbleIn } from '@/components/session/flair';
@@ -119,7 +120,10 @@ function Celebration({ achievement, onDone }: { achievement: Unlocked; onDone: (
               {name(achievement.kind, achievement.target)}
             </ThemedText>
             <Animated.View style={[styles.reward, play(coinToss, 2700, 1100)]}>
-              <AppIcon name="ruby" size={24} />
+              <View>
+                <AppIcon name="ruby" size={24} />
+                <RubyBurst count={10} size={12} delay={1700} duration={950} scale={0.7} />
+              </View>
               <ThemedText style={styles.rewardText}>{t('achievement.reward', { n: achievement.rubies })}</ThemedText>
             </Animated.View>
           </ThemedView>

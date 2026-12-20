@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { Ruby3D } from '@/components/session/ruby-3d';
 import { Button } from '@/components/button';
 import { ChallengeList } from '@/components/challenge-list';
 import { StreakRisk } from '@/components/streak-risk';
@@ -115,7 +116,7 @@ export default function HomeScreen() {
               accessibilityLabel={`${t('home.totalPoints', { n: goal.totalPoints })}. ${goal.streak}-day streak. ${t('tabs.stats')}`}
               style={styles.badges}>
               <ThemedView type="backgroundElement" style={styles.badge}>
-                <AppIcon name="ruby" size={22} />
+                <Ruby3D size={22} playKey={goal.totalPoints} />
                 <ThemedText style={styles.badgeText}>{goal.totalPoints}</ThemedText>
               </ThemedView>
               <ThemedView type="backgroundElement" style={styles.badge}>

@@ -7,7 +7,7 @@ import { CardButton, CardChip, CardProgress, CardText, ColorCard } from '@/compo
 import { useHoldTabSwipe } from '@/components/swipe-lock';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { stepLabel } from '@/lib/course-progress';
+import { progressPercent, stepLabel } from '@/lib/course-progress';
 import type { HomeCourse } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 
@@ -194,6 +194,7 @@ function Slide({ course }: { course: HomeCourse }) {
         <>
           <CardProgress value={course.done / Math.max(1, course.total)} />
           <View style={styles.chips}>
+            <CardChip label={t('course.percentDone', { n: progressPercent(course.done, course.total) })} />
             <CardChip label={t('course.lessonsDone', { done: course.done, total: course.total })} />
           </View>
         </>
