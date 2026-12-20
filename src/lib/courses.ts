@@ -9,7 +9,7 @@ import {
   type StoredConversation,
   type StoredPractice,
 } from '@/lib/course-content';
-import { courseProgress, type CourseProgress, type LessonProgress } from '@/lib/course-progress';
+import { courseProgress, progressPercent, type CourseProgress, type LessonProgress } from '@/lib/course-progress';
 import {
   average,
   proficiencyByItem,
@@ -538,15 +538,28 @@ export async function loadHomeCourses(): Promise<HomeCourse[]> {
  * test (or, for older lessons, of the practice). The first time only: later
  * runs keep the dates.
  */
-export async function markLessonCompleted(lessonId: string): Promise<void> {
+export async function markLessonCompleted(lessonId: string): Promise<CourseStep> {
   const now = new Date().toISOString();
   const [learned, completed] = await Promise.all([
     supabase.from('lessons').update({ learned_at: now }).eq('id', lessonId).is('learned_at', null),
-    supabase.from('lessons').update({ completed_at: now }).eq('id', lessonId).is('completed_at', null),
+    // Returns the row only when this run finished the lesson for the first time.
+    supabase.from('lessons').update({ completed_at: now }).eq('id', lessonId).is('completed_at', null).select('id'),
   ]);
   const failed = learned.error ?? completed.error;
   if (failed) throw new Error(failed.message);
+  const first = (completed.data ?? []).length > 0;
+
+  const own = await supabase.from('lessons').select('course_id').eq('id', lessonId).single();
+  if (own.error) throw new Error(own.error.message);
+  const all = await supabase.from('lessons').select('completed_at').eq('course_id', own.data.course_id);
+  if (all.error) throw new Error(all.error.message);
+  const total = all.data.length;
+  const done = all.data.filter((l) => l.completed_at !== null).length;
+  return { before: progressPercent(first ? done - 1 : done, total), after: progressPercent(done, total) };
 }
+
+/** The course's progress (0 to 100) before and after a lesson was finished; equal when it was done before. */
+export type CourseStep = { before: number; after: number };
 
 /** Turns off the week schedule of a course: lessons in order, at the learner's pace. */
 export async function removeSchedule(courseId: string): Promise<void> {

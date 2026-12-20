@@ -1,4 +1,4 @@
-import { courseProgress, greeting, lessonStep, stepLabel, type LessonProgress } from '../course-progress';
+import { courseProgress, greeting, lessonStep, progressPercent, stepLabel, type LessonProgress } from '../course-progress';
 
 function lesson(position: number, overrides: Partial<LessonProgress> = {}): LessonProgress {
   return {
@@ -75,5 +75,23 @@ describe('greeting', () => {
     expect(greeting(12)).toBe('greeting.afternoon');
     expect(greeting(18)).toBe('greeting.evening');
     expect(greeting(3)).toBe('greeting.night');
+  });
+});
+
+describe('progressPercent', () => {
+  it('is the share of lessons done, from 0 to 100', () => {
+    expect(progressPercent(0, 24)).toBe(0);
+    expect(progressPercent(6, 24)).toBe(25);
+    expect(progressPercent(24, 24)).toBe(100);
+  });
+
+  it('shows 100 only when everything is done', () => {
+    expect(progressPercent(199, 200)).toBe(99);
+  });
+
+  it('is 0 for a course without lessons and never leaves 0 to 100', () => {
+    expect(progressPercent(0, 0)).toBe(0);
+    expect(progressPercent(5, 3)).toBe(100);
+    expect(progressPercent(-1, 3)).toBe(0);
   });
 });

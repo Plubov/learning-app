@@ -87,3 +87,12 @@ export function greeting(hour: number): TextKey {
   if (hour < 18) return 'greeting.afternoon';
   return 'greeting.evening';
 }
+
+/**
+ * How far along a course is, from 0 to 100: the share of its lessons
+ * finished, rounded down so 100 only shows when every lesson is done.
+ */
+export function progressPercent(done: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.floor((Math.min(Math.max(done, 0), total) / total) * 100);
+}

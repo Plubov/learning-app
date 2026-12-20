@@ -20,7 +20,7 @@ import { CardShadow, raised, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse, suggestActivities } from '@/lib/ai';
-import { stepLabel } from '@/lib/course-progress';
+import { progressPercent, stepLabel } from '@/lib/course-progress';
 import { dueReview, reviewStops } from '@/lib/review-stops';
 import { loadCourseOverview, removeCourse, removeSchedule, updateDeck } from '@/lib/courses';
 import { daysUntil, isValidDate } from '@/lib/exam';
@@ -183,6 +183,7 @@ export default function CourseScreen() {
   const lessons = course.lessons;
   const stageNow = currentStage(course.stages.length, lessons);
   const done = lessons.filter((l) => l.completed).length;
+  const percent = progressPercent(done, lessons.length);
   const next = lessons.find((l) => !l.completed) ?? null;
   const reviews = reviewStops(
     lessons.map((l) => ({ id: l.id, position: l.position, completed: l.completed, reviewed: l.reviewed })),
@@ -207,18 +208,18 @@ export default function CourseScreen() {
 
       <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
         <View style={styles.spread}>
-          <ThemedText style={[styles.heroCount, { color: theme.onHero }]}>
-            {done} / {lessons.length}
+          <ThemedText
+            style={[styles.heroCount, { color: theme.onHero }]}
+            accessibilityLabel={t('course.progressLabel', { n: percent })}>
+            {percent} %
           </ThemedText>
           <ThemedText type="small" style={{ color: theme.onHero }}>
             {course.scheduled ? `${t('course.week', { week, total: totalWeeks })} · ` : ''}
-            {t('course.lessonsDoneLabel')}
+            {t('course.lessonsDone', { done, total: lessons.length })}
           </ThemedText>
         </View>
         <View style={styles.heroTrack}>
-          <View
-            style={[styles.heroBar, { width: `${Math.round((done / Math.max(1, lessons.length)) * 100)}%` }]}
-          />
+          <View style={[styles.heroBar, { width: `${percent}%` }]} />
         </View>
         {course.scheduled && next && (
           <ThemedText type="small" style={{ color: theme.onHero }}>

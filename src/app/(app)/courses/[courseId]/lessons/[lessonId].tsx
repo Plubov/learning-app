@@ -11,7 +11,8 @@ import { raised, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { generatePractice, prepareConversation, regenerateLesson } from '@/lib/ai';
-import { loadLessonDetail, markLessonCompleted, type LessonDetail } from '@/lib/courses';
+import { CourseStepBar } from '@/components/session/course-step';
+import { loadLessonDetail, markLessonCompleted, type CourseStep, type LessonDetail } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
 import { ensureLessonPrepared, preloadLessonAfter } from '@/lib/lesson-preload';
 import type { FlowPage } from '@/lib/lesson-flow';
@@ -66,6 +67,8 @@ export default function LessonScreen() {
   const [reload, setReload] = useState(0);
   const [working, setWorking] = useState<Working>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  // The course's progress before and after the lesson just finished, for its result page.
+  const [step, setStep] = useState<CourseStep | null>(null);
   const [view, setView] = useState<View_>({ kind: 'overview' });
   // "Regenerate" asks first; then a note says it is done.
   const [regen, setRegen] = useState<'ask' | 'done' | null>(null);
@@ -205,12 +208,16 @@ export default function LessonScreen() {
           onFinished={() => {
             if (!completes) return;
             markLessonCompleted(lesson.id).then(
-              () => setReload((n) => n + 1),
+              (moved) => {
+                setStep(moved);
+                setReload((n) => n + 1);
+              },
               (reason: unknown) => setAiError(reason instanceof Error ? reason.message : String(reason)),
             );
           }}
           resultFooter={
             <>
+              {step && <CourseStepBar step={step} />}
               {aiError && <ThemedText style={{ color: theme.danger }}>{aiError}</ThemedText>}
               {completes && !lesson.completed ? (
                 <Button

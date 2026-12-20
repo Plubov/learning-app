@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { FlashcardSession, type FlashcardResult } from '@/components/flashcard-session';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { Screen } from '@/components/screen';
+import { CourseStepBar } from '@/components/session/course-step';
 import { PracticeSession } from '@/components/session/practice-session';
 import { SessionLayout } from '@/components/session/session-layout';
 import { ThemedText } from '@/components/themed-text';
@@ -19,6 +20,7 @@ import {
   loadLessonDetail,
   loadReviewData,
   markLessonCompleted,
+  type CourseStep,
   markReviewDone,
 } from '@/lib/courses';
 import { dailyPlan, type DailyPart, type DailyPlan } from '@/lib/daily-session';
@@ -39,8 +41,8 @@ type LessonPart = {
   /** For tapping a word for its translation. */
   courseId: string;
   teachFor?: (itemId: string) => TeachUnit | undefined;
-  /** Records that the lesson (or review stop) was finished. */
-  finish: () => Promise<void>;
+  /** Records that the lesson (or review stop) was finished; a lesson gives the course's progress step. */
+  finish: () => Promise<CourseStep | void>;
 };
 
 type PartState =
@@ -118,6 +120,7 @@ export default function DailySessionScreen() {
   const [part, setPart] = useState<PartState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0); // increased by "Try again"
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [step, setStep] = useState<CourseStep | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -214,12 +217,14 @@ export default function DailySessionScreen() {
         onFinished={() => {
           ready
             .finish()
+            .then((moved) => moved && setStep(moved))
             .catch((reason: unknown) =>
               setSaveError(reason instanceof Error ? reason.message : String(reason)),
             );
         }}
         resultFooter={
           <>
+            {step && <CourseStepBar step={step} />}
             {cards.done > 0 && (
               <ThemedText themeColor="textSecondary" style={styles.note}>
                 🃏 {t('daily.doneCards', { n: cards.done, points: cards.points })}
