@@ -1,3 +1,5 @@
+import { politeVariants } from '@/lib/politeness';
+
 /**
  * Text as it is stored: Unicode NFC and trimmed. Korean Hangul can be encoded
  * as whole syllables (NFC) or as separate letters (NFD); both look the same
@@ -69,11 +71,28 @@ function sentenceKey(text: string): string {
 }
 
 /**
+ * Whether a typed answer says the same as an accepted one in the other
+ * speech level: formal -습니다 / -ㅂ니다 against polite -아요 / -어요, either
+ * way round (반갑습니다 = 반가워요; see politeness.ts). Spaces and
+ * punctuation are set aside as in typedMatches.
+ */
+function sameInOtherLevel(typed: string, accepted: readonly string[]): boolean {
+  const key = sentenceKey(typed);
+  if (key === '') return false;
+  const keys = new Set(accepted.map(sentenceKey));
+  return (
+    politeVariants(typed).some((variant) => keys.has(sentenceKey(variant))) ||
+    accepted.some((answer) => politeVariants(answer).some((variant) => sentenceKey(variant) === key))
+  );
+}
+
+/**
  * Whether a typed answer is one of the right ones. Each is compared like
  * answersMatch (alternatives with " / ", optional brackets) and also with
  * case, punctuation and spaces set aside, so "저는 학생이에요" matches
- * "저는학생이에요." Words and endings must still be right: a wrong particle
- * is wrong.
+ * "저는학생이에요." The formal and the polite speech level both count
+ * (반갑습니다 for 반가워요). Words and endings must still be right
+ * otherwise: a wrong particle is wrong.
  */
 export function typedMatches(typed: string, answers: readonly string[]): boolean {
   const key = sentenceKey(typed);
@@ -81,7 +100,8 @@ export function typedMatches(typed: string, answers: readonly string[]): boolean
   return answers.some(
     (answer) =>
       answersMatch(typed, answer) ||
-      acceptedAnswers(answer).some((accepted) => sentenceKey(accepted) === key),
+      acceptedAnswers(answer).some((accepted) => sentenceKey(accepted) === key) ||
+      sameInOtherLevel(typed, acceptedAnswers(answer)),
   );
 }
 
@@ -131,13 +151,15 @@ export type Closeness = 'exact' | 'close' | 'wrong';
  *   exact  matches as answersMatch does (alternatives, optional brackets)
  *   close  matches once spaces, punctuation and blanks are set aside, with
  *          a few typos forgiven (allowedTypos); any one alternative or all
- *          of them together count
+ *          of them together count; or says the same in the other speech
+ *          level (반갑습니다 for 반가워요, see sameInOtherLevel)
  *   wrong  otherwise
  */
 export function answerCloseness(typed: string, expected: string): Closeness {
   if (answersMatch(typed, expected)) return 'exact';
   const key = looseKey(typed);
   if (key === '') return 'wrong';
+  if (sameInOtherLevel(typed, acceptedAnswers(expected))) return 'close';
   const candidates = new Set([looseKey(expected), ...acceptedAnswers(expected).map(looseKey)]);
   candidates.delete('');
   for (const candidate of candidates) {

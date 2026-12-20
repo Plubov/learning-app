@@ -70,9 +70,13 @@ Card types:
   `text.ts`): case, spaces, punctuation and blanks ("___", "~") do not
   matter, one alternative of "A / B" or both together count, and small
   typos are forgiven (none up to 3 letters, then one per 6 letters, at most
-  3; Korean counted in jamo). Such an answer counts as right and shows
-  "Close enough" with the exact form on the card. Lesson exercises stay
-  strict about words and endings.
+  3; Korean counted in jamo). The other speech level also counts: the
+  formal -습니다 / -ㅂ니다 (-습니까) for the polite -아요 / -어요 and the
+  other way round, irregular verbs included (반갑습니다 = 반가워요;
+  `politeVariants` in `politeness.ts`). Such an answer counts as right and
+  shows "Close enough" with the exact form on the card. Lesson exercises
+  stay strict about words and endings, except that the other speech level
+  is accepted there too (`typedMatches`).
   "Can't listen right now" on a listening card takes all listening cards out
   of the current session without recording anything, so they stay due and
   come back in the next session ("I can listen now" at the end of the
