@@ -186,3 +186,23 @@ describe('editDistance and allowedTypos', () => {
     expect([3, 4, 6, 12, 30].map(allowedTypos)).toEqual([0, 1, 1, 2, 3]);
   });
 });
+
+describe('speech levels', () => {
+  it('counts the formal form of a polite flashcard as close (right)', () => {
+    expect(answerCloseness('만나서 반갑습니다', '만나서 반가워요')).toBe('close');
+  });
+
+  it('counts the polite form of a formal flashcard as close (right)', () => {
+    expect(answerCloseness('감사해요', '감사합니다')).toBe('close');
+  });
+
+  it('accepts either level in typed sentences, without spaces', () => {
+    expect(typedMatches('저는 학생입니다', ['저는 학생이에요'])).toBe(true);
+    expect(typedMatches('밥을먹어요', ['밥을 먹습니다.'])).toBe(true);
+  });
+
+  it('still rejects another word in the other level', () => {
+    expect(answerCloseness('만나서 고맙습니다', '만나서 반가워요')).toBe('wrong');
+    expect(typedMatches('저는 의사입니다', ['저는 학생이에요'])).toBe(false);
+  });
+});
