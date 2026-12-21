@@ -9,8 +9,12 @@
  *     that deck only, whether it is active or paused.
  * Cards of priority decks come first.
  */
+import { keepCards, keptCards } from '@/lib/card-cache';
 import { daysUntil, EARLY_REVIEW_DAYS } from '@/lib/exam';
+import { withTimeout } from '@/lib/network';
+import { applyPending } from '@/lib/outbox-core';
 import {
+  isDueInSession,
   isListeningUnlocked,
   newItemAllowance,
   orderSession,
@@ -19,6 +23,7 @@ import {
   spreadSiblings,
   startOfLocalDay,
 } from '@/lib/review-session';
+import { pendingReviews } from '@/lib/review-outbox';
 import type { CardRow } from '@/lib/scheduling';
 import { supabase } from '@/lib/supabase';
 
@@ -213,4 +218,33 @@ export async function loadSessionCards(extraNew: number, deckId?: string): Promi
     cards: spreadSiblings(orderSession(ordered, newCards)),
     moreNewAvailable: picked.length < (newItems.data ?? []).length,
   };
+}
+
+/** How long loading may take before the kept cards are used instead (weak connections). */
+const LOAD_MS = 12000;
+
+/**
+ * Like loadSessionCards, but made for weak connections: ratings still in
+ * the outbox are laid over the loaded cards, a normal session is kept on
+ * the device, and without a connection the kept session is used (only its
+ * cards that are due now). `offline` tells the screen which one it got.
+ */
+export async function loadSessionCardsOrKept(
+  extraNew: number,
+  deckId?: string,
+): Promise<SessionCards & { offline: boolean }> {
+  const key = deckId ?? 'all';
+  const now = new Date();
+  const pending = await pendingReviews();
+  try {
+    const session = await withTimeout(loadSessionCards(extraNew, deckId), LOAD_MS);
+    const cards = applyPending(session.cards, pending, now);
+    if (extraNew === 0) await keepCards(key, cards);
+    return { ...session, cards, offline: false };
+  } catch (reason) {
+    const kept = await keptCards(key);
+    if (!kept) throw reason;
+    const due = applyPending(kept, pending, now).filter((card) => isDueInSession(card.due_at, now));
+    return { cards: due, moreNewAvailable: false, offline: true };
+  }
 }

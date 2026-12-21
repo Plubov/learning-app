@@ -37,6 +37,7 @@ export const en = {
   'step.done': 'Open lesson',
 
   'home.nextReady': 'Your next lesson is ready.',
+  'home.offline': '☁️ No connection: your flashcards work from this phone and sync later. Lessons need a connection.',
   'home.whatLearn': 'What would you like to learn?',
   'home.courseOverview': 'Course overview and tutor',
   'home.firstCourse.title': '🚀 Start your first course',
@@ -510,6 +511,9 @@ export const en = {
   'review.correct': 'Correct',
   'review.close': 'Close enough ✓ (you typed: {value})',
   'review.youTyped': 'You typed: {value}',
+  'review.offline': '☁️ Offline: cards kept on this phone',
+  'review.waiting': '{n} waiting to sync',
+  'review.rejected': '{n} could not be saved',
   'review.checking': 'Checking whether {value} also fits…',
   'review.synonym': 'Also right ✓ (you typed: {value})',
   'review.dontKnow': 'I don’t know',

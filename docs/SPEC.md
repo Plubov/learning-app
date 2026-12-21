@@ -32,6 +32,36 @@ backend; a user sees the same state on every device.
 Exercise results are written to the same event log as card reviews and
 influence mastery, but do not replace a scheduled review.
 
+## Without a connection
+
+Flashcards work without a connection (Carlos, 2026-12-21: short losses of
+connection made the app unusable), on the website as well:
+
+- A rating is kept on the phone first (the outbox, `review-outbox.ts`) and
+  the next card comes at once; the outbox sends the ratings in the order
+  made, in the background, whenever there is a connection (at once, when
+  the connection comes back, when the app comes to the front, every 20
+  seconds). Each carries an id made on the phone (`review_events.client_id`):
+  one sent again after a lost answer is saved only once. A rating the
+  database refuses is kept aside and counted, never dropped. Scheduling
+  runs on the phone anyway (ts-fsrs), so nothing waits for the server.
+- The cards of today's session are kept on the phone whenever they are
+  loaded (Home does it on every visit; `card-cache.ts`), and each rating
+  updates the kept card. Without a connection (or no answer within 12
+  seconds) a session starts from them; ratings still waiting are laid over
+  freshly loaded cards, so a card rated offline does not come back.
+- Points, lucky bonuses and the daily goal are decided by the database:
+  they appear when the ratings arrive. The card screen shows "Offline" and
+  "N waiting to sync" while that is so. No streak freeze is used while
+  ratings are waiting (they may complete the day that looks missed).
+- Home says it is offline instead of an error, and the daily session is
+  the flashcards alone. The AI check of typed answers is skipped offline.
+- The website opens without a connection: a service worker
+  (`public/sw.js`) keeps the app's files; the page itself comes from the
+  network first, so a new version is always picked up.
+- Lessons, courses and everything with AI still need a connection
+  (lesson answers: later, the same outbox).
+
 ## Knowledge model
 
 - Item: the smallest thing that can be known. For Korean: a word or a grammar

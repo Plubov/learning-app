@@ -31,9 +31,11 @@ import {
   type ReviewRating,
   type Scheduler,
 } from '@/lib/scheduling';
-import { loadSessionCards, type SessionCard } from '@/lib/session-cards';
+import { updateKeptCard } from '@/lib/card-cache';
+import { newClientId, type QueuedReview } from '@/lib/outbox-core';
+import { onReviewSynced, queueReview, useWaitingReviews } from '@/lib/review-outbox';
+import { loadSessionCardsOrKept, type SessionCard } from '@/lib/session-cards';
 import { getAutoplay, setAutoplay, speakKorean, stopSpeaking } from '@/lib/speech';
-import { supabase } from '@/lib/supabase';
 import { answerCloseness, cleanText } from '@/lib/text';
 import { deviceTimeZone } from '@/lib/time-zone';
 
@@ -72,16 +74,6 @@ type Typed = {
   /** AI found it means the same (여자 for 여성); `feedback` says how the two differ. */
   synonym?: boolean;
   feedback?: string;
-};
-
-/** What record_review returns (see count_activity in the points migration). */
-type ReviewResult = {
-  reviews_today: number;
-  goal: number;
-  points: number;
-  goal_reached: boolean;
-  /** Lucky extra rubies (usually 0; missing from older servers). */
-  bonus?: number;
 };
 
 /** How a flashcard session ended (for the daily session, which goes on after it). */
@@ -127,6 +119,12 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   const [answer, setAnswer] = useState('');
   const [shownAt, setShownAt] = useState(0); // when the current card appeared
   const [saving, setSaving] = useState(false);
+  // The cards came from the device: no connection when the session started.
+  const [offline, setOffline] = useState(false);
+  const outbox = useWaitingReviews();
+  // Ratings of this session not confirmed by the database yet: their points
+  // arrive when it has saved them (right away with a connection).
+  const ownReviews = useRef(new Set<string>());
   const [doneCount, setDoneCount] = useState(0);
   const [points, setPoints] = useState(0); // earned in this session
   const [lucky, setLucky] = useState<Lucky | null>(null); // the last lucky review
@@ -148,6 +146,19 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   const skipListeningRef = useRef(false);
   // Stable function, so the running transition is not restarted on re-render.
   const endGoal = useCallback(() => setGoalShown(true), []);
+
+  // Points, lucky bonuses and the daily goal come from the database once it
+  // has saved a rating of this session.
+  useEffect(
+    () =>
+      onReviewSynced((synced) => {
+        if (!ownReviews.current.delete(synced.clientId)) return;
+        setPoints((sum) => sum + synced.points);
+        if (synced.bonus > 0) setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: synced.bonus }));
+        if (synced.goalReached) setGoalReached(true);
+      }),
+    [],
+  );
 
   useEffect(() => {
     getAutoplay().then(setAutoplayState, () => setAutoplayState(true));
@@ -180,7 +191,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   useEffect(() => {
     let active = true;
     const now = new Date();
-    Promise.all([createScheduler(), loadSessionCards(extraNew, deckId)])
+    Promise.all([createScheduler(), loadSessionCardsOrKept(extraNew, deckId)])
       .then(async ([newScheduler, session]) => {
         const dates = [...new Set(session.cards.map((c) => c.item.exam_date))];
         const forExams: Record<string, Scheduler> = {};
@@ -204,6 +215,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
           setQueue(cards);
         }
         setMoreNewAvailable(session.moreNewAvailable);
+        setOffline(session.offline);
         setShownAt(new Date().getTime());
       },
       (reason: unknown) => {
@@ -397,35 +409,41 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
 
     setSaving(true);
     setError(null);
-    const { data, error } = await supabase.rpc('record_review', {
-      p_card_id: card.id,
-      p_rating: rating,
-      p_reviewed_at: now.toISOString(),
-      p_schedule: schedule,
-      p_duration_ms: now.getTime() - shownAt,
-      p_device_id: await getDeviceId(),
-      p_time_zone: deviceTimeZone(),
-      // Recognition and listening are self-graded: no typed answer, correctness not checked.
-      ...(revealed.typed && {
-        p_correct: revealed.typed.correct,
-        p_response: revealed.typed.dontKnow
-          ? { type: 'dont_know' }
-          : { type: 'text', value: revealed.typed.value, ...(revealed.typed.synonym ? { checked: 'ai' } : {}) },
-      }),
-    });
-    setSaving(false);
-    if (error) {
-      setError(error.message); // the card stays, so the rating can be retried
+    const clientId = newClientId();
+    const review: QueuedReview = {
+      clientId,
+      cardId: card.id,
+      args: {
+        p_card_id: card.id,
+        p_rating: rating,
+        p_reviewed_at: now.toISOString(),
+        p_schedule: schedule,
+        p_duration_ms: now.getTime() - shownAt,
+        p_device_id: await getDeviceId(),
+        p_time_zone: deviceTimeZone(),
+        p_client_id: clientId,
+        // Recognition and listening are self-graded: no typed answer, correctness not checked.
+        ...(revealed.typed && {
+          p_correct: revealed.typed.correct,
+          p_response: revealed.typed.dontKnow
+            ? { type: 'dont_know' }
+            : { type: 'text', value: revealed.typed.value, ...(revealed.typed.synonym ? { checked: 'ai' as const } : {}) },
+        }),
+      },
+    };
+    // Kept on the device first and sent in the background (review-outbox.ts):
+    // the next card comes at once, with or without a connection.
+    try {
+      ownReviews.current.add(clientId);
+      await queueReview(review);
+      await updateKeptCard(card.id, schedule);
+    } catch (reason) {
+      ownReviews.current.delete(clientId);
+      setSaving(false);
+      setError(reason instanceof Error ? reason.message : String(reason)); // the card stays
       return;
     }
-    // jsonb arrives typed only as "Json"; its shape is fixed by the migration.
-    const result = data as unknown as ReviewResult | null;
-    if (result) {
-      setPoints(points + result.points);
-      const bonus = result.bonus ?? 0;
-      if (bonus > 0) setLucky((last) => ({ id: (last?.id ?? 0) + 1, amount: bonus }));
-    }
-    if (result?.goal_reached) setGoalReached(true);
+    setSaving(false);
 
     const rest = queue.slice(1);
     // "Again" and learning steps are due within minutes: show them again at the end.
@@ -455,6 +473,17 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
             </Pressable>
           )}
         </View>
+        {(offline || outbox.waiting > 0 || outbox.rejected > 0) && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {[
+              offline ? t('review.offline') : null,
+              outbox.waiting > 0 ? t('review.waiting', { n: outbox.waiting }) : null,
+              outbox.rejected > 0 ? t('review.rejected', { n: outbox.rejected }) : null,
+            ]
+              .filter((part) => part !== null)
+              .join(' · ')}
+          </ThemedText>
+        )}
         <ThemedText type="smallBold" style={styles.instruction}>
           {instruction}
         </ThemedText>
