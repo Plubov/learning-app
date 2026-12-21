@@ -174,12 +174,14 @@ function endsInConsonant(word: string): boolean | null {
  * Whether the typed answer is the stored Korean word with a particle
  * attached (이름이 for 이름, 의사는 for 의사), with the form of the particle
  * that the word's last letter needs. Only adding to the stored word counts,
- * never taking something off the typed one (아이 is not 아 + 이).
+ * never taking something off the typed one (아이 is not 아 + 이). Only for
+ * words of two syllables or more.
  */
 export function withParticle(typed: string, expected: string): boolean {
   const word = sentenceKey(expected);
   const given = sentenceKey(typed);
-  if (word === '' || !given.startsWith(word) || given === word) return false;
+  // A one-syllable word plus a "particle" is too often another word (사랑 is not 사 + 랑, 기도 not 기 + 도).
+  if ([...word].length < 2 || !given.startsWith(word) || given === word) return false;
   const consonant = endsInConsonant(word);
   if (consonant === null) return false;
   const rest = given.slice(word.length);

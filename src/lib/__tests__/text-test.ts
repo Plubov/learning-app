@@ -225,4 +225,9 @@ describe('particles on a flashcard word', () => {
     expect(withParticle('아이', '아')).toBe(false); // 아 ends in a vowel: 이 does not fit
     expect(answerCloseness('이름표', '이름')).toBe('wrong');
   });
+
+  it('does not apply to one-syllable words, where it would accept other words', () => {
+    expect(withParticle('사랑', '사')).toBe(false);
+    expect(withParticle('기도', '기')).toBe(false);
+  });
 });
