@@ -5,6 +5,7 @@ import { AchievementOverlay } from '@/components/achievements';
 import { AreaChoice } from '@/components/area-choice';
 import { FloatingTabBarHost } from '@/components/floating-tab-bar';
 import { loadChosenAreas } from '@/lib/areas-data';
+import { startOutbox } from '@/lib/review-outbox';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -20,6 +21,8 @@ export default function AppLayout() {
   // answer is on its way, and if the profile cannot be read (offline), the
   // app opens as usual, so a start never waits for it.
   const [areasMissing, setAreasMissing] = useState(false);
+  // Flashcard ratings made offline are sent from here on, whatever screen is open.
+  useEffect(startOutbox, []);
   useEffect(() => {
     loadChosenAreas().then(
       (areas) => setAreasMissing(areas === null),

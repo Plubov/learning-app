@@ -23,7 +23,8 @@ import { checkAchievements } from '@/lib/achievements';
 import { loadGoalStatus, syncTimeZone, type GoalStatus } from '@/lib/daily-goal';
 import { currentCourse, dailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
-import { loadSessionCards } from '@/lib/session-cards';
+import { isOnline } from '@/lib/network';
+import { loadSessionCardsOrKept } from '@/lib/session-cards';
 import { supabase } from '@/lib/supabase';
 
 /** Wraps a loader that throws into the {data, error} form useFocusQuery expects. */
@@ -65,8 +66,9 @@ export default function HomeScreen() {
   const { data: courses, error: coursesError } = useFocusQuery(loadCourses);
 
   // Cards in today's session (due reviews plus new words within the daily
-  // limit), loaded exactly like the review screen does.
-  const loadDue = useCallback(() => settled(loadSessionCards(0)), []);
+  // limit), loaded exactly like the review screen does; this also keeps
+  // them on the phone, and without a connection the kept ones are counted.
+  const loadDue = useCallback(() => settled(loadSessionCardsOrKept(0)), []);
   const { data: today } = useFocusQuery(loadDue);
 
   // A collected challenge reward changes the ruby total: a new version reloads it.
@@ -96,7 +98,9 @@ export default function HomeScreen() {
   // The course to continue: the one worked on last that still has a lesson open.
   const current = courses ? currentCourse(courses) : null;
   // undefined while loading; null when there is nothing to do today.
-  const plan = courses && today ? dailyPlan(courses, dueCount) : undefined;
+  // Without a connection (courses not loaded) the daily session is the flashcards alone.
+  const plan = today ? (courses ? dailyPlan(courses, dueCount) : coursesError ? dailyPlan([], dueCount) : undefined) : undefined;
+  const offline = today?.offline === true || !isOnline();
 
   return (
     <Screen>
@@ -148,8 +152,10 @@ export default function HomeScreen() {
         )}
       </View>
 
-      {(error ?? coursesError) && (
-        <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
+      {offline ? (
+        <ThemedText themeColor="textSecondary">{t('home.offline')}</ThemedText>
+      ) : (
+        (error ?? coursesError) && <ThemedText style={{ color: theme.danger }}>{error ?? coursesError}</ThemedText>
       )}
 
       {/* A freeze covered missed days just now: said once. */}

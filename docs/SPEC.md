@@ -32,6 +32,49 @@ backend; a user sees the same state on every device.
 Exercise results are written to the same event log as card reviews and
 influence mastery, but do not replace a scheduled review.
 
+## Without a connection
+
+Flashcards work without a connection (Carlos, 2026-12-21: short losses of
+connection made the app unusable), on the website as well:
+
+- A rating is kept on the phone first (the outbox, `review-outbox.ts`) and
+  the next card comes at once; the outbox sends the ratings in the order
+  made, in the background, whenever there is a connection (at once, when
+  the connection comes back, when the app comes to the front, every 20
+  seconds). Each carries an id made on the phone (`review_events.client_id`):
+  one sent again after a lost answer is saved only once. A rating the
+  database refuses is kept aside and counted, never dropped. Scheduling
+  runs on the phone anyway (ts-fsrs), so nothing waits for the server.
+- The cards of today's session are kept on the phone whenever they are
+  loaded (Home does it on every visit; `card-cache.ts`), and each rating
+  updates the kept card. Without a connection (or no answer within 12
+  seconds) a session starts from them; ratings still waiting are laid over
+  freshly loaded cards, so a card rated offline does not come back.
+- Points, lucky bonuses and the daily goal are decided by the database:
+  they appear when the ratings arrive. The card screen shows "Offline" and
+  "N waiting to sync" while that is so. No streak freeze is used while
+  ratings are waiting (they may complete the day that looks missed).
+- Home says it is offline instead of an error, and the daily session is
+  the flashcards alone. The AI check of typed answers is skipped offline.
+- The website opens without a connection: a service worker
+  (`public/sw.js`) keeps the app's files; the page itself comes from the
+  network first, so a new version is always picked up.
+- Starting without a connection keeps the learner signed in: the login
+  token (valid an hour) cannot be renewed offline, and supabase-js retries
+  for about half a minute and then reports no session. The app then opens
+  with the session kept on the phone (at once when the device knows it is
+  offline, otherwise after 3 seconds; `session.tsx`); it is renewed when
+  the connection is back, and supabase-js removes it only when the sign-in
+  was really refused.
+- After the last card the end waits up to 1.5 seconds for the last ratings
+  to arrive, so the points and the daily goal page are not missed; the
+  daily session's plan waits at most 12 seconds before it starts the
+  flashcards from the phone. A rating that arrived twice (`23505`) counts
+  as saved; passing database errors are retried. Two tabs share one
+  outbox (each merges what the other stored before writing).
+- Lessons, courses and everything with AI still need a connection
+  (lesson answers: later, the same outbox).
+
 ## Knowledge model
 
 - Item: the smallest thing that can be known. For Korean: a word or a grammar
@@ -73,14 +116,17 @@ Card types:
   3; Korean counted in jamo). The other speech level also counts: the
   formal -습니다 / -ㅂ니다 (-습니까) for the polite -아요 / -어요 and the
   other way round, irregular verbs included (반갑습니다 = 반가워요;
-  `politeVariants` in `politeness.ts`). Such an answer counts as right and
+  `politeVariants` in `politeness.ts`). The stored word with a particle
+  attached also counts (이름이, 이름은 for 이름; the particle's form must
+  fit the word's last letter; `withParticle`). Such an answer counts as right and
   shows "Close enough" with the exact form on the card. Lesson exercises
   stay strict about words and endings, except that the other speech level
   is accepted there too (`typedMatches`). Korean typed on a flashcard that
   matches none of this is checked by AI (`checkAnswer`, kind 'flashcard'):
   another word with the same meaning (여자 for 여성) counts as right and
   shows "Also right", with a line on how the two differ; it is stored with
-  `checked: 'ai'`. Without AI (offline, daily limit) the app's verdict stays.
+  `checked: 'ai'`. Without AI (offline, daily limit, or no answer within 6
+  seconds) the app's verdict stays; offline it is not even asked.
   "Can't listen right now" on a listening card takes all listening cards out
   of the current session without recording anything, so they stay due and
   come back in the next session ("I can listen now" at the end of the

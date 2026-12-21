@@ -858,6 +858,7 @@ export type Database = {
         Row: {
           bonus_points: number
           card_id: string | null
+          client_id: string | null
           correct: boolean | null
           created_at: string
           device_id: string | null
@@ -874,6 +875,7 @@ export type Database = {
         Insert: {
           bonus_points?: number
           card_id?: string | null
+          client_id?: string | null
           correct?: boolean | null
           created_at?: string
           device_id?: string | null
@@ -889,6 +891,7 @@ export type Database = {
         Update: {
           bonus_points?: number
           card_id?: string | null
+          client_id?: string | null
           correct?: boolean | null
           created_at?: string
           device_id?: string | null
@@ -1169,6 +1172,7 @@ export type Database = {
       record_review: {
         Args: {
           p_card_id: string
+          p_client_id?: string
           p_correct?: boolean
           p_device_id?: string
           p_duration_ms?: number

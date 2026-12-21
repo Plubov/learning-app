@@ -286,6 +286,7 @@ delete only.
 | duration_ms | int | |
 | reviewed_at | timestamptz | time on the device |
 | device_id | text | for sync debugging |
+| client_id | uuid null | made on the device for each card review; unique per user. A review sent again (offline outbox, lost answer on a weak connection) is recognised by it and not saved twice |
 
 No update or delete policy exists for this table, and the API roles have no
 UPDATE or DELETE privilege on it. Rows only disappear by cascade when the
@@ -296,7 +297,8 @@ Card reviews are saved through the database function `record_review`, which
 in one transaction updates the card's schedule, appends the event, sets
 `items.introduced_at` on the first review and updates the day's row in
 `daily_activity` (through `count_activity`). The app does not write these
-separately.
+separately. With `p_client_id` already stored it changes nothing and
+answers with `duplicate: true`, so the app can safely send a review again.
 
 Quiz answers are saved through `record_quiz_answer` (lesson, item, correct,
 response, time): one event with rating 3 (correct) or 1 (wrong) and no card.

@@ -35,6 +35,7 @@ export const ko: Record<TextKey, string> = {
   'step.done': '레슨 열기',
 
   'home.nextReady': '다음 레슨이 준비됐어요.',
+  'home.offline': '☁️ 연결 없음: 플래시카드는 이 폰에서 계속되고 나중에 동기화돼요. 레슨은 연결이 필요해요.',
   'home.whatLearn': '무엇을 배우고 싶으세요?',
   'home.courseOverview': '코스 개요와 튜터',
   'home.firstCourse.title': '🚀 첫 코스를 시작해 보세요',
@@ -508,6 +509,9 @@ export const ko: Record<TextKey, string> = {
   'review.correct': '정답',
   'review.close': '거의 맞았어요 ✓ (입력한 답: {value})',
   'review.youTyped': '입력한 답: {value}',
+  'review.offline': '☁️ 오프라인: 이 폰에 저장된 카드',
+  'review.waiting': '{n}개 동기화 대기 중',
+  'review.rejected': '{n}개 저장 실패',
   'review.checking': '{value}도 맞는지 확인하는 중…',
   'review.synonym': '이것도 맞아요 ✓ (입력한 답: {value})',
   'review.dontKnow': '모르겠어요',

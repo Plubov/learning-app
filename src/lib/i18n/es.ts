@@ -35,6 +35,7 @@ export const es: Record<TextKey, string> = {
   'step.done': 'Abrir la lección',
 
   'home.nextReady': 'Tu próxima lección está lista.',
+  'home.offline': '☁️ Sin conexión: tus tarjetas funcionan desde este móvil y se sincronizan después. Las lecciones necesitan conexión.',
   'home.whatLearn': '¿Qué te gustaría aprender?',
   'home.courseOverview': 'Vista del curso y tutor',
   'home.firstCourse.title': '🚀 Empieza tu primer curso',
@@ -508,6 +509,9 @@ export const es: Record<TextKey, string> = {
   'review.correct': 'Correcto',
   'review.close': 'Casi exacto ✓ (escribiste: {value})',
   'review.youTyped': 'Escribiste: {value}',
+  'review.offline': '☁️ Sin conexión: tarjetas guardadas en este móvil',
+  'review.waiting': '{n} esperando sincronizar',
+  'review.rejected': '{n} no se pudieron guardar',
   'review.checking': 'Comprobando si {value} también vale…',
   'review.synonym': 'También correcto ✓ (escribiste: {value})',
   'review.dontKnow': 'No lo sé',

@@ -2,6 +2,7 @@ import {
   acceptedAnswers,
   allowedTypos,
   answerCloseness,
+  withParticle,
   answersMatch,
   cleanOptionalText,
   cleanText,
@@ -204,5 +205,29 @@ describe('speech levels', () => {
   it('still rejects another word in the other level', () => {
     expect(answerCloseness('만나서 고맙습니다', '만나서 반가워요')).toBe('wrong');
     expect(typedMatches('저는 의사입니다', ['저는 학생이에요'])).toBe(false);
+  });
+});
+
+describe('particles on a flashcard word', () => {
+  it('counts the stored noun with a fitting particle as close (right)', () => {
+    expect(answerCloseness('이름이', '이름')).toBe('close');
+    expect(answerCloseness('이름은', '이름')).toBe('close');
+    expect(answerCloseness('의사가', '의사')).toBe('close');
+    expect(answerCloseness('학교에서', '학교')).toBe('close');
+  });
+
+  it('needs the form of the particle that fits the last letter', () => {
+    expect(withParticle('이름가', '이름')).toBe(false);
+    expect(withParticle('의사이', '의사')).toBe(false);
+  });
+
+  it('only adds to the stored word, never takes from the typed one', () => {
+    expect(withParticle('아이', '아')).toBe(false); // 아 ends in a vowel: 이 does not fit
+    expect(answerCloseness('이름표', '이름')).toBe('wrong');
+  });
+
+  it('does not apply to one-syllable words, where it would accept other words', () => {
+    expect(withParticle('사랑', '사')).toBe(false);
+    expect(withParticle('기도', '기')).toBe(false);
   });
 });

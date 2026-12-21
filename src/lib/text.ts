@@ -155,11 +155,45 @@ export type Closeness = 'exact' | 'close' | 'wrong';
  *          level (반갑습니다 for 반가워요, see sameInOtherLevel)
  *   wrong  otherwise
  */
+/**
+ * The particles a Korean noun can carry, by whether the noun ends in a
+ * consonant (받침): 이름이, 이름은, 이름을 but 의사가, 의사는, 의사를.
+ */
+const PARTICLES_AFTER_CONSONANT = ['이', '은', '을', '과', '으로', '이랑', '이에요', '이야'];
+const PARTICLES_AFTER_VOWEL = ['가', '는', '를', '와', '로', '랑', '예요', '야'];
+const PARTICLES_ANY = ['도', '의', '에', '에서', '에게', '한테', '만', '하고', '까지', '부터', '처럼', '보다'];
+
+/** Whether the last letter of a Korean word ends in a consonant (has a 받침). */
+function endsInConsonant(word: string): boolean | null {
+  const code = word.charCodeAt(word.length - 1);
+  if (code < 0xac00 || code > 0xd7a3) return null;
+  return (code - 0xac00) % 28 !== 0;
+}
+
+/**
+ * Whether the typed answer is the stored Korean word with a particle
+ * attached (이름이 for 이름, 의사는 for 의사), with the form of the particle
+ * that the word's last letter needs. Only adding to the stored word counts,
+ * never taking something off the typed one (아이 is not 아 + 이). Only for
+ * words of two syllables or more.
+ */
+export function withParticle(typed: string, expected: string): boolean {
+  const word = sentenceKey(expected);
+  const given = sentenceKey(typed);
+  // A one-syllable word plus a "particle" is too often another word (사랑 is not 사 + 랑, 기도 not 기 + 도).
+  if ([...word].length < 2 || !given.startsWith(word) || given === word) return false;
+  const consonant = endsInConsonant(word);
+  if (consonant === null) return false;
+  const rest = given.slice(word.length);
+  return [...(consonant ? PARTICLES_AFTER_CONSONANT : PARTICLES_AFTER_VOWEL), ...PARTICLES_ANY].includes(rest);
+}
+
 export function answerCloseness(typed: string, expected: string): Closeness {
   if (answersMatch(typed, expected)) return 'exact';
   const key = looseKey(typed);
   if (key === '') return 'wrong';
   if (sameInOtherLevel(typed, acceptedAnswers(expected))) return 'close';
+  if (acceptedAnswers(expected).some((answer) => withParticle(typed, answer))) return 'close';
   const candidates = new Set([looseKey(expected), ...acceptedAnswers(expected).map(looseKey)]);
   candidates.delete('');
   for (const candidate of candidates) {

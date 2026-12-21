@@ -3,6 +3,7 @@
  * streak.ts; this file only talks to the database.
  */
 import { currentStreak, freezeState, longestStreak, streakLook, toIsoDate, weeklyStreak, type StreakLook } from '@/lib/streak';
+import { pendingReviews } from '@/lib/review-outbox';
 import { supabase } from '@/lib/supabase';
 import { lastDays, valuesByDay } from '@/lib/trend';
 import { deviceTimeZone } from '@/lib/time-zone';
@@ -71,9 +72,12 @@ export async function loadGoalStatus(): Promise<GoalStatus> {
   // Missed days that freezes cover now are stored first; if that fails
   // (e.g. offline) the streak shows without them and it is tried again.
   const frozenDates = (frozen.data ?? []).map((f) => f.local_date);
+  // Reviews made offline may still be on their way: they could complete a
+  // day that looks missed, so no freeze is used until they have arrived.
+  const waiting = (await pendingReviews()).length > 0;
   const freezes = freezeState(metDates, frozenDates, today);
   let frozeNow: string[] = [];
-  if (freezes.toUse.length > 0) {
+  if (freezes.toUse.length > 0 && !waiting) {
     const { error } = await supabase
       .from('streak_freezes')
       .insert(freezes.toUse.map((local_date) => ({ local_date })));
