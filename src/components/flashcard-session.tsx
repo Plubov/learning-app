@@ -33,7 +33,7 @@ import {
 } from '@/lib/scheduling';
 import { updateKeptCard } from '@/lib/card-cache';
 import { newClientId, type QueuedReview } from '@/lib/outbox-core';
-import { onReviewSynced, queueReview, useWaitingReviews } from '@/lib/review-outbox';
+import { flushOutbox, onReviewSynced, queueReview, useWaitingReviews } from '@/lib/review-outbox';
 import { loadSessionCardsOrKept, type SessionCard } from '@/lib/session-cards';
 import { getAutoplay, setAutoplay, speakKorean, stopSpeaking } from '@/lib/speech';
 import { answerCloseness, cleanText } from '@/lib/text';
@@ -63,6 +63,8 @@ type Revealed = {
 
 /** How long the AI check of a typed answer may take before the app's own verdict stands (weak connections). */
 const AI_CHECK_MS = 6000;
+/** How long the end waits for the last ratings to reach the database. */
+const SETTLE_MS = 1500;
 
 type Typed = {
   value: string;
@@ -125,7 +127,26 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   // Ratings of this session not confirmed by the database yet: their points
   // arrive when it has saved them (right away with a connection).
   const ownReviews = useRef(new Set<string>());
+  // After the last card: the last ratings had a moment to arrive (with
+  // them the points and whether the daily goal was reached), so the end
+  // and the goal page show what was earned.
   const [doneCount, setDoneCount] = useState(0);
+  // The number of ratings when the end last settled: a new rating (after
+  // "Learn more") makes it wait again.
+  const [settledAt, setSettledAt] = useState(-1);
+  const empty = queue !== null && queue.length === 0;
+  useEffect(() => {
+    if (!empty) return;
+    let active = true;
+    const rated = doneCount;
+    Promise.race([flushOutbox(), new Promise((resolve) => setTimeout(resolve, SETTLE_MS))]).finally(
+      () => active && setSettledAt(rated),
+    );
+    return () => {
+      active = false;
+    };
+  }, [empty, doneCount]);
+  const settled = settledAt === doneCount;
   const [points, setPoints] = useState(0); // earned in this session
   const [lucky, setLucky] = useState<Lucky | null>(null); // the last lucky review
   const [autoplay, setAutoplayState] = useState<boolean | null>(null); // null = loading
@@ -274,6 +295,13 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
   }
 
   const card = queue[0];
+  if (!card && !settled) {
+    return (
+      <Screen>
+        <ThemedText themeColor="textSecondary">{t('common.loading')}</ThemedText>
+      </Screen>
+    );
+  }
   if (!card && onDone) {
     // The daily session goes on; skipped listening cards simply stay due.
     return (

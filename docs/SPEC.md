@@ -59,6 +59,19 @@ connection made the app unusable), on the website as well:
 - The website opens without a connection: a service worker
   (`public/sw.js`) keeps the app's files; the page itself comes from the
   network first, so a new version is always picked up.
+- Starting without a connection keeps the learner signed in: the login
+  token (valid an hour) cannot be renewed offline, and supabase-js retries
+  for about half a minute and then reports no session. The app then opens
+  with the session kept on the phone (at once when the device knows it is
+  offline, otherwise after 3 seconds; `session.tsx`); it is renewed when
+  the connection is back, and supabase-js removes it only when the sign-in
+  was really refused.
+- After the last card the end waits up to 1.5 seconds for the last ratings
+  to arrive, so the points and the daily goal page are not missed; the
+  daily session's plan waits at most 12 seconds before it starts the
+  flashcards from the phone. A rating that arrived twice (`23505`) counts
+  as saved; passing database errors are retried. Two tabs share one
+  outbox (each merges what the other stored before writing).
 - Lessons, courses and everything with AI still need a connection
   (lesson answers: later, the same outbox).
 

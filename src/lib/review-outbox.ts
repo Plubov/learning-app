@@ -43,7 +43,29 @@ async function loaded(): Promise<QueuedReview[]> {
   return queue;
 }
 
+/** Reviews this app has sent (or set aside) since it started: never taken back from storage. */
+const done = new Set<string>();
+
+/**
+ * Two tabs (or windows) of the website share the stored outbox but each
+ * keeps its own copy in memory: before writing, what another one stored
+ * meanwhile is merged in, so no rating gets lost. Ordered by the time rated.
+ */
+async function mergeStored(): Promise<void> {
+  const stored = await AsyncStorage.getItem(QUEUE_KEY);
+  if (!stored || queue === null) return;
+  const known = new Set(queue.map((review) => review.clientId));
+  const fromOthers = (JSON.parse(stored) as QueuedReview[]).filter(
+    (review) => !known.has(review.clientId) && !done.has(review.clientId),
+  );
+  if (fromOthers.length === 0) return;
+  // Kept in place (not a new array): a running send loop holds this list.
+  queue.push(...fromOthers);
+  queue.sort((a, b) => a.args.p_reviewed_at.localeCompare(b.args.p_reviewed_at));
+}
+
 async function save(): Promise<void> {
+  await mergeStored();
   await Promise.all([
     AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue ?? [])),
     AsyncStorage.setItem(REJECTED_KEY, JSON.stringify(rejected)),
@@ -84,9 +106,11 @@ export function flushOutbox(): Promise<void> {
           return; // no connection (or too slow): try again later
         }
         if (result.error) {
-          if (classifyFailure(result.error) === 'retry') return;
-          rejected.push(next);
+          const failure = classifyFailure(result.error);
+          if (failure === 'retry') return;
+          if (failure === 'rejected') rejected.push(next);
         }
+        done.add(next.clientId);
         list.shift();
         await save();
         if (!result.error && result.data) {

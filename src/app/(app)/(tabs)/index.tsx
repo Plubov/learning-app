@@ -23,6 +23,7 @@ import { checkAchievements } from '@/lib/achievements';
 import { loadGoalStatus, syncTimeZone, type GoalStatus } from '@/lib/daily-goal';
 import { currentCourse, dailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
+import { isOnline } from '@/lib/network';
 import { loadSessionCardsOrKept } from '@/lib/session-cards';
 import { supabase } from '@/lib/supabase';
 
@@ -99,7 +100,7 @@ export default function HomeScreen() {
   // undefined while loading; null when there is nothing to do today.
   // Without a connection (courses not loaded) the daily session is the flashcards alone.
   const plan = today ? (courses ? dailyPlan(courses, dueCount) : coursesError ? dailyPlan([], dueCount) : undefined) : undefined;
-  const offline = today?.offline === true;
+  const offline = today?.offline === true || !isOnline();
 
   return (
     <Screen>

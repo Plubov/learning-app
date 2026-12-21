@@ -35,18 +35,27 @@ export type SyncedReview = {
 };
 
 /** How a failed send is handled. */
-export type SendFailure = 'retry' | 'rejected';
+export type SendFailure = 'retry' | 'saved' | 'rejected';
+
+/** Database errors that pass: conflicts between transactions, a cancelled query, the connection or the server's resources. */
+const PASSING = new Set(['40001', '40P01', '57014']);
 
 /**
- * Whether a failed send should be tried again later or was refused by the
- * database. No connection, a timeout and an expired sign-in (PGRST3..)
- * are tried again; an error from the database itself (it has a code, e.g.
- * the card was deleted) would fail every time, so the review is set aside
- * (kept, never dropped silently) and the ones after it go on.
+ * What a failed send means:
+ *   saved     the review is there already (23505: its id is stored; an
+ *             earlier send that seemed to time out got through after all)
+ *   retry     no connection, a timeout, an expired sign-in (PGRST3..) or a
+ *             passing database error: tried again later
+ *   rejected  the database refuses it (e.g. the card was deleted) and would
+ *             every time: set aside (kept, never dropped silently) and the
+ *             ones after it go on
  */
 export function classifyFailure(error: { code?: string | null } | null | undefined): SendFailure {
   const code = error?.code ?? '';
-  if (code === '' || code.startsWith('PGRST3')) return 'retry';
+  if (code === '23505') return 'saved';
+  if (code === '' || code.startsWith('PGRST3') || code.startsWith('08') || code.startsWith('53') || PASSING.has(code)) {
+    return 'retry';
+  }
   return 'rejected';
 }
 

@@ -70,6 +70,14 @@ describe('classifyFailure', () => {
   it('sets a review aside that the database refused', () => {
     expect(classifyFailure({ code: 'P0002' })).toBe('rejected');
   });
+
+  it('counts a review as saved when its id is stored already (an earlier send got through)', () => {
+    expect(classifyFailure({ code: '23505' })).toBe('saved');
+  });
+
+  it('tries again after passing database errors', () => {
+    for (const code of ['40001', '40P01', '57014', '08006', '53300']) expect(classifyFailure({ code })).toBe('retry');
+  });
 });
 
 describe('newClientId', () => {

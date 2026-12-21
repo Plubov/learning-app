@@ -28,7 +28,8 @@ import { withFreeTalk } from '@/lib/exercise-mix';
 import { useT } from '@/lib/i18n';
 import type { FlowPage, TeachUnit } from '@/lib/lesson-flow';
 import { buildLessonRun, lessonLang, reviewStopRun, startMode, teachUnits } from '@/lib/lesson-run';
-import { loadSessionCards } from '@/lib/session-cards';
+import { withTimeout } from '@/lib/network';
+import { loadSessionCardsOrKept } from '@/lib/session-cards';
 import { ensureLessonPrepared, preloadLessonAfter } from '@/lib/lesson-preload';
 
 /** The lesson part, ready to run. */
@@ -103,6 +104,9 @@ async function loadPart(part: DailyPart): Promise<LessonPart> {
   };
 }
 
+/** How long the plan may take on a weak connection before the flashcards start from the phone. */
+const PLAN_MS = 12000;
+
 /**
  * The daily session (Home's big button): one study block of about 10 to 15
  * minutes. First a few due flashcards, then the next lesson of the current
@@ -123,7 +127,7 @@ export default function DailySessionScreen() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadHomeCourses(), loadSessionCards(0)]).then(
+    withTimeout(Promise.all([loadHomeCourses(), loadSessionCardsOrKept(0)]), PLAN_MS).then(
       ([courses, today]) => {
         if (!active) return;
         const next = dailyPlan(courses, today.cards.length);
