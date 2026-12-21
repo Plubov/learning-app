@@ -8,6 +8,7 @@ import { GoalTransition } from '@/components/session/goal-transition';
 import { PointsBadge, type Lucky } from '@/components/session/rewards';
 import { checkAchievements } from '@/lib/achievements';
 import { checkAnswer } from '@/lib/ai';
+import { isOnline, withTimeout } from '@/lib/network';
 import { Screen } from '@/components/screen';
 import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
@@ -57,6 +58,9 @@ type Revealed = {
    */
   typed: Typed | null;
 };
+
+/** How long the AI check of a typed answer may take before the app's own verdict stands (weak connections). */
+const AI_CHECK_MS = 6000;
 
 type Typed = {
   value: string;
@@ -347,15 +351,25 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
         ? { value: '', correct: false, close: false, dontKnow: true }
         : closenessOf(cleanText(answer), card.item.term)
       : null;
-    // Korean that is not the stored word may still mean the same: AI decides.
-    const askAi = typed !== null && !typed.correct && !typed.dontKnow && typed.value !== '' && card.item.target_lang === 'ko';
+    // Korean that is not the stored word may still mean the same: AI decides
+    // (not offline: then the app's own verdict stands at once).
+    const askAi =
+      typed !== null &&
+      !typed.correct &&
+      !typed.dontKnow &&
+      typed.value !== '' &&
+      card.item.target_lang === 'ko' &&
+      isOnline();
     setRevealed({
       intervals: previewIntervals(schedulerFor(card), card, new Date()),
       typed: typed && askAi ? { ...typed, checking: true } : typed,
     });
     if (!askAi) return;
     const asked = ++checkNumber.current;
-    checkAnswer(null, { kind: 'flashcard', prompt: card.item.meaning, answers: [card.item.term], given: typed.value }).then(
+    withTimeout(
+      checkAnswer(null, { kind: 'flashcard', prompt: card.item.meaning, answers: [card.item.term], given: typed.value }),
+      AI_CHECK_MS,
+    ).then(
       (verdict) => {
         // Only for the card still shown (the learner may have rated it already).
         if (asked !== checkNumber.current) return;
