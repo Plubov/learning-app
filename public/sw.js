@@ -7,9 +7,10 @@
  * - The page itself (index.html, for every address of the app) comes from
  *   the network first, so a new version is always picked up; only when
  *   there is no answer within a few seconds does the stored copy open.
- * - The program files (/_expo/static/...) and pictures and fonts
+ * - The program files (/_expo/static/...) and pictures, fonts and sounds
  *   (/assets/...) have their content's hash in their names, so a stored
- *   copy is never out of date: they come from storage first.
+ *   copy is never out of date: they come from storage first. The icons and
+ *   manifest.json have none: network first, stored copy offline.
  * - Whenever a new version of the page arrives, every program file it
  *   needs is stored at once, also those of screens not opened yet (each
  *   bundle names the files it loads later; they are followed).
@@ -26,7 +27,7 @@ const PAGE = '/';
 /** How long the page may take from the network before the stored copy opens. */
 const PAGE_TIMEOUT_MS = 4000;
 /** Files referenced in the page and in bundles. */
-const FILE_PATTERN = /\/?(?:_expo\/static|assets)\/[^"'\s)\\]+?\.(?:js|css|ttf|otf|woff2?|png|jpg|svg)/g;
+const FILE_PATTERN = /\/?(?:_expo\/static|assets)\/[^"'\s)\\]+?\.(?:js|css|ttf|otf|woff2?|png|jpg|svg|wav|mp3|m4a|ogg)/g;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -47,8 +48,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(openPage(event));
     return;
   }
-  if (url.pathname.startsWith('/_expo/static/') || url.pathname.startsWith('/assets/') || isIcon(url.pathname)) {
+  if (url.pathname.startsWith('/_expo/static/') || url.pathname.startsWith('/assets/')) {
     event.respondWith(storedFirst(request));
+  } else if (isIcon(url.pathname)) {
+    // No version in their names: the network first, so a new icon arrives.
+    event.respondWith(networkFirst(request));
   }
 });
 
@@ -85,6 +89,20 @@ async function storedFirst(request) {
   const response = await fetch(request);
   if (response.ok) await cache.put(request, response.clone());
   return response;
+}
+
+/** A file from the network (and stored), or the stored copy without a connection. */
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await withTimeout(fetch(request), PAGE_TIMEOUT_MS);
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  } catch {
+    const stored = await cache.match(request, { ignoreSearch: true });
+    if (stored) return stored;
+    throw new Error('offline');
+  }
 }
 
 /** Stores the current page and every file it needs. */
