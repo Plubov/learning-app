@@ -18,6 +18,7 @@ import {
 } from '@/lib/proficiency';
 import type { WrittenQuestion } from '@/lib/exercises';
 import { gymItems } from '@/lib/gym';
+import { skillValues, type SkillDraft, type SkillValue } from '@/lib/skills';
 import { supabase } from '@/lib/supabase';
 
 /** Cards that exist from the start of an item (listening cards unlock later). */
@@ -468,6 +469,61 @@ export async function loadGymData(courseId: string): Promise<GymData> {
     lang: last && 'lang' in last ? last.lang : null,
     study: course.data.kind === 'study',
   };
+}
+
+/**
+ * A course's areas with how well each is known (its spider chart), and how
+ * many items are not sorted into an area yet. No AI call.
+ */
+export async function loadCourseSkills(courseId: string): Promise<{ values: SkillValue[]; unsorted: number }> {
+  const [skills, course, lessons] = await Promise.all([
+    supabase.from('course_skills').select('id, name').eq('course_id', courseId).order('position'),
+    supabase.from('courses').select('deck_id').eq('id', courseId).single(),
+    supabase.from('lessons').select('id').eq('course_id', courseId).not('prepared_at', 'is', null),
+  ]);
+  const failed = skills.error ?? course.error ?? lessons.error;
+  if (failed) throw new Error(failed.message);
+  const areas = skills.data ?? [];
+  const deckId = course.data?.deck_id;
+  if (areas.length === 0 || !deckId) return { values: skillValues(areas, [], {}), unsorted: 0 };
+
+  const lessonIds = (lessons.data ?? []).map((lesson) => lesson.id);
+  const [items, answers] = await Promise.all([
+    supabase
+      .from('items')
+      .select(`id, skill_id, cards(${CARD_COLUMNS})`)
+      .eq('deck_id', deckId)
+      .order('created_at')
+      .range(0, MAX_ROWS - 1)
+      .overrideTypes<{ id: string; skill_id: string | null; cards: CardRow[] }[], { merge: false }>(),
+    lessonIds.length === 0
+      ? null
+      : supabase
+          .from('review_events')
+          .select('item_id, correct, reviewed_at')
+          .in('lesson_id', lessonIds)
+          .order('reviewed_at', { ascending: false })
+          .limit(MAX_ROWS),
+  ]);
+  const itemsFailed = items.error ?? answers?.error;
+  if (itemsFailed) throw new Error(itemsFailed.message);
+  const rows = items.data ?? [];
+  const scores = proficiencyByItem(
+    rows.map((item) => item.id),
+    relevantCards(rows.flatMap((item) => item.cards)),
+    answers?.data ?? [],
+    new Date(),
+  );
+  return {
+    values: skillValues(areas, rows.map((item) => ({ id: item.id, skillId: item.skill_id })), scores),
+    unsorted: rows.filter((item) => item.skill_id === null).length,
+  };
+}
+
+/** Saves the edited areas of a course (3 to 8, in order); see save_course_skills. */
+export async function saveCourseSkills(courseId: string, skills: SkillDraft[]): Promise<void> {
+  const { error } = await supabase.rpc('save_course_skills', { p_course_id: courseId, p_skills: skills });
+  if (error) throw new Error(error.message);
 }
 
 /** Records that the review after a lesson was finished (the first time only). */

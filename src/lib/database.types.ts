@@ -282,6 +282,45 @@ export type Database = {
           },
         ]
       }
+      course_skills: {
+        Row: {
+          course_id: string
+          created_at: string
+          id: string
+          name: string
+          position: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          id?: string
+          name: string
+          position: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_skills_course_id_user_id_fkey"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           area: string | null
@@ -607,6 +646,7 @@ export type Database = {
           meaning: string
           new_position: number | null
           notes: string | null
+          skill_id: string | null
           source_id: string | null
           term: string
           updated_at: string
@@ -623,6 +663,7 @@ export type Database = {
           meaning: string
           new_position?: number | null
           notes?: string | null
+          skill_id?: string | null
           source_id?: string | null
           term: string
           updated_at?: string
@@ -638,6 +679,7 @@ export type Database = {
           meaning?: string
           new_position?: number | null
           notes?: string | null
+          skill_id?: string | null
           source_id?: string | null
           term?: string
           updated_at?: string
@@ -656,6 +698,13 @@ export type Database = {
             columns: ["lesson_id", "user_id"]
             isOneToOne: false
             referencedRelation: "lessons"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "items_skill_fkey"
+            columns: ["skill_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "course_skills"
             referencedColumns: ["id", "user_id"]
           },
           {
@@ -1192,6 +1241,10 @@ export type Database = {
       }
       save_course_plan: {
         Args: { p_course_id: string; p_model: string; p_plan: Json }
+        Returns: undefined
+      }
+      save_course_skills: {
+        Args: { p_course_id: string; p_skills: Json }
         Returns: undefined
       }
       save_lesson_content: {

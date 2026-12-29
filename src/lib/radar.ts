@@ -1,5 +1,5 @@
 /**
- * Geometry of the spider (radar) chart on the statistics page. Pure
+ * Geometry of the spider (radar) chart of a course. Pure
  * functions, so they can be tested without drawing.
  */
 
@@ -21,17 +21,6 @@ export function radarPoint(
   const angle = -Math.PI / 2 + (2 * Math.PI * index) / count;
   const r = radius * fraction;
   return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
-}
-
-/**
- * Each value as a fraction of the largest, so the busiest area reaches the
- * edge. All zero (or nothing) gives all zeros, never a division by zero.
- * Negative values count as zero.
- */
-export function radarFractions(values: readonly number[]): number[] {
-  const max = Math.max(0, ...values);
-  if (max <= 0) return values.map(() => 0);
-  return values.map((v) => Math.max(0, v) / max);
 }
 
 /** An SVG path through the points, closed: "M x y L x y ... Z". */

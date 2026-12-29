@@ -3,8 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
-import { AreaChoice } from '@/components/area-choice';
-import { AreaRadar } from '@/components/area-radar';
 import { TabBarView, TABS } from '@/components/floating-tab-bar';
 import { TabView } from 'react-native-tab-view';
 import { Button } from '@/components/button';
@@ -23,6 +21,7 @@ import { OptionCard } from '@/components/session/option-card';
 import { CourseStepBar } from '@/components/session/course-step';
 import { GoalTransition } from '@/components/session/goal-transition';
 import { GoalCelebration } from '@/components/goal-celebration';
+import { SkillRadar } from '@/components/skill-radar';
 import { StreakIcon } from '@/components/streak-icon';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
@@ -604,7 +603,6 @@ function Preview() {
   const [sampleRuby, setSampleRuby] = useState(0); // a new number plays the ruby reward again
   const [rubyShown, setRubyShown] = useState(false);
   const endRuby = useCallback(() => setRubyShown(false), []);
-  const [sampleAreas, setSampleAreas] = useState(false);
   const [sampleTabs, setSampleTabs] = useState(false);
   const [sampleTiles, setSampleTiles] = useState(false);
   const [sampleRewards, setSampleRewards] = useState(false);
@@ -620,7 +618,6 @@ function Preview() {
   if (sampleTiles) return <SampleTiles onClose={() => setSampleTiles(false)} />;
   if (sampleRewards) return <SampleRewards onClose={() => setSampleRewards(false)} />;
   // Saving needs a signed-in user; here it shows the error instead.
-  if (sampleAreas) return <AreaChoice initial={['languages', 'health']} first onSaved={() => setSampleAreas(false)} />;
 
   return (
     <SessionLayout
@@ -663,7 +660,6 @@ function Preview() {
         <StreakIcon look="lit" size={48} />
         <StreakIcon look="ice" size={48} />
       </View>
-      <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />
       <Button title="Sample rewards (combo, points)" variant="secondary" onPress={() => setSampleRewards(true)} />
@@ -779,14 +775,15 @@ function Preview() {
           <CardText kind="soft">{card.status}</CardText>
         </ColorCard>
       ))}
-      <ThemedText type="smallBold">Areas of life · last 30 days</ThemedText>
-      <AreaRadar
+      <ThemedText type="smallBold">Areas of a course</ThemedText>
+      <SkillRadar
         values={[
-          { area: 'university', ms: 14 * 3600_000, milestones: 6 },
-          { area: 'languages', ms: 9 * 3600_000 + 20 * 60_000, milestones: 12 },
-          { area: 'health', ms: 2 * 3600_000, milestones: 1 },
-          { area: 'business', ms: 5 * 3600_000 + 45 * 60_000, milestones: 2 },
-          { area: 'fitness', ms: 0, milestones: 0 },
+          { id: '1', name: 'Alltagswortschatz', score: 0.72, items: 40 },
+          { id: '2', name: 'Partikeln', score: 0.45, items: 8 },
+          { id: '3', name: 'Vergangenheit', score: 0.2, items: 5 },
+          { id: '4', name: 'Fragen stellen', score: 0.6, items: 9 },
+          { id: '5', name: 'Höflichkeit', score: 0.85, items: 11 },
+          { id: '6', name: 'Zahlen & Zeit', score: 0, items: 0 },
         ]}
       />
       <ThemedText type="smallBold">7-day trend (tap to unfold)</ThemedText>

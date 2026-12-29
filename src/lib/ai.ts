@@ -196,6 +196,24 @@ export async function suggestActivities(
   });
 }
 
+/**
+ * Suggests areas for a course's spider chart (Vocabulary, Past tense, ...),
+ * besides the ones in the editor already. A draft, like suggestRoadmap.
+ */
+export async function suggestSkills(courseId: string, existing: string[]): Promise<string[]> {
+  const data = await callAi({ task: 'suggest_skills', courseId, existing });
+  const result = (data as { result?: { skills?: unknown } } | null)?.result;
+  if (!Array.isArray(result?.skills)) throw new Error('No suggestions');
+  return result.skills.filter((s): s is string => typeof s === 'string');
+}
+
+/** Sorts some of the course's unsorted items into its areas (stored by the server); returns how many are left. */
+export async function sortSkills(courseId: string): Promise<number> {
+  const data = await callAi({ task: 'sort_skills', courseId });
+  const left = (data as { result?: { left?: unknown } } | null)?.result?.left;
+  return typeof left === 'number' ? left : 0;
+}
+
 /** A model on offer for one tier, with prices and the learner's own use of it. */
 export type ModelOption = {
   id: string;

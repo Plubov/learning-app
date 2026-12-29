@@ -7,17 +7,15 @@ import { easeOut, useNativeDriver } from '@/components/session/motion';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Duration } from '@/constants/motion';
-import { ICON_COLORS, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
-import { AREA_ICONS, areaLabelKey } from '@/lib/areas';
-import type { AreaValue } from '@/lib/areas-data';
 import { useT } from '@/lib/i18n';
-import { polygonPath, radarFractions, radarPoint, ringPath } from '@/lib/radar';
-import { formatDuration, shortDuration } from '@/lib/stats';
+import { polygonPath, radarPoint, ringPath } from '@/lib/radar';
+import type { SkillValue } from '@/lib/skills';
 
 type Props = {
-  /** The learner's areas, one axis each, first one at the top. */
-  values: readonly AreaValue[];
+  /** The course's areas, one axis each, first one at the top. */
+  values: readonly SkillValue[];
 };
 
 const LABEL_WIDTH = 100;
@@ -26,12 +24,12 @@ const TOP_ROOM = 52;
 const RINGS = [0.25, 0.5, 0.75, 1];
 
 /**
- * The spider chart of the statistics page: one axis per area, the filled
- * shape is the time of the last 30 days (the busiest area reaches the
- * edge), and each label has the time and "★ n" milestones. The shape grows
- * out of the centre when it appears.
+ * The spider chart of a course: one axis per area (Vocabulary, Past tense),
+ * the filled shape is how well each is known (the edge is 100 %), and each
+ * label has the percentage. The shape grows out of the centre when it
+ * appears.
  */
-export function AreaRadar({ values }: Props) {
+export function SkillRadar({ values }: Props) {
   const theme = useTheme();
   const { radius: radii } = useTokens();
   const { t } = useT();
@@ -60,9 +58,9 @@ export function AreaRadar({ values }: Props) {
   // shape is centred in it, so it grows from the chart's centre.
   const cy = radius + 12 + TOP_ROOM;
   const height = width > 0 ? 2 * cy : 280;
-  const fractions = radarFractions(values.map((v) => v.ms));
+  const fractions = values.map((v) => v.score);
   const points = fractions.map((f, i) => radarPoint(i, count, f, radius, cx, cy));
-  const empty = values.every((v) => v.ms === 0 && v.milestones === 0);
+  const empty = values.every((v) => v.score === 0);
 
   return (
     <ThemedView type="backgroundElement" style={[styles.box, { borderRadius: radii.card }]}>
@@ -71,7 +69,7 @@ export function AreaRadar({ values }: Props) {
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         accessible
         accessibilityLabel={values
-          .map((v) => `${t(areaLabelKey(v.area))}: ${formatDuration(v.ms)}, ${v.milestones} ★`)
+          .map((v) => `${v.name}: ${Math.round(v.score * 100)} %`)
           .join('; ')}>
         {width > 0 && (
           <>
@@ -87,7 +85,7 @@ export function AreaRadar({ values }: Props) {
               ))}
               {values.map((v, i) => {
                 const end = radarPoint(i, count, 1, radius, cx, cy);
-                return <Line key={v.area} x1={cx} y1={cy} x2={end.x} y2={end.y} stroke={theme.border} strokeWidth={1} />;
+                return <Line key={v.id} x1={cx} y1={cy} x2={end.x} y2={end.y} stroke={theme.border} strokeWidth={1} />;
               })}
             </Svg>
             {/* The shape on its own layer, so it can grow from the centre. */}
@@ -111,7 +109,7 @@ export function AreaRadar({ values }: Props) {
                 />
                 {points.map((p, i) =>
                   fractions[i] > 0 ? (
-                    <Circle key={values[i].area} cx={p.x} cy={p.y} r={4} fill={theme.tint} />
+                    <Circle key={values[i].id} cx={p.x} cy={p.y} r={4} fill={theme.tint} />
                   ) : null,
                 )}
               </Svg>
@@ -134,17 +132,12 @@ export function AreaRadar({ values }: Props) {
                     : { top: anchor.y };
               const align = side === 'center' ? 'center' : side === 'right' ? 'left' : 'right';
               return (
-                <View key={v.area} style={[styles.label, place, { left, width: LABEL_WIDTH }]}>
+                <View key={v.id} style={[styles.label, place, { left, width: LABEL_WIDTH }]}>
                   <ThemedText type="smallBold" numberOfLines={2} style={{ textAlign: align }}>
-                    {AREA_ICONS[v.area]} {t(areaLabelKey(v.area))}
+                    {v.name}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={{ textAlign: align }}>
-                    {v.ms > 0 ? shortDuration(v.ms) : '–'}
-                    {'  '}
-                    <ThemedText type="small" style={{ color: ICON_COLORS.star.vivid }}>
-                      ★
-                    </ThemedText>{' '}
-                    {v.milestones}
+                    {v.items > 0 ? `${Math.round(v.score * 100)} %` : '–'}
                   </ThemedText>
                 </View>
               );
@@ -154,7 +147,7 @@ export function AreaRadar({ values }: Props) {
       </View>
       {empty && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-          {t('area.chartEmpty')}
+          {t('skills.empty')}
         </ThemedText>
       )}
     </ThemedView>

@@ -344,10 +344,10 @@ by speaking or typing. Two kinds of turns:
   clearly that the model answers follow from it; it covers the lesson's
   items.
 - Free: any grammatical answer that fits the conversation, even loosely,
-  is right; a short note replaces the hint. At most one per daily session
-  and per extra practice (the last turn, `withFreeTalk` in
-  `src/lib/exercise-mix.ts`), never in a lesson's own run, which practises
-  exactly its content. The AI check judges it in its free mode.
+  is right; a short note replaces the hint. Only in extra practice (the
+  last turn, `withFreeTalk` in `src/lib/exercise-mix.ts`); never in the
+  daily session (Carlos, 2026-12-29) or a lesson's own run, which practise
+  exactly what is shown. The AI check judges it in its free mode.
  The app checks the answer itself
 (`src/lib/talk.ts`): spaces and punctuation are ignored, Korean is
 compared letter by letter (jamo), and an answer at least 75 % like one of
@@ -368,8 +368,7 @@ goal stays in place). All four tabs are drawn and load their data right after
 the app opens (top tabs with `lazy` off) (`useFocusQuery` loads when a screen is drawn and again when
 it comes into view), so a swipe shows them ready:
 
-- Stats has the statistics and the daily goals. It starts with the
-  areas chart (see "Areas of life").
+- Stats has the statistics and the daily goals.
 - Home is for getting started quickly. It greets the learner with their
   total rubies and streak. The main button is the daily session (see
   "Daily session"), with its length and what is in it; below it, smaller,
@@ -732,27 +731,21 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   time runs from showing a question to answering it (reading a lesson's
   explanation is not in it), at most 5 minutes per answer.
 
-## Areas of life
+## Areas of a course
 
-Every project, course and deck can belong to one area of life, from a
-fixed list: university, languages, health, fitness, business, career,
-finance, creativity, relationships, personal growth. Each learner picks
-the 5 areas they want to work on: right after the first sign-in (one
-page, "3 of 5", the button only works with exactly 5) and later again
-under Settings. The area of a project or course is chosen when it is
-made and in its settings (gear on its page); a deck's on the deck's page,
-only for decks without a course (a course's deck counts for the course).
-The choice offers the 5 areas; one that is no longer among them can be
-kept but does not show on the chart. A course can also be given its area in the settings box on its page.
+Since 2026-12-29 every course has its own spider chart on its page, "Your
+strengths" (it replaced the areas of life). Its axes are the course's areas,
+3 to 8 of them: for Korean e.g. everyday vocabulary, particles, past tense,
+questions. AI suggests them once the learner presses "Choose areas" (task
+`suggest_skills`); the learner renames, removes and adds what matters to
+them and saves, and can change them any time ("Edit areas").
 
-At the top of Stats a spider chart has the 5 areas as its axes, for the
-last 30 days. The filled shape is the time spent: focus timer time plus
-the answer time of lessons and flashcard reviews (as in the total-time
-banner, at most 5 minutes per answer), scaled so the busiest area reaches
-the edge. Next to each area's name is the time and "★ n", the milestones
-reached: project milestones ticked off plus course lessons finished for
-the first time. Without any time yet the empty grid shows with a hint to
-give projects and courses an area.
+Every item of the course belongs to one area. AI sorts them (task
+`sort_skills`, up to 100 items per call) when the course page is shown and
+some are unsorted: after a new lesson, added words, or changed areas. An
+axis shows how well the area's items are known on average (the same
+proficiency as in lessons and the Gym), 0 to 100 %; "–" without items.
+Without a connection the chart is left out.
 
 ## Focus timer
 
