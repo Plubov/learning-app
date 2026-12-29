@@ -25,6 +25,9 @@
  *                      as a draft the learner edits (stored by the app)
  *   suggest_activities on demand: 2 to 4 activities outside the app for a
  *                      course's stage or a project's milestone (a draft too)
+ *   suggest_skills     on demand: areas for a course's spider chart (a draft,
+ *                      stored by the app)
+ *   sort_skills        sorts the course's unsorted items into its areas
  *   list_models        no AI call: the models the learner may choose for the
  *                      light tasks, with prices and their own usage
  *
@@ -73,12 +76,19 @@ import {
   type StoredPractice,
   type Subject,
   type SuggestedActivities,
+  type SuggestedSkills,
   type SuggestedMilestones,
   type Validated,
+  SKILL_LIMITS,
+  SORT_BATCH,
+  SORT_SKILLS_SCHEMA,
   SUGGEST_ACTIVITIES_SCHEMA,
+  SUGGEST_SKILLS_SCHEMA,
   SUGGEST_MAX_MILESTONES,
   SUGGEST_ROADMAP_SCHEMA,
+  validateSortedSkills,
   validateSuggestedActivities,
+  validateSuggestedSkills,
   validateSuggestedMilestones,
 } from '../_shared/course-schemas.ts';
 import { cleanChoice, sectionPreview, splitSections } from '../_shared/material-sections.ts';
@@ -113,7 +123,11 @@ import {
   readUser,
   SELECT_SYSTEM,
   selectUser,
+  SORT_SKILLS_SYSTEM,
+  sortSkillsUser,
   SUGGEST_ACTIVITIES_SYSTEM,
+  SUGGEST_SKILLS_SYSTEM,
+  suggestSkillsUser,
   SUGGEST_ROADMAP_SYSTEM,
   suggestActivitiesUser,
   suggestRoadmapUser,
@@ -1548,6 +1562,107 @@ async function listModels(ctx: Context): Promise<unknown> {
   );
 }
 
+/**
+ * Suggests areas for a course's spider chart, besides those in `existing`
+ * (names in the learner's editor, perhaps not saved yet). A draft: the
+ * learner edits it and the app stores it.
+ */
+async function suggestSkills(ctx: Context, body: Body): Promise<SuggestedSkills> {
+  const course = await loadCourse(ctx, uuid(body.courseId, 'courseId'));
+  const existing = (Array.isArray(body.existing) ? body.existing : [])
+    .filter((name): name is string => typeof name === 'string')
+    .map((name) => name.normalize('NFC').trim().slice(0, SKILL_LIMITS.name))
+    .filter((name) => name !== '')
+    .slice(0, SKILL_LIMITS.max);
+  const room = SKILL_LIMITS.max - existing.length;
+  if (room <= 0) throw new AiError('The course has the most areas possible', 400);
+  const lessons = must(
+    await ctx.supabase.from('lessons').select('title').eq('course_id', course.id).order('position').limit(100),
+    'lessons',
+  ) as { title: string }[];
+  const items = course.deck_id
+    ? (must(
+        await ctx.supabase.from('items').select('term, meaning').eq('deck_id', course.deck_id).order('created_at').limit(80),
+        'items',
+      ) as { term: string; meaning: string }[])
+    : [];
+
+  const { value } = await runAi(
+    ctx,
+    'suggest_skills',
+    {
+      tier: 'light',
+      system: inLanguage(SUGGEST_SKILLS_SYSTEM, await courseLang(ctx, course, body)),
+      messages: [
+        {
+          role: 'user',
+          content: suggestSkillsUser({
+            title: course.title ?? '',
+            goal: course.goal,
+            level: course.level,
+            lessons: lessons.map((l) => l.title),
+            items: items.map((i) => `${i.term}: ${i.meaning.slice(0, 80)}`),
+            existing,
+            room,
+          }),
+        },
+      ],
+      schema: SUGGEST_SKILLS_SCHEMA,
+      maxTokens: 1000,
+    },
+    (answer) => validateSuggestedSkills(answer, existing),
+  );
+  return value;
+}
+
+/**
+ * Sorts up to SORT_BATCH of the course's items that have no area yet into
+ * its areas. Returns how many are still unsorted; no AI call when none are.
+ */
+async function sortSkills(ctx: Context, body: Body): Promise<{ left: number }> {
+  const course = await loadCourse(ctx, uuid(body.courseId, 'courseId'));
+  if (!course.deck_id) return { left: 0 };
+  const skills = must(
+    await ctx.supabase.from('course_skills').select('id, name').eq('course_id', course.id).order('position'),
+    'areas',
+  ) as { id: string; name: string }[];
+  if (skills.length === 0) return { left: 0 };
+  const waiting = await ctx.supabase
+    .from('items')
+    .select('id, kind, term, meaning', { count: 'exact' })
+    .eq('deck_id', course.deck_id)
+    .is('skill_id', null)
+    .order('created_at')
+    .limit(SORT_BATCH);
+  const items = must(waiting, 'items') as { id: string; kind: string; term: string; meaning: string }[];
+  if (items.length === 0) return { left: 0 };
+
+  const { value } = await runAi(
+    ctx,
+    'sort_skills',
+    {
+      tier: 'light',
+      system: SORT_SKILLS_SYSTEM,
+      messages: [
+        { role: 'user', content: sortSkillsUser({ title: course.title ?? '', skills: skills.map((s) => s.name), items }) },
+      ],
+      schema: SORT_SKILLS_SCHEMA,
+      maxTokens: 4000,
+    },
+    (answer) => validateSortedSkills(answer, items.length, skills.length),
+  );
+  const saved = await Promise.all(
+    skills.map(async (skill, index) => {
+      const ids = value.places.filter((place) => place.skill === index).map((place) => items[place.item].id);
+      if (ids.length === 0) return null;
+      return (await ctx.supabase.from('items').update({ skill_id: skill.id }).in('id', ids)).error;
+    }),
+  );
+  const failed = saved.find((error) => error !== null);
+  if (failed) throw new AiError(`Database error (areas): ${failed.message}`, 500);
+  return { left: (waiting.count ?? items.length) - value.places.length };
+}
+
 const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   plan_course: planCourse,
   prepare_lesson: prepareLesson,
@@ -1562,6 +1677,8 @@ const TASKS: Record<string, (ctx: Context, body: Body) => Promise<unknown>> = {
   check_answer: checkAnswer,
   suggest_roadmap: suggestRoadmap,
   suggest_activities: suggestActivities,
+  suggest_skills: suggestSkills,
+  sort_skills: sortSkills,
   list_models: listModels,
 };
 

@@ -581,3 +581,53 @@ export function suggestActivitiesUser(input: {
   const existing = input.existing.length ? input.existing.map((a) => `- ${a}`).join('\n') : '(none yet)';
   return `${part}${lessons}\n\n<activities_already_listed>\n${existing}\n</activities_already_listed>`;
 }
+
+// --- The areas of a course (its spider chart) ----------------------------------
+
+export const SUGGEST_SKILLS_SYSTEM = `You name the skill areas of a course in a learning app. They become the axes of a spider chart that shows the learner how well they know each area, and every word, grammar point or fact of the course is sorted into exactly one of them.
+
+Suggest 5 or 6 areas (fewer when some exist already: at most as many as there is room for):
+- Areas of knowledge that run through the course and grow with it, not its lessons or stages. For a language: kinds of vocabulary and grammar, such as "Everyday vocabulary", "Particles", "Past tense", "Questions", "Politeness". For another subject: its main topics or kinds of knowledge.
+- Specific to this course's goal, level and lessons; each will get several of its items.
+- Clearly different from each other, together covering the whole course, so every item has one obvious place.
+- Only what words, grammar points and facts can belong to: not "Listening" or "Speaking".
+- Names of 1 to 3 words, at most 30 characters, without numbering or explanation.
+- None that repeat an area that exists already.
+
+${LANGUAGE_RULE}`;
+
+export function suggestSkillsUser(input: {
+  title: string;
+  goal: string;
+  level: string | null;
+  lessons: string[];
+  items: string[];
+  existing: string[];
+  room: number;
+}): string {
+  return [
+    `<course>\n${input.title}\nGoal: ${input.goal}${input.level ? `\nLevel: ${input.level}` : ''}\n</course>`,
+    `<lessons>\n${input.lessons.join('\n') || '(none yet)'}\n</lessons>`,
+    `<items_so_far>\n${input.items.join('\n') || '(none yet)'}\n</items_so_far>`,
+    `<existing_areas>\n${input.existing.join('\n') || '(none yet)'}\n</existing_areas>`,
+    `Room for at most ${input.room} more areas.`,
+  ].join('\n\n');
+}
+
+export const SORT_SKILLS_SYSTEM = `You sort the items of a course (words, grammar points, facts) into the course's areas.
+
+- Give every item exactly one area: the most specific one that fits. A past tense ending belongs to "Past tense", not to "Grammar".
+- When none fits well, choose the closest.
+- places has one entry per item: item is the item's number, skill the area's number, as listed.`;
+
+export function sortSkillsUser(input: {
+  title: string;
+  skills: string[];
+  items: { kind: string; term: string; meaning: string }[];
+}): string {
+  return [
+    `<course>\n${input.title}\n</course>`,
+    `<areas>\n${input.skills.map((name, i) => `${i + 1}. ${name}`).join('\n')}\n</areas>`,
+    `<items>\n${input.items.map((item, i) => `${i + 1}. [${item.kind}] ${item.term}: ${item.meaning.slice(0, 120)}`).join('\n')}\n</items>`,
+  ].join('\n\n');
+}

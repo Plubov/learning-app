@@ -6,6 +6,7 @@ import { ActivityList } from '@/components/activity-list';
 import { AppIcon, isAppIcon, type AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { IconTile } from '@/components/icon-tile';
+import { CourseSkills } from '@/components/course-skills';
 import { CoursePath } from '@/components/course-path';
 import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
@@ -322,6 +323,8 @@ export default function CourseScreen() {
           </>
         )}
       </View>
+
+      {deck && <CourseSkills courseId={courseId} />}
 
       {course.summary && (
         <ThemedText type="small" themeColor="textSecondary">

@@ -1141,3 +1141,56 @@ export function nearestEstimate(minutes: unknown): number | null {
   }
   return best;
 }
+
+// --- The areas of a course (its spider chart) ----------------------------------
+
+/** How many areas a course has, and their longest name (as save_course_skills and the table's check). */
+export const SKILL_LIMITS = { min: 3, max: 8, name: 40 } as const;
+/** Most items sorted into areas by one call. */
+export const SORT_BATCH = 100;
+
+export type SuggestedSkills = { skills: string[] };
+/** One entry per item sorted: indexes from 0 into the items and areas that were sent. */
+export type SortedSkills = { places: { item: number; skill: number }[] };
+
+export const SUGGEST_SKILLS_SCHEMA = object({ skills: textList });
+export const SORT_SKILLS_SCHEMA = object({
+  places: { type: 'array', items: object({ item: { type: 'integer' }, skill: { type: 'integer' } }) },
+});
+
+/**
+ * @param existing areas the course has already: left out of the answer.
+ */
+export function validateSuggestedSkills(value: unknown, existing: readonly string[]): Validated<SuggestedSkills> {
+  return run(() => {
+    const names = strings(record(value, 'answer').skills, 'skills', 1, 12, SKILL_LIMITS.name);
+    const seen = new Set(existing.map((name) => name.toLowerCase()));
+    const fresh = names.filter((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    if (existing.length + fresh.length < SKILL_LIMITS.min) throw new Invalid('too few different skills');
+    return { skills: fresh.slice(0, Math.max(0, SKILL_LIMITS.max - existing.length)) };
+  });
+}
+
+/**
+ * Numbers are 1-based in the prompt and the answer. An item named twice
+ * keeps its first area; a few items left out are fine (they are asked
+ * about again later), more than a fifth are not.
+ */
+export function validateSortedSkills(value: unknown, items: number, skills: number): Validated<SortedSkills> {
+  return run(() => {
+    const places = new Map<number, number>();
+    list(record(value, 'answer').places, 'places', 1, items * 2).forEach((entry, i) => {
+      const place = record(entry, `places[${i}]`);
+      const item = int(place.item, `places[${i}].item`, 1, items) - 1;
+      const skill = int(place.skill, `places[${i}].skill`, 1, skills) - 1;
+      if (!places.has(item)) places.set(item, skill);
+    });
+    if (places.size < items * 0.8) throw new Invalid(`only ${places.size} of ${items} items have a skill`);
+    return { places: [...places].map(([item, skill]) => ({ item, skill })) };
+  });
+}

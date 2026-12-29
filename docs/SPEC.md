@@ -731,6 +731,22 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   time runs from showing a question to answering it (reading a lesson's
   explanation is not in it), at most 5 minutes per answer.
 
+## Areas of a course
+
+Since 2026-12-29 every course has its own spider chart on its page, "Your
+strengths" (it replaced the areas of life). Its axes are the course's areas,
+3 to 8 of them: for Korean e.g. everyday vocabulary, particles, past tense,
+questions. AI suggests them once the learner presses "Choose areas" (task
+`suggest_skills`); the learner renames, removes and adds what matters to
+them and saves, and can change them any time ("Edit areas").
+
+Every item of the course belongs to one area. AI sorts them (task
+`sort_skills`, up to 100 items per call) when the course page is shown and
+some are unsorted: after a new lesson, added words, or changed areas. An
+axis shows how well the area's items are known on average (the same
+proficiency as in lessons and the Gym), 0 to 100 %; "–" without items.
+Without a connection the chart is left out.
+
 ## Focus timer
 
 The "Focus" tab tracks

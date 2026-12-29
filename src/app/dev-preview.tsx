@@ -21,6 +21,7 @@ import { OptionCard } from '@/components/session/option-card';
 import { CourseStepBar } from '@/components/session/course-step';
 import { GoalTransition } from '@/components/session/goal-transition';
 import { GoalCelebration } from '@/components/goal-celebration';
+import { SkillRadar } from '@/components/skill-radar';
 import { StreakIcon } from '@/components/streak-icon';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
@@ -774,6 +775,17 @@ function Preview() {
           <CardText kind="soft">{card.status}</CardText>
         </ColorCard>
       ))}
+      <ThemedText type="smallBold">Areas of a course</ThemedText>
+      <SkillRadar
+        values={[
+          { id: '1', name: 'Alltagswortschatz', score: 0.72, items: 40 },
+          { id: '2', name: 'Partikeln', score: 0.45, items: 8 },
+          { id: '3', name: 'Vergangenheit', score: 0.2, items: 5 },
+          { id: '4', name: 'Fragen stellen', score: 0.6, items: 9 },
+          { id: '5', name: 'Höflichkeit', score: 0.85, items: 11 },
+          { id: '6', name: 'Zahlen & Zeit', score: 0, items: 0 },
+        ]}
+      />
       <ThemedText type="smallBold">7-day trend (tap to unfold)</ThemedText>
       <ThemedView type="backgroundElement" style={styles.hero}>
         <UnfoldCard

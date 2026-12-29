@@ -65,6 +65,7 @@ The unit of knowledge.
 | source_id | uuid null | where it came from |
 | introduced_at | timestamptz null | null = not yet shown to the learner |
 | new_position | int null | place in the deck's queue of new words (lower = sooner); null for words added by hand, which come first |
+| skill_id | uuid null | the area of the course it belongs to (`course_skills`), chosen by AI; null = not sorted in yet, or its area was removed |
 | lesson_id | uuid null | the lesson that introduced the item; deleting the lesson keeps the item |
 
 Unique on (deck_id, kind, term) to prevent duplicates on import.
@@ -166,6 +167,22 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
 | focus_links | jsonb | no longer used since 2026-12-14 (the timer no longer pauses when the learner leaves); was the allowed links, `[{"label", "url"}]` |
 | removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
+
+### course_skills
+
+The areas of a course, the axes of its spider chart (see "Areas of a course"
+in SPEC.md).
+
+| column | type | note |
+|---|---|---|
+| course_id | uuid | |
+| position | int | order of the axes, from 1 |
+| name | text | at most 40 characters |
+
+Saved through `save_course_skills(course, [{id, name}])`: replaces the list
+(3 to 8 different names) in one transaction. If an area is new or renamed,
+`items.skill_id` of the whole course is cleared, so everything is sorted in
+again; reordering and removing keep the sorting of the others.
 
 ### milestones
 The roadmap of a plain project (see "Focus: projects" in SPEC.md); 1 to 7
