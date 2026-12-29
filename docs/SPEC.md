@@ -344,10 +344,10 @@ by speaking or typing. Two kinds of turns:
   clearly that the model answers follow from it; it covers the lesson's
   items.
 - Free: any grammatical answer that fits the conversation, even loosely,
-  is right; a short note replaces the hint. At most one per daily session
-  and per extra practice (the last turn, `withFreeTalk` in
-  `src/lib/exercise-mix.ts`), never in a lesson's own run, which practises
-  exactly its content. The AI check judges it in its free mode.
+  is right; a short note replaces the hint. Only in extra practice (the
+  last turn, `withFreeTalk` in `src/lib/exercise-mix.ts`); never in the
+  daily session (Carlos, 2026-12-29) or a lesson's own run, which practise
+  exactly what is shown. The AI check judges it in its free mode.
  The app checks the answer itself
 (`src/lib/talk.ts`): spaces and punctuation are ignored, Korean is
 compared letter by letter (jamo), and an answer at least 75 % like one of

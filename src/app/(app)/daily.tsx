@@ -24,7 +24,6 @@ import {
   markReviewDone,
 } from '@/lib/courses';
 import { dailyPlan, type DailyPart, type DailyPlan } from '@/lib/daily-session';
-import { withFreeTalk } from '@/lib/exercise-mix';
 import { useT } from '@/lib/i18n';
 import type { FlowPage, TeachUnit } from '@/lib/lesson-flow';
 import { buildLessonRun, lessonLang, reviewStopRun, startMode, teachUnits } from '@/lib/lesson-run';
@@ -65,8 +64,7 @@ async function loadPart(part: DailyPart): Promise<LessonPart> {
     const run = reviewStopRun(data);
     if (run.pages.length === 0) throw new Error(NOTHING);
     return {
-      // One conversation turn of the daily session is answered freely.
-      pages: withFreeTalk(run.pages),
+      pages: run.pages,
       lessonOf: (itemId) => run.lessonOf.get(itemId),
       lang: data.lang,
       targetLang: data.targetLang,
@@ -93,7 +91,7 @@ async function loadPart(part: DailyPart): Promise<LessonPart> {
   const taught = teachUnits(source);
   const lessonId = lesson.id;
   return {
-    pages: withFreeTalk(pages),
+    pages,
     lessonOf: () => lessonId,
     lang: lessonLang(explanation),
     targetLang: lesson.targetLang,
