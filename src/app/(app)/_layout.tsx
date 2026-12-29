@@ -1,10 +1,8 @@
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { AchievementOverlay } from '@/components/achievements';
-import { AreaChoice } from '@/components/area-choice';
 import { FloatingTabBarHost } from '@/components/floating-tab-bar';
-import { loadChosenAreas } from '@/lib/areas-data';
 import { startOutbox } from '@/lib/review-outbox';
 import { useT } from '@/lib/i18n';
 
@@ -16,21 +14,8 @@ import { useT } from '@/lib/i18n';
  */
 export default function AppLayout() {
   const { t } = useT();
-  // Has the learner picked their 5 areas of life? Until they have, the app
-  // shows only that choice (once, right after the first sign-in). While the
-  // answer is on its way, and if the profile cannot be read (offline), the
-  // app opens as usual, so a start never waits for it.
-  const [areasMissing, setAreasMissing] = useState(false);
   // Flashcard ratings made offline are sent from here on, whatever screen is open.
   useEffect(startOutbox, []);
-  useEffect(() => {
-    loadChosenAreas().then(
-      (areas) => setAreasMissing(areas === null),
-      () => {},
-    );
-  }, []);
-
-  if (areasMissing) return <AreaChoice initial={[]} first onSaved={() => setAreasMissing(false)} />;
 
   // Titles of dynamic screens (deck, course, lesson, project) are set inside the screens.
   return (
@@ -43,7 +28,6 @@ export default function AppLayout() {
       <Stack.Screen name="daily" options={{ title: t('daily.title') }} />
         <Stack.Screen name="voices" options={{ title: '' }} />
         <Stack.Screen name="ai-models" options={{ title: t('models.title') }} />
-        <Stack.Screen name="areas" options={{ title: t('area.settingsTitle') }} />
         <Stack.Screen name="challenges" options={{ title: t('challenge.title') }} />
         <Stack.Screen name="decks/new" options={{ title: t('title.newDeck') }} />
         <Stack.Screen name="decks/[deckId]/index" options={{ title: '' }} />

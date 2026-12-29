@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native';
 import { ActivityList } from '@/components/activity-list';
 import { AppIcon, isAppIcon, type AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
-import { CourseArea } from '@/components/course-area';
 import { IconTile } from '@/components/icon-tile';
 import { CoursePath } from '@/components/course-path';
 import { RemoveButton } from '@/components/remove-button';
@@ -394,7 +393,6 @@ export default function CourseScreen() {
       {deck && (
         <ThemedView type="backgroundElement" style={styles.settings}>
           <ThemedText style={styles.toolTitle}>{t('course.settings')}</ThemedText>
-          <CourseArea courseId={courseId} />
           <Button
             title={deck.priority ? t('course.priorityOn') : t('course.priorityOff')}
             icon={deck.priority ? 'star' : 'starOutline'}

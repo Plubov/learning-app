@@ -3,8 +3,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
-import { AreaChoice } from '@/components/area-choice';
-import { AreaRadar } from '@/components/area-radar';
 import { TabBarView, TABS } from '@/components/floating-tab-bar';
 import { TabView } from 'react-native-tab-view';
 import { Button } from '@/components/button';
@@ -604,7 +602,6 @@ function Preview() {
   const [sampleRuby, setSampleRuby] = useState(0); // a new number plays the ruby reward again
   const [rubyShown, setRubyShown] = useState(false);
   const endRuby = useCallback(() => setRubyShown(false), []);
-  const [sampleAreas, setSampleAreas] = useState(false);
   const [sampleTabs, setSampleTabs] = useState(false);
   const [sampleTiles, setSampleTiles] = useState(false);
   const [sampleRewards, setSampleRewards] = useState(false);
@@ -620,7 +617,6 @@ function Preview() {
   if (sampleTiles) return <SampleTiles onClose={() => setSampleTiles(false)} />;
   if (sampleRewards) return <SampleRewards onClose={() => setSampleRewards(false)} />;
   // Saving needs a signed-in user; here it shows the error instead.
-  if (sampleAreas) return <AreaChoice initial={['languages', 'health']} first onSaved={() => setSampleAreas(false)} />;
 
   return (
     <SessionLayout
@@ -663,7 +659,6 @@ function Preview() {
         <StreakIcon look="lit" size={48} />
         <StreakIcon look="ice" size={48} />
       </View>
-      <Button title="Sample areas choice" variant="secondary" onPress={() => setSampleAreas(true)} />
       <Button title="Sample tabs (swipe)" variant="secondary" onPress={() => setSampleTabs(true)} />
       <Button title="Sample word tiles" variant="secondary" onPress={() => setSampleTiles(true)} />
       <Button title="Sample rewards (combo, points)" variant="secondary" onPress={() => setSampleRewards(true)} />
@@ -779,16 +774,6 @@ function Preview() {
           <CardText kind="soft">{card.status}</CardText>
         </ColorCard>
       ))}
-      <ThemedText type="smallBold">Areas of life · last 30 days</ThemedText>
-      <AreaRadar
-        values={[
-          { area: 'university', ms: 14 * 3600_000, milestones: 6 },
-          { area: 'languages', ms: 9 * 3600_000 + 20 * 60_000, milestones: 12 },
-          { area: 'health', ms: 2 * 3600_000, milestones: 1 },
-          { area: 'business', ms: 5 * 3600_000 + 45 * 60_000, milestones: 2 },
-          { area: 'fitness', ms: 0, milestones: 0 },
-        ]}
-      />
       <ThemedText type="smallBold">7-day trend (tap to unfold)</ThemedText>
       <ThemedView type="backgroundElement" style={styles.hero}>
         <UnfoldCard

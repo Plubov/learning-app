@@ -1,4 +1,3 @@
-import { pickerAreas, toggleArea, type Area } from '@/lib/areas';
 import { polygonPath, radarFractions, radarPoint, ringPath } from '@/lib/radar';
 
 describe('radarPoint', () => {
@@ -45,35 +44,5 @@ describe('polygonPath and ringPath', () => {
 
   it('draws a ring through every axis', () => {
     expect(ringPath(4, 1, 10, 0, 0)).toBe('M0 -10 L10 0 L0 10 L-10 0 Z');
-  });
-});
-
-describe('toggleArea', () => {
-  const four: Area[] = ['health', 'fitness', 'finance', 'career'];
-
-  it('adds an area while fewer than 5 are chosen', () => {
-    expect(toggleArea(four, 'growth')).toEqual([...four, 'growth']);
-  });
-
-  it('removes a chosen area', () => {
-    expect(toggleArea(four, 'fitness')).toEqual(['health', 'finance', 'career']);
-  });
-
-  it('adds nothing once 5 are chosen', () => {
-    const five: Area[] = [...four, 'growth'];
-    expect(toggleArea(five, 'languages')).toEqual(five);
-  });
-});
-
-describe('pickerAreas', () => {
-  const five: Area[] = ['health', 'fitness', 'finance', 'career', 'growth'];
-
-  it('offers the chosen areas', () => {
-    expect(pickerAreas(five, 'health')).toEqual(five);
-    expect(pickerAreas(five, null)).toEqual(five);
-  });
-
-  it('keeps an area that is no longer chosen', () => {
-    expect(pickerAreas(five, 'university')).toEqual([...five, 'university']);
   });
 });

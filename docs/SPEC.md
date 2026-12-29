@@ -368,8 +368,7 @@ goal stays in place). All four tabs are drawn and load their data right after
 the app opens (top tabs with `lazy` off) (`useFocusQuery` loads when a screen is drawn and again when
 it comes into view), so a swipe shows them ready:
 
-- Stats has the statistics and the daily goals. It starts with the
-  areas chart (see "Areas of life").
+- Stats has the statistics and the daily goals.
 - Home is for getting started quickly. It greets the learner with their
   total rubies and streak. The main button is the daily session (see
   "Daily session"), with its length and what is in it; below it, smaller,
@@ -731,28 +730,6 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   of its lessons and flashcards, and tapping shows the three parts. Answer
   time runs from showing a question to answering it (reading a lesson's
   explanation is not in it), at most 5 minutes per answer.
-
-## Areas of life
-
-Every project, course and deck can belong to one area of life, from a
-fixed list: university, languages, health, fitness, business, career,
-finance, creativity, relationships, personal growth. Each learner picks
-the 5 areas they want to work on: right after the first sign-in (one
-page, "3 of 5", the button only works with exactly 5) and later again
-under Settings. The area of a project or course is chosen when it is
-made and in its settings (gear on its page); a deck's on the deck's page,
-only for decks without a course (a course's deck counts for the course).
-The choice offers the 5 areas; one that is no longer among them can be
-kept but does not show on the chart. A course can also be given its area in the settings box on its page.
-
-At the top of Stats a spider chart has the 5 areas as its axes, for the
-last 30 days. The filled shape is the time spent: focus timer time plus
-the answer time of lessons and flashcard reviews (as in the total-time
-banner, at most 5 minutes per answer), scaled so the busiest area reaches
-the edge. Next to each area's name is the time and "★ n", the milestones
-reached: project milestones ticked off plus course lessons finished for
-the first time. Without any time yet the empty grid shows with a hint to
-give projects and courses an area.
 
 ## Focus timer
 
