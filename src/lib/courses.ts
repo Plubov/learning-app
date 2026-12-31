@@ -390,6 +390,20 @@ function writtenQuestions(
   return questions;
 }
 
+/**
+ * The latest exercise answers about a deck's items (not card reviews), newest
+ * first: those of its lessons and those about words the learner added.
+ */
+function exerciseAnswers(deckId: string) {
+  return supabase
+    .from('review_events')
+    .select('item_id, correct, reviewed_at, items!inner(deck_id)')
+    .eq('items.deck_id', deckId)
+    .is('card_id', null)
+    .order('reviewed_at', { ascending: false })
+    .limit(MAX_ROWS);
+}
+
 /** What the Gym needs: the items to train and the questions already written for them. */
 export type GymData = Pick<ReviewData, 'items' | 'questions' | 'targetLang' | 'lang' | 'study'>;
 
@@ -426,24 +440,14 @@ export async function loadGymData(courseId: string): Promise<GymData> {
         (Omit<LessonItem, 'proficiency'> & { lesson_id: string | null; cards: CardRow[] })[],
         { merge: false }
       >(),
-    covered.length === 0
-      ? null
-      : supabase
-          .from('review_events')
-          .select('item_id, correct, reviewed_at')
-          .in(
-            'lesson_id',
-            covered.map((lesson) => lesson.id),
-          )
-          .order('reviewed_at', { ascending: false })
-          .limit(MAX_ROWS),
+    exerciseAnswers(deckId),
     supabase.from('decks').select('target_lang').eq('id', deckId).maybeSingle(),
   ]);
-  const itemsFailed = items.error ?? answers?.error ?? deck.error;
+  const itemsFailed = items.error ?? answers.error ?? deck.error;
   if (itemsFailed) throw new Error(itemsFailed.message);
 
   const itemRows = items.data ?? [];
-  const answerRows = answers?.data ?? [];
+  const answerRows = answers.data ?? [];
   const cards = relevantCards(itemRows.flatMap((item) => item.cards));
   const scores = proficiencyByItem(
     itemRows.map((item) => item.id),
@@ -476,18 +480,16 @@ export async function loadGymData(courseId: string): Promise<GymData> {
  * many items are not sorted into an area yet. No AI call.
  */
 export async function loadCourseSkills(courseId: string): Promise<{ values: SkillValue[]; unsorted: number }> {
-  const [skills, course, lessons] = await Promise.all([
+  const [skills, course] = await Promise.all([
     supabase.from('course_skills').select('id, name').eq('course_id', courseId).order('position'),
     supabase.from('courses').select('deck_id').eq('id', courseId).single(),
-    supabase.from('lessons').select('id').eq('course_id', courseId).not('prepared_at', 'is', null),
   ]);
-  const failed = skills.error ?? course.error ?? lessons.error;
+  const failed = skills.error ?? course.error;
   if (failed) throw new Error(failed.message);
   const areas = skills.data ?? [];
   const deckId = course.data?.deck_id;
   if (areas.length === 0 || !deckId) return { values: skillValues(areas, [], {}), unsorted: 0 };
 
-  const lessonIds = (lessons.data ?? []).map((lesson) => lesson.id);
   const [items, answers] = await Promise.all([
     supabase
       .from('items')
@@ -496,22 +498,15 @@ export async function loadCourseSkills(courseId: string): Promise<{ values: Skil
       .order('created_at')
       .range(0, MAX_ROWS - 1)
       .overrideTypes<{ id: string; skill_id: string | null; cards: CardRow[] }[], { merge: false }>(),
-    lessonIds.length === 0
-      ? null
-      : supabase
-          .from('review_events')
-          .select('item_id, correct, reviewed_at')
-          .in('lesson_id', lessonIds)
-          .order('reviewed_at', { ascending: false })
-          .limit(MAX_ROWS),
+    exerciseAnswers(deckId),
   ]);
-  const itemsFailed = items.error ?? answers?.error;
+  const itemsFailed = items.error ?? answers.error;
   if (itemsFailed) throw new Error(itemsFailed.message);
   const rows = items.data ?? [];
   const scores = proficiencyByItem(
     rows.map((item) => item.id),
     relevantCards(rows.flatMap((item) => item.cards)),
-    answers?.data ?? [],
+    answers.data ?? [],
     new Date(),
   );
   return {

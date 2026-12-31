@@ -199,10 +199,37 @@ begin
   exception when no_data_found then null;
   end;
   begin
-    insert into public.review_events (item_id, rating, reviewed_at) values (i, 3, now());
-    raise exception 'FAIL: an event without card and lesson was accepted';
+    insert into public.review_events (card_id, lesson_id, item_id, rating, reviewed_at)
+    select c2.id, l1, i, 3, now() from public.cards c2 where c2.item_id = i limit 1;
+    raise exception 'FAIL: an event with both a card and a lesson was accepted';
   exception when check_violation then null;
   end;
+
+  -- An item of a lesson needs its lesson; an item the learner added has none,
+  -- its answer is stored without one and counts towards the course's time.
+  begin
+    perform public.record_quiz_answer(null, i, true, '{"type": "text", "value": "x"}', now());
+    raise exception 'FAIL: an answer about a lesson item was recorded without its lesson';
+  exception when no_data_found then null;
+  end;
+  insert into public.items (deck_id, kind, term, meaning)
+  values (d, 'fact', 'added by hand', 'no lesson') returning id into i;
+  select lesson_ms into n from public.course_time(c);
+  perform public.record_quiz_answer(null, i, true, '{"type": "choice", "value": "x"}', now(), 700);
+  if not exists (select 1 from public.review_events
+                 where item_id = i and card_id is null and lesson_id is null and correct) then
+    raise exception 'FAIL: the answer about an added item was not stored';
+  end if;
+  if (select lesson_ms from public.course_time(c)) <> n + 700 then
+    raise exception 'FAIL: course_time does not count the answer about an added item';
+  end if;
+  begin
+    perform public.record_quiz_answer(l1, i, true, '{"type": "text", "value": "x"}', now());
+    raise exception 'FAIL: an answer about an added item was recorded for a lesson';
+  exception when no_data_found then null;
+  end;
+  delete from public.items where id = i;
+  select id into i from public.items where lesson_id = l1 and term = 'inertia';
 
   -- Quiz answers are still append-only and are not counted as card reviews.
   begin

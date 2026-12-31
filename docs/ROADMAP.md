@@ -83,8 +83,8 @@ Project:
 - [x] Gym on the course page: a short round on the weakest items of the
       whole course (practised items weakest first, then added ones), made
       without AI like a review stop; repeatable at any time
-- [ ] Answers in the Gym on added words (no lesson) count towards
-      proficiency (record_quiz_answer needs a lesson today)
+- [x] Answers in the Gym on added words (no lesson) count towards
+      proficiency
 - [x] Conversations per lesson, answered by speaking (browser speech
       recognition on the web) or typing
 - [x] Lessons rebuilt as one session: each new item taught with an example

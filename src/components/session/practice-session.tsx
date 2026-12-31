@@ -45,8 +45,12 @@ export type PracticeWord = { id: string; term: string; meaning: string };
 
 type Props = {
   pages: FlowPage[];
-  /** The lesson an item belongs to, for the learning record (reviews mix lessons). */
-  lessonOf: (itemId: string) => string | undefined;
+  /**
+   * The lesson an item belongs to, for the learning record (reviews mix
+   * lessons); null for an item the learner added. Undefined: the answer is
+   * not stored (the design preview).
+   */
+  lessonOf: (itemId: string) => string | null | undefined;
   /** The learner's language; null when unknown. */
   lang: string | null;
   /** The language being learned; null for other subjects. */
@@ -239,9 +243,11 @@ export function PracticeSession({
     pending.current = null;
     if (!answer) return;
     const lessonId = lessonOf(answer.itemId);
-    if (!lessonId) return;
+    if (lessonId === undefined) return;
     const { data, error } = await supabase.rpc('record_quiz_answer', {
-      p_lesson_id: lessonId,
+      // Null is allowed (an item without a lesson), but the generated types
+      // mark every parameter without a default as not null.
+      p_lesson_id: lessonId as string,
       p_item_id: answer.itemId,
       p_correct: answer.correct,
       p_response: {
