@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n';
 import type { FlowPage } from '@/lib/lesson-flow';
 import { reviewStopRun } from '@/lib/lesson-run';
 
-type Session = { data: ReviewData; pages: FlowPage[]; lessonOf: Map<string, string> };
+type Session = { data: ReviewData; pages: FlowPage[]; lessonOf: Map<string, string | null> };
 
 /**
  * A review stop of the course path (after every third lesson): exercises on

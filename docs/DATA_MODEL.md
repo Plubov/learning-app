@@ -295,7 +295,7 @@ delete only.
 | column | type | note |
 |---|---|---|
 | card_id | uuid null | set for card reviews |
-| lesson_id | uuid null | set for quiz answers of a lesson; exactly one of card_id and lesson_id is set |
+| lesson_id | uuid null | set for quiz answers about an item of a lesson; null for card reviews and for exercise answers about an item the learner added (then card_id is null too). Never set together with card_id |
 | exercise_id | uuid null | set for exercises; column added in M4 |
 | item_id | uuid | one row per item involved |
 | rating | smallint | 1 again, 2 hard, 3 good, 4 easy |
@@ -318,8 +318,8 @@ in one transaction updates the card's schedule, appends the event, sets
 separately. With `p_client_id` already stored it changes nothing and
 answers with `duplicate: true`, so the app can safely send a review again.
 
-Quiz answers are saved through `record_quiz_answer` (lesson, item, correct,
-response, time): one event with rating 3 (correct) or 1 (wrong) and no card.
+Quiz answers are saved through `record_quiz_answer` (lesson, or null for an
+item without one; item, correct, response, time): one event with rating 3 (correct) or 1 (wrong) and no card.
 They count towards proficiency but do not move a card's schedule, and they
 are not counted as reviews by the statistics or the reviews goal. They do
 earn points for their day (see `daily_activity`); `response.exercise` says

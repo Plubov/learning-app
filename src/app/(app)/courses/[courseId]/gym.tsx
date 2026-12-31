@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n';
 import type { FlowPage } from '@/lib/lesson-flow';
 import { reviewStopRun } from '@/lib/lesson-run';
 
-type Session = { data: GymData; pages: FlowPage[]; lessonOf: Map<string, string> };
+type Session = { data: GymData; pages: FlowPage[]; lessonOf: Map<string, string | null> };
 
 /**
  * The Gym of a course: a short round on the learner's weakest items of the

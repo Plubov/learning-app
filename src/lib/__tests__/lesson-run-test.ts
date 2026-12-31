@@ -303,6 +303,13 @@ describe('reviewStopRun', () => {
     expect(run.lessonOf.get('i4')).toBe('L2');
   });
 
+  it('knows an item the learner added as one without a lesson', () => {
+    const added = items.map((item) => (item.id === 'i0' ? { ...item, lessonId: null } : item));
+    const run = reviewStopRun({ items: added, questions: [], targetLang: null }, () => 0.3);
+    expect(run.lessonOf.get('i0')).toBeNull();
+    expect(run.lessonOf.get('unknown')).toBeUndefined();
+  });
+
   it('is empty when there is nothing to review', () => {
     expect(reviewStopRun({ items: [], questions: [], targetLang: null }).pages).toEqual([]);
   });

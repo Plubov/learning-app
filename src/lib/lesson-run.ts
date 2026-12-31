@@ -264,7 +264,7 @@ export function lessonLang(explanation: LessonExplanation | null): string | null
 export function reviewStopRun(
   data: Pick<ReviewData, 'items' | 'questions' | 'targetLang'>,
   random: () => number = Math.random,
-): { pages: FlowPage[]; lessonOf: Map<string, string> } {
+): { pages: FlowPage[]; lessonOf: Map<string, string | null> } {
   const exercises = buildReviewExercises(data.items, data.questions, data.targetLang, random);
   const words = [...data.items].sort((a, b) => a.proficiency - b.proficiency).slice(0, REVIEW_ITEMS);
   return {
@@ -275,7 +275,7 @@ export function reviewStopRun(
             { kind: 'words', words: words.map(({ id, term, meaning }) => ({ id, term, meaning })) },
             ...exercises.map((exercise) => page(exercise)),
           ],
-    // Items the learner added belong to no lesson: their answers are not recorded.
-    lessonOf: new Map(data.items.flatMap((item) => (item.lessonId ? [[item.id, item.lessonId] as const] : []))),
+    // Items the learner added belong to no lesson (null): their answers are stored without one.
+    lessonOf: new Map(data.items.map((item) => [item.id, item.lessonId] as const)),
   };
 }

@@ -34,7 +34,7 @@ import { ensureLessonPrepared, preloadLessonAfter } from '@/lib/lesson-preload';
 /** The lesson part, ready to run. */
 type LessonPart = {
   pages: FlowPage[];
-  lessonOf: (itemId: string) => string | undefined;
+  lessonOf: (itemId: string) => string | null | undefined;
   lang: string | null;
   targetLang: string | null;
   calm: boolean;
