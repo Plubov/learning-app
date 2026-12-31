@@ -97,9 +97,10 @@ guidance (always read the versioned Expo docs, not memory).
   (`npx supabase db push --remote --yes`; the CLI wants `--yes` when run by
   Claude), the database security checks (also with `--yes`), the
   advisors and `npm run db:types` may be run by Claude in a session where
-  the Supabase CLI is logged in and linked, but only with Carlos's approval
-  each time: they are "ask" rules in `.claude/settings.json`, so the app
-  shows the command and waits. Supabase secrets and Edge Function deploys
+  the Supabase CLI is logged in and linked, without asking
+  each time (Carlos decided on 2026-12-31; "allow" rules in
+  `.claude/settings.json`). Say which migration goes out before applying it,
+  and ask first if it deletes or rewrites existing data. Supabase secrets and Edge Function deploys
   are still done by Carlos from a computer with the CLI linked.
 - Run unit tests: `npm test` (Jest with jest-expo; once) or `npm run test:watch`.
   Test files are `*-test.ts` in `__tests__` folders next to the code, never

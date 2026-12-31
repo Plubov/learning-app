@@ -3,7 +3,7 @@
     "expo@claude-plugins-official": true
   },
   "permissions": {
-    "ask": [
+    "allow": [
       "Bash(npx supabase db push --remote)",
       "Bash(npx supabase db push --remote --yes)",
       "Bash(npx supabase db query --remote -f supabase/tests/*)",
