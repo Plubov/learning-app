@@ -16,10 +16,11 @@ import {
   updateFocusSettings,
   type FocusProject,
 } from '@/lib/focus-data';
+import type { TimeGoal } from '@/lib/focus';
 import { useT } from '@/lib/i18n';
 
 /**
- * Timer settings of a course or project: the weekly goal; for a plain
+ * Settings of a course or project: its time goal, per day or per week; for a plain
  * project also its name, and deleting it. Every change is saved at once.
  */
 export default function ProjectSettingsScreen() {
@@ -57,7 +58,7 @@ function Settings({ project }: { project: FocusProject }) {
   const isProject = project.kind === 'project';
   const [name, setName] = useState(project.title);
   const [savedName, setSavedName] = useState(project.title);
-  const [minutes, setMinutes] = useState(project.weeklyMinutes);
+  const [goal, setGoal] = useState(project.goal);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -78,10 +79,10 @@ function Settings({ project }: { project: FocusProject }) {
     });
   }
 
-  function changeGoal(next: number | null) {
-    const previous = minutes;
-    setMinutes(next);
-    save({ weeklyMinutes: next }, () => setMinutes(previous));
+  function changeGoal(next: TimeGoal | null) {
+    const previous = goal;
+    setGoal(next);
+    save({ timeGoal: next }, () => setGoal(previous));
   }
 
   function saveName() {
@@ -116,8 +117,11 @@ function Settings({ project }: { project: FocusProject }) {
         </>
       )}
 
-      <ThemedText type="smallBold">{t('project.weeklyGoal')}</ThemedText>
-      <GoalStepper minutes={minutes} onChange={changeGoal} />
+      <ThemedText type="smallBold">{t('project.timeGoal')}</ThemedText>
+      <GoalStepper goal={goal} onChange={changeGoal} />
+      <ThemedText type="small" themeColor="textSecondary">
+        {t(isProject ? 'project.timeGoalHintProject' : 'project.timeGoalHint')}
+      </ThemedText>
 
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 

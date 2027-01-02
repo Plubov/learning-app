@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 
 import { ProjectRoadmap, type RoadmapActions } from '@/components/project-roadmap';
 import { TimeBanner } from '@/components/time-banner';
+import { TimeGoalCard } from '@/components/time-goal-card';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -124,7 +125,12 @@ export default function ProjectScreen() {
         <ProjectRoadmap
           plan={plan}
           actions={actions}
-          banner={time && <TimeBanner time={time} course={false} />}
+          banner={
+            <>
+              <TimeGoalCard courseId={courseId} />
+              {time && <TimeBanner time={time} course={false} />}
+            </>
+          }
         />
       )}
     </Screen>

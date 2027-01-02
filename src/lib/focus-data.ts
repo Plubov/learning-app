@@ -3,81 +3,89 @@
  * focus.ts; this file only talks to the database.
  */
 import { getDeviceId } from '@/lib/device-id';
+import { weekStart, type TimeGoal } from '@/lib/focus';
 import { toIsoDate } from '@/lib/streak';
 import { supabase } from '@/lib/supabase';
 import { deviceTimeZone } from '@/lib/time-zone';
-import { focusByDay, lastDays } from '@/lib/trend';
+import { lastDays, valuesByDay } from '@/lib/trend';
 
-/** A course or project as the focus timer sees it. */
+/** A course or project as the Focus tab sees it. */
 export type FocusProject = {
   id: string;
   title: string;
   /** 'project': only a name, for time tracking. The others are learning courses. */
   kind: 'guided' | 'study' | 'project';
-  weeklyMinutes: number | null;
-  /** Time this week so far, today included. */
+  /** A course needs a plan before it has exercises. */
+  planned: boolean;
+  goal: TimeGoal | null;
+  /** All study time this week so far, today included. */
   weekMs: number;
   todayMs: number;
 };
+
+/** All study time per day over the last 7 days (oldest first, ending today). */
+export type StudyWeek = { days: string[]; ms: number[] };
 
 function kindOf(kind: string): FocusProject['kind'] {
   return kind === 'study' || kind === 'project' ? kind : 'guided';
 }
 
+function goalOf(row: { daily_minutes: number | null; weekly_minutes: number | null }): TimeGoal | null {
+  if (row.daily_minutes !== null) return { per: 'day', minutes: row.daily_minutes };
+  if (row.weekly_minutes !== null) return { per: 'week', minutes: row.weekly_minutes };
+  return null;
+}
+
+/** A goal as the two columns of `courses` (at most one is set). */
+function goalColumns(goal: TimeGoal | null) {
+  return {
+    daily_minutes: goal?.per === 'day' ? goal.minutes : null,
+    weekly_minutes: goal?.per === 'week' ? goal.minutes : null,
+  };
+}
+
 /**
- * All courses and projects with this week's time. Those with a weekly goal
- * come first, then the ones worked on most this week.
+ * All courses and projects with the time studied today and this week (timer,
+ * long sessions, lessons, flashcards; see study_days), and the last 7 days
+ * together. Those with a goal come first, then the ones worked on most.
  */
-export async function loadFocusProjects(): Promise<FocusProject[]> {
-  const [courses, totals] = await Promise.all([
+export async function loadFocus(): Promise<{ projects: FocusProject[]; week: StudyWeek }> {
+  const today = toIsoDate(new Date());
+  // The last 7 days always reach back to Monday.
+  const days = lastDays(today);
+  const monday = weekStart(today);
+  const [courses, time] = await Promise.all([
     supabase
       .from('courses')
-      .select('id, title, goal, kind, weekly_minutes, created_at')
+      .select('id, title, goal, kind, planned_at, daily_minutes, weekly_minutes, created_at')
       .is('removed_at', null)
       .order('created_at', { ascending: false }),
-    supabase.rpc('focus_totals', { p_time_zone: deviceTimeZone(), p_today: toIsoDate(new Date()) }),
+    supabase.rpc('study_days', { p_time_zone: deviceTimeZone(), p_from: days[0] }),
   ]);
-  const failed = courses.error ?? totals.error;
+  const failed = courses.error ?? time.error;
   if (failed) throw new Error(failed.message);
-  const byCourse = new Map((totals.data ?? []).map((row) => [row.course_id, row]));
-  return (courses.data ?? [])
+  const shown = new Set((courses.data ?? []).map((course) => course.id));
+  const rows = (time.data ?? [])
+    .filter((row) => shown.has(row.course_id))
+    .map((row) => ({ courseId: row.course_id, date: row.local_date, ms: Number(row.ms) }));
+  const sum = (courseId: string, from: string) =>
+    rows.filter((row) => row.courseId === courseId && row.date >= from).reduce((ms, row) => ms + row.ms, 0);
+  const projects = (courses.data ?? [])
     .map((course) => ({
       id: course.id,
       title: course.title ?? course.goal,
       kind: kindOf(course.kind),
-      weeklyMinutes: course.weekly_minutes,
-      weekMs: byCourse.get(course.id)?.week_ms ?? 0,
-      todayMs: byCourse.get(course.id)?.today_ms ?? 0,
+      planned: course.planned_at !== null,
+      goal: goalOf(course),
+      weekMs: sum(course.id, monday),
+      todayMs: sum(course.id, today),
     }))
-    .sort(
-      (a, b) =>
-        Number(b.weeklyMinutes !== null) - Number(a.weeklyMinutes !== null) || b.weekMs - a.weekMs,
-    );
-}
-
-/** Focus time per day over the last 7 days (oldest first, ending today). */
-export type FocusWeek = { days: string[]; ms: number[] };
-
-/**
- * Focus time of the last 7 days, per day, counting only the given courses
- * and projects (those shown on the Focus tab; removed courses are left out).
- */
-export async function loadFocusWeek(courseIds: readonly string[]): Promise<FocusWeek> {
-  const days = lastDays(toIsoDate(new Date()));
-  const [year, month, day] = days[0].split('-').map(Number);
-  // Midnight of the first day on the device's clock.
-  const from = new Date(year, month - 1, day).toISOString();
-  const { data, error } = await supabase
-    .from('focus_time')
-    .select('course_id, started_at, ended_at')
-    .gte('started_at', from);
-  if (error) throw new Error(error.message);
-  const shown = new Set(courseIds);
-  return { days, ms: focusByDay((data ?? []).filter((row) => shown.has(row.course_id)), days) };
+    .sort((a, b) => Number(b.goal !== null) - Number(a.goal !== null) || b.weekMs - a.weekMs);
+  return { projects, week: { days, ms: valuesByDay(rows, days, (row) => row.ms) } };
 }
 
 export async function loadFocusProject(courseId: string): Promise<FocusProject> {
-  const project = (await loadFocusProjects()).find((p) => p.id === courseId);
+  const project = (await loadFocus()).projects.find((p) => p.id === courseId);
   if (!project) throw new Error('Project not found');
   return project;
 }
@@ -88,7 +96,7 @@ export async function createProject(project: {
   goal: string;
   why: string;
   targetDate: string;
-  weeklyMinutes: number | null;
+  timeGoal: TimeGoal | null;
 }): Promise<string> {
   const title = project.name.normalize('NFC').trim();
   const why = project.why.normalize('NFC').trim();
@@ -100,7 +108,7 @@ export async function createProject(project: {
       why: why === '' ? null : why,
       target_date: project.targetDate.trim() === '' ? null : project.targetDate.trim(),
       kind: 'project',
-      weekly_minutes: project.weeklyMinutes,
+      ...goalColumns(project.timeGoal),
     })
     .select('id')
     .single();
@@ -108,14 +116,14 @@ export async function createProject(project: {
   return data.id;
 }
 
-/** Changes the timer settings of a course or project; `name` only for projects. */
+/** Changes the time goal of a course or project; `name` only for projects. */
 export async function updateFocusSettings(
   courseId: string,
-  change: { name?: string; weeklyMinutes?: number | null },
+  change: { name?: string; timeGoal?: TimeGoal | null },
 ): Promise<void> {
-  const update: { title?: string; weekly_minutes?: number | null } = {};
+  const update: { title?: string; daily_minutes?: number | null; weekly_minutes?: number | null } = {};
   if (change.name !== undefined) update.title = change.name.normalize('NFC').trim();
-  if (change.weeklyMinutes !== undefined) update.weekly_minutes = change.weeklyMinutes;
+  if (change.timeGoal !== undefined) Object.assign(update, goalColumns(change.timeGoal));
   let query = supabase.from('courses').update(update).eq('id', courseId);
   // A learning course keeps its own goal and title.
   if (change.name !== undefined) query = query.eq('kind', 'project');

@@ -28,6 +28,7 @@ export default function AppLayout() {
       <Stack.Screen name="daily" options={{ title: t('daily.title') }} />
         <Stack.Screen name="voices" options={{ title: '' }} />
         <Stack.Screen name="ai-models" options={{ title: t('models.title') }} />
+        <Stack.Screen name="ai-costs" options={{ title: t('costs.title') }} />
         <Stack.Screen name="challenges" options={{ title: t('challenge.title') }} />
         <Stack.Screen name="decks/new" options={{ title: t('title.newDeck') }} />
         <Stack.Screen name="decks/[deckId]/index" options={{ title: '' }} />
@@ -50,12 +51,14 @@ export default function AppLayout() {
         <Stack.Screen name="courses/[courseId]/skills" options={{ title: t('skills.editTitle') }} />
         <Stack.Screen name="courses/[courseId]/gym" options={{ headerShown: false }} />
         <Stack.Screen name="projects/new" options={{ title: '' }} />
-        <Stack.Screen name="today" options={{ title: t('today.planTitle') }} />
         <Stack.Screen name="projects/[courseId]/index" options={{ title: '' }} />
         <Stack.Screen name="projects/[courseId]/settings" options={{ title: '' }} />
         <Stack.Screen name="projects/[courseId]/goal" options={{ title: t('project.goalTitle') }} />
         <Stack.Screen name="milestones/[milestoneId]" options={{ title: t('milestone.title') }} />
         <Stack.Screen name="activities/[activityId]" options={{ title: t('activity.title') }} />
+        <Stack.Screen name="continue/[courseId]" options={{ title: t('continue.title') }} />
+        {/* A long exercise session: full screen, with a header only during its flashcards. */}
+        <Stack.Screen name="long-session/[courseId]" options={{ headerShown: false, title: t('course.flashcards') }} />
         {/* The running timer is a full-screen session, like a lesson. */}
         <Stack.Screen name="timer/[courseId]" options={{ headerShown: false }} />
       </Stack>

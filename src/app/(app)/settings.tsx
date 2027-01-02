@@ -109,6 +109,14 @@ export default function SettingsScreen() {
         <Button title={t('models.open')} variant="secondary" onPress={() => router.push('/ai-models')} />
       </View>
 
+      <View style={styles.section}>
+        <ThemedText style={styles.title}>{t('costs.title')}</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {t('costs.settingsHint')}
+        </ThemedText>
+        <Button title={t('costs.open')} variant="secondary" onPress={() => router.push('/ai-costs')} />
+      </View>
+
       {Platform.OS === 'web' && (
         <View style={styles.section}>
           <ThemedText style={styles.title}>{t('settings.keyboard')}</ThemedText>

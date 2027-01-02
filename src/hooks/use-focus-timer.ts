@@ -37,12 +37,15 @@ type Stretch = { start: number; end: number };
  * @param ready false until the project has loaded; the timer waits for it.
  * @param activityId the activity the time is booked on, or
  * @param milestoneId the milestone; both null = the project as a whole.
+ * @param away what a long absence does: 'ask' (above), or 'drop' for sessions
+ *   in the app, where nobody can work while they are away: it never counts.
  */
 export function useFocusTimer(
   courseId: string,
   ready: boolean,
   activityId: string | null = null,
   milestoneId: string | null = null,
+  away: 'ask' | 'drop' = 'ask',
 ) {
   const screenFocused = useIsFocused();
   const appActive = useAppActive();
@@ -133,13 +136,14 @@ export function useFocusTimer(
         bank(since, back);
         return;
       }
+      if (away === 'drop') return;
       // An earlier question still open counts, as unanswered ones do.
       const open = openQuestion.current;
       if (open) bank(open.start, open.end);
       openQuestion.current = { start: since, end: back };
       setQuestion(openQuestion.current);
     },
-    [bank],
+    [bank, away],
   );
 
   // Counting while here: a stretch begins now, is saved every minute, and

@@ -1,10 +1,10 @@
 /**
- * The 7-day trend lines (focus time on the Focus tab, points in the goal
+ * The 7-day trend lines (study time on the Focus tab, points in the goal
  * bar). Pure functions, so they can be unit tested; the drawing is in
  * src/components/trend-chart.tsx. Dates are "YYYY-MM-DD" in the device's
  * time zone.
  */
-import { addDays, toIsoDate } from '@/lib/streak';
+import { addDays } from '@/lib/streak';
 
 /** Days in a trend: today and the 6 before it. */
 export const TREND_DAYS = 7;
@@ -23,21 +23,6 @@ export function valuesByDay<T extends { date: string }>(
   const sums = new Map<string, number>();
   for (const row of rows) sums.set(row.date, (sums.get(row.date) ?? 0) + value(row));
   return days.map((day) => sums.get(day) ?? 0);
-}
-
-/**
- * Focus time per day in milliseconds. A stretch counts on the day it
- * started (as the weekly totals do), in the device's time zone.
- */
-export function focusByDay(
-  stretches: readonly { started_at: string; ended_at: string }[],
-  days: readonly string[],
-): number[] {
-  const rows = stretches.map((s) => ({
-    date: toIsoDate(new Date(s.started_at)),
-    ms: Math.max(0, Date.parse(s.ended_at) - Date.parse(s.started_at)),
-  }));
-  return valuesByDay(rows, days, (row) => row.ms);
 }
 
 export type ChartPoint = { x: number; y: number };

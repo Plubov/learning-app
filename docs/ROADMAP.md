@@ -110,7 +110,7 @@ Project:
 - [ ] Study courses: tasks suggested from the material; formulas rendered;
       homework results in the knowledge model
 - [ ] Video courses (transcript first)
-- [ ] Usage and cost overview from ai_usage
+- [x] Usage and cost overview from ai_usage (Settings → AI costs)
 - [ ] Design pass: lessons first, then the rest of the app
 
 ## M4 Knowledge model and exercises
@@ -131,6 +131,9 @@ Project:
 - [x] Focus timer: plain projects, weekly goal per
       course or project, timer that pauses when the learner leaves, allowed
       links, celebrations
+- [x] Focus area around time goals: a goal per day or week for each course
+      and project, all study time counts, Continue → long exercise session
+      (25 to 60 minutes in rounds, final test) or working alone with the timer
 - [ ] Development build (EAS) and push reminder notifications
 - [ ] More AI connections: OpenRouter, OpenAI-compatible endpoint
 

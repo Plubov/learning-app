@@ -1,13 +1,14 @@
 /**
- * Focus timer: pure calculations on time and goals (no database or device
+ * Focus: pure calculations on time and goals (no database or device
  * access, so they can be unit tested). Times are in milliseconds, dates in
  * "YYYY-MM-DD" form in the device's time zone. Weeks start on Monday.
  *
- * Today's goal for a project follows from its weekly goal: what is still
- * open of the week at the start of today, spread over the days left
- * (today included). A day with less work makes the following days a little
- * longer; a day with more makes them shorter. The app shows what has been
- * achieved against these goals, never what is left.
+ * A course or project has a time goal per day or per week, or none. With a
+ * weekly goal, today's share is what is still open of the week at the start
+ * of today, spread over the days left (today included): a day with less work
+ * makes the following days a little longer, a day with more makes them
+ * shorter. The app shows what has been achieved against these goals, never
+ * what is left.
  */
 import { addDays } from '@/lib/streak';
 
@@ -45,6 +46,26 @@ export function todayGoalMs(
   if (open <= 0) return 0;
   // Whole minutes read better ("52 min", not "51 min 25 s").
   return Math.ceil(open / daysLeftInWeek(isoDate) / MINUTE) * MINUTE;
+}
+
+/** How long the learner wants to work on a course or project; null = no goal. */
+export type TimeGoal = { per: 'day' | 'week'; minutes: number };
+
+/** The goals that hold now, in milliseconds; null where there is none. */
+export type GoalTargets = { todayMs: number | null; weekMs: number | null };
+
+/**
+ * Today's and this week's target of a goal. A daily goal is the same every
+ * day and has no weekly target; a weekly goal gives today its share (0 when
+ * the week was already done before today).
+ */
+export function goalTargets(goal: TimeGoal | null, weekBeforeTodayMs: number, isoDate: string): GoalTargets {
+  if (goal === null) return { todayMs: null, weekMs: null };
+  if (goal.per === 'day') return { todayMs: goal.minutes * MINUTE, weekMs: null };
+  return {
+    todayMs: todayGoalMs(goal.minutes, weekBeforeTodayMs, isoDate),
+    weekMs: goal.minutes * MINUTE,
+  };
 }
 
 /** Share of a goal reached, 0..1; 0 without a goal. */
@@ -88,15 +109,30 @@ export function formatClock(ms: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 
-/** Steps for the weekly goal control, in minutes: 30-minute steps; 0 = no goal. */
-export const GOAL_STEP_MINUTES = 30;
-export const MAX_WEEKLY_MINUTES = 80 * 60;
+/** Steps, limits and the first suggestion of the goal control, in minutes. */
+export const GOAL_STEPS = {
+  day: { step: 15, max: 12 * 60, first: 45 },
+  week: { step: 30, max: 80 * 60, first: 300 },
+} as const;
 
-/** The next goal after pressing − or +; null means no goal. */
-export function stepGoal(current: number | null, direction: -1 | 1): number | null {
-  const next = (current ?? 0) + direction * GOAL_STEP_MINUTES;
-  if (next <= 0) return null;
-  return Math.min(MAX_WEEKLY_MINUTES, next);
+function fitted(per: TimeGoal['per'], minutes: number): TimeGoal {
+  const { step, max } = GOAL_STEPS[per];
+  return { per, minutes: Math.min(max, Math.max(step, minutes)) };
+}
+
+/** The goal after pressing − or +; it stays within one step and the maximum. */
+export function stepGoal(goal: TimeGoal, direction: -1 | 1): TimeGoal {
+  return fitted(goal.per, goal.minutes + direction * GOAL_STEPS[goal.per].step);
+}
+
+/** The goal after choosing per day, per week or none: about the same amount of work as before. */
+export function switchGoal(goal: TimeGoal | null, per: TimeGoal['per'] | 'none'): TimeGoal | null {
+  if (per === 'none') return null;
+  if (goal === null) return { per, minutes: GOAL_STEPS[per].first };
+  if (goal.per === per) return goal;
+  const { step } = GOAL_STEPS[per];
+  const same = per === 'week' ? goal.minutes * 7 : goal.minutes / 7;
+  return fitted(per, Math.round(same / step) * step);
 }
 
 /**

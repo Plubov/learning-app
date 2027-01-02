@@ -407,12 +407,21 @@ function exerciseAnswers(deckId: string) {
 /** What the Gym needs: the items to train and the questions already written for them. */
 export type GymData = Pick<ReviewData, 'items' | 'questions' | 'targetLang' | 'lang' | 'study'>;
 
+/** Every item of a course, with whether the learner has practised it before. */
+export type CourseItems = Omit<GymData, 'items'> & { items: (ReviewItem & { practised: boolean })[] };
+
 /**
  * Loads the Gym of a course: the weakest items of the whole course (every
  * started lesson and the words the learner added), chosen by gymItems, with
  * the questions written for them before. No AI call.
  */
 export async function loadGymData(courseId: string): Promise<GymData> {
+  const course = await loadCourseItems(courseId);
+  return { ...course, items: gymItems(course.items) };
+}
+
+/** All items of a course (started lessons and added words) and the questions written for them. No AI call. */
+export async function loadCourseItems(courseId: string): Promise<CourseItems> {
   const [course, lessons] = await Promise.all([
     supabase.from('courses').select('deck_id, kind').eq('id', courseId).single(),
     supabase
@@ -456,18 +465,15 @@ export async function loadGymData(courseId: string): Promise<GymData> {
     new Date(),
   );
   const answered = new Set(answerRows.map((answer) => answer.item_id));
-  const chosen = gymItems(
-    itemRows.map(({ cards: itemCards, lesson_id, ...item }) => ({
+  const last = covered[covered.length - 1]?.explanation as LessonExplanation | null | undefined;
+
+  return {
+    items: itemRows.map(({ cards: itemCards, lesson_id, ...item }) => ({
       ...item,
       lessonId: lesson_id,
       proficiency: scores[item.id],
       practised: answered.has(item.id) || itemCards.some((card) => card.reps > 0),
     })),
-  );
-  const last = covered[covered.length - 1]?.explanation as LessonExplanation | null | undefined;
-
-  return {
-    items: chosen.map(({ practised: _practised, ...item }) => item),
     questions: writtenQuestions(covered, itemRows),
     targetLang: deck.data?.target_lang ?? null,
     lang: last && 'lang' in last ? last.lang : null,
