@@ -3,25 +3,26 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
-import { Ruby3D } from '@/components/session/ruby-3d';
 import { StreakIcon } from '@/components/streak-icon';
 import { Button } from '@/components/button';
 import { ChallengeList } from '@/components/challenge-list';
 import { StreakRisk } from '@/components/streak-risk';
-import { DailyTile } from '@/components/daily-tile';
-import { IconTile } from '@/components/icon-tile';
+import { DailyHero } from '@/components/daily-hero';
+import { GoalRow } from '@/components/goal-row';
+import { ListRows } from '@/components/list-rows';
 import { Screen } from '@/components/screen';
+import { ScreenTop } from '@/components/screen-top';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
-import { ICON_COLORS, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { greeting } from '@/lib/course-progress';
 import { loadHomeCourses } from '@/lib/courses';
 import { checkAchievements } from '@/lib/achievements';
 import { loadGoalStatus, syncTimeZone, type GoalStatus } from '@/lib/daily-goal';
-import { currentCourse, dailyPlan } from '@/lib/daily-session';
+import { dailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
 import { isOnline } from '@/lib/network';
 import { loadSessionCardsOrKept } from '@/lib/session-cards';
@@ -37,13 +38,12 @@ function settled<T>(promise: Promise<T>) {
 
 /**
  * Home tab: only what is needed to get going quickly.
- *   1. greeting, rubies in total and streak
- *   2. the daily session: due flashcards and the next lesson in one study
- *      block of about 10 to 15 minutes (daily-session.ts), the main button
- *   3. the flashcards on their own, smaller (violet, the colour of flashcards)
- *   4. the challenges closest to done, with a link to all of them
- * Today's goal is in the bar at the top of every tab (goal-bar.tsx); every
- * course with its next lesson is in the "Courses & decks" tab.
+ *   1. the block of colour: greeting, rubies, streak, and the daily session
+ *      (due flashcards and the next lesson in one study block of about 10
+ *      to 15 minutes, daily-session.ts) with the main button
+ *   2. a plain list: today's goal (tap it for the last 7 days), the
+ *      flashcards on their own, the challenges closest to done
+ * Every course with its next lesson is in the "Courses" tab.
  */
 export default function HomeScreen() {
   const theme = useTheme();
@@ -90,68 +90,63 @@ export default function HomeScreen() {
 
   const dueCount = today?.cards.length ?? 0;
   const canReview = dueCount > 0 || today?.moreNewAvailable === true;
-  let reviewTitle = t('home.review.allDone');
-  if (dueCount > 0) {
-    reviewTitle = dueCount === 1 ? t('home.review.card') : t('home.review.cards', { n: dueCount });
-  } else if (today?.moreNewAvailable) reviewTitle = t('home.review.more');
+  let reviewNote = t('home.review.allDone');
+  if (dueCount > 0) reviewNote = dueCount === 1 ? t('home.review.due1') : t('home.review.dueN', { n: dueCount });
+  else if (today?.moreNewAvailable) reviewNote = t('home.review.more');
 
-  // The course to continue: the one worked on last that still has a lesson open.
-  const current = courses ? currentCourse(courses) : null;
   // undefined while loading; null when there is nothing to do today.
   // Without a connection (courses not loaded) the daily session is the flashcards alone.
   const plan = today ? (courses ? dailyPlan(courses, dueCount) : coursesError ? dailyPlan([], dueCount) : undefined) : undefined;
   const offline = today?.offline === true || !isOnline();
 
-  return (
-    <Screen>
-      <View style={styles.header}>
-        <View style={styles.grow}>
-          <View style={styles.iconRow}>
-            <ThemedText style={[styles.greeting, styles.shrink]}>{t(greeting(new Date().getHours()))}</ThemedText>
-            <AppIcon name="wave" size={32} />
-          </View>
-          <ThemedText themeColor="textSecondary">
-            {current ? t('home.nextReady') : t('home.whatLearn')}
-          </ThemedText>
-        </View>
-        {goal && (
+  // Daily session and greeting in one block of colour.
+  const showPlan = plan !== undefined && (plan !== null || (courses?.length ?? 0) > 0);
+  const top = (
+    <ScreenTop
+      filled
+      large={false}
+      title={t(greeting(new Date().getHours()))}
+      right={
+        goal && (
           <Link href="/stats" asChild>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t('home.totalPoints', { n: goal.totalPoints })}. ${goal.streak}-day streak, ${t(`streak.look.${goal.look}`)}. ${t('tabs.stats')}`}
               style={styles.badges}>
-              <ThemedView type="backgroundElement" style={styles.badge}>
-                <Ruby3D size={22} playKey={goal.totalPoints} />
-                <ThemedText style={styles.badgeText}>{goal.totalPoints}</ThemedText>
-              </ThemedView>
-              <ThemedView type="backgroundElement" style={styles.badge}>
-                <StreakIcon look={goal.look} size={36} />
-                <ThemedText
-                  style={[
-                    styles.badgeText,
-                    {
-                      color:
-                        goal.look === 'lit'
-                          ? ICON_COLORS.streak.vivid
-                          : goal.look === 'ice'
-                            ? ICON_COLORS.streakIce.deep
-                            : theme.textSecondary,
-                    },
-                  ]}>
+              <View style={styles.badge}>
+                <AppIcon name="ruby" size={18} color={theme.onHero} />
+                <ThemedText style={[styles.badgeText, { color: theme.onHero }]}>{goal.totalPoints}</ThemedText>
+              </View>
+              <View style={styles.badge}>
+                <StreakIcon look={goal.look} size={18} color={theme.onHero} />
+                <ThemedText style={[styles.badgeText, { color: theme.onHero }]}>
                   {goal.mode === 'weekly' ? t('streak.weeksShort', { n: goal.streak }) : goal.streak}
                 </ThemedText>
-                {goal.freezes > 0 && (
-                  <View style={styles.iconRow} accessibilityLabel={t('streak.freezes', { n: goal.freezes })}>
-                    <AppIcon name="freeze" size={18} />
-                    {goal.freezes > 1 && <ThemedText type="smallBold">{goal.freezes}</ThemedText>}
-                  </View>
-                )}
-              </ThemedView>
+              </View>
+              {goal.freezes > 0 && goal.look !== 'ice' && (
+                <View style={styles.badge} accessibilityLabel={t('streak.freezes', { n: goal.freezes })}>
+                  <AppIcon name="freeze" size={18} color={theme.onHero} />
+                  {goal.freezes > 1 && (
+                    <ThemedText style={[styles.badgeText, { color: theme.onHero }]}>{goal.freezes}</ThemedText>
+                  )}
+                </View>
+              )}
             </Pressable>
           </Link>
-        )}
-      </View>
+        )
+      }>
+      {showPlan && plan !== undefined ? (
+        <DailyHero plan={plan} />
+      ) : (
+        <ThemedText style={[styles.ask, { color: theme.onHero }]}>
+          {plan === undefined ? t('common.loading') : t('home.whatLearn')}
+        </ThemedText>
+      )}
+    </ScreenTop>
+  );
 
+  return (
+    <Screen top={top} filledTop>
       {offline ? (
         <ThemedText themeColor="textSecondary">{t('home.offline')}</ThemedText>
       ) : (
@@ -178,75 +173,67 @@ export default function HomeScreen() {
         />
       )}
 
-      {/* Shown when there is something to do, or to say so once courses exist. */}
-      {plan !== undefined && (plan !== null || (courses?.length ?? 0) > 0) && <DailyTile plan={plan} />}
-
-      <ThemedView type="backgroundElement" style={styles.card}>
-        <View style={styles.cardHead}>
-          <IconTile icon="cards" background="flashcardsSoft" size={40} />
-          <View style={styles.grow}>
-            <ThemedText style={styles.cardTitle}>{t('home.review.title')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {dueCount > 0 ? t('home.review.due') : t('home.review.none')}
-            </ThemedText>
-          </View>
-        </View>
-        {/* Below the text, so the title and the note keep the whole width. */}
-        <Button
-          title={reviewTitle}
-          tone="flashcards"
-          variant="secondary"
-          onPress={() => router.push('/review')}
-          disabled={!canReview}
-        />
-        {goal?.metToday && decks && decks.length > 0 && (
-          // The day's goal is reached (by reviews of all active decks
-          // together, or by points); the learner picks what to go on with.
-          <>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('home.keepGoing')}
-            </ThemedText>
-            <View style={styles.chips}>
-              {decks.map((deck) => (
-                <PressScale
-                  key={deck.id}
-                  accessibilityRole="button"
-                  onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
-                  style={[
-                    styles.chip,
-                    styles.iconRow,
-                    { backgroundColor: theme.flashcardsSoft },
-                  ]}>
-                  {deck.priority && <AppIcon name="star" size={16} />}
-                  <ThemedText type="small" numberOfLines={1} style={styles.shrink}>
-                    {deck.name}
-                  </ThemedText>
-                </PressScale>
-              ))}
+      <View style={styles.list}>
+        <ListRows>
+          {goal && <GoalRow goal={goal} />}
+          <View style={styles.rowBlock}>
+            <View style={styles.cardHead}>
+              <View style={styles.grow}>
+                <ThemedText style={styles.cardTitle}>{t('home.review.title')}</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {reviewNote}
+                </ThemedText>
+              </View>
+              {canReview && (
+                <Button
+                  title={t('home.review.start')}
+                  variant="secondary"
+                  size="small"
+                  onPress={() => router.push('/review')}
+                />
+              )}
             </View>
-          </>
-        )}
-      </ThemedView>
-
-      <View style={styles.sectionHead}>
-        <AppIcon name="challenge" size={24} />
-        <ThemedText style={[styles.cardTitle, styles.grow]}>{t('challenge.title')}</ThemedText>
-        <Link href="/challenges" asChild>
-          <Pressable accessibilityRole="link" hitSlop={Spacing.two}>
-            <ThemedText type="smallBold" style={{ color: theme.tint }}>
-              {t('challenge.all')} ›
-            </ThemedText>
-          </Pressable>
-        </Link>
+            {goal?.metToday && decks && decks.length > 0 && (
+              // The day's goal is reached (by reviews of all active decks
+              // together, or by points); the learner picks what to go on with.
+              <>
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t('home.keepGoing')}
+                </ThemedText>
+                <View style={styles.chips}>
+                  {decks.map((deck) => (
+                    <PressScale
+                      key={deck.id}
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
+                      style={[styles.chip, { backgroundColor: theme.tintSoft }]}>
+                      {deck.priority && <AppIcon name="star" size={14} />}
+                      <ThemedText type="small" numberOfLines={1} style={styles.shrink}>
+                        {deck.name}
+                      </ThemedText>
+                    </PressScale>
+                  ))}
+                </View>
+              </>
+            )}
+          </View>
+          <View style={styles.sectionHead}>
+            <ThemedText style={[styles.cardTitle, styles.grow]}>{t('challenge.title')}</ThemedText>
+            <Link href="/challenges" asChild>
+              <Pressable accessibilityRole="link" hitSlop={Spacing.two}>
+                <ThemedText type="small" style={styles.link}>
+                  {t('challenge.all')}
+                </ThemedText>
+              </Pressable>
+            </Link>
+          </View>
+        </ListRows>
+        <ChallengeList limit={3} onCollected={reloadGoal} />
       </View>
-      <ChallengeList limit={3} onCollected={reloadGoal} />
 
       {courses?.length === 0 && (
         <ThemedView type="backgroundElement" style={styles.card}>
-          <View style={styles.cardHead}>
-            <IconTile icon="lesson" size={44} />
-            <ThemedText style={[styles.cardTitle, styles.grow]}>{t('home.firstCourse.title')}</ThemedText>
-          </View>
+          <ThemedText style={styles.cardTitle}>{t('home.firstCourse.title')}</ThemedText>
           <ThemedText themeColor="textSecondary">{t('home.firstCourse.text')}</ThemedText>
           <Button title={t('home.firstCourse.button')} onPress={() => router.push('/courses/new')} />
         </ThemedView>
@@ -269,32 +256,28 @@ function streakAtRisk(goal: GoalStatus): boolean {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   shrink: { flexShrink: 1 },
-  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
+  badges: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + Spacing.one },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  badgeText: { fontSize: 15, lineHeight: 22, fontWeight: 500 },
+  ask: { fontSize: 28, lineHeight: 36, fontWeight: 500 },
 
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
-  header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  greeting: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
-  badges: { flexDirection: 'row', gap: Spacing.two },
-  badge: {
+  // The list stands a little further in than cards do, like the block above.
+  list: { paddingHorizontal: Spacing.two, paddingTop: Spacing.three, gap: Spacing.three },
+  rowBlock: { gap: Spacing.three },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  link: { textDecorationLine: 'underline' },
+  card: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.three },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  cardTitle: { fontWeight: 500 },
+
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
     borderRadius: 999,
-  },
-  badgeText: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
-
-  card: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.three },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  cardTitle: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
-
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: {
-    maxWidth: '100%',
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.control,
   },
 });

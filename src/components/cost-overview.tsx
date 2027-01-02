@@ -137,7 +137,7 @@ function amount(group: CostGroup, unknown: string): string {
 
 const styles = StyleSheet.create({
   total: { borderRadius: Radius.sheet, padding: Spacing.four, gap: 2 },
-  amount: { fontSize: 36, lineHeight: 46, fontWeight: 700 },
+  amount: { fontSize: 36, lineHeight: 46, fontWeight: 600 },
   card: { borderRadius: Radius.card, padding: Spacing.three },
   head: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },

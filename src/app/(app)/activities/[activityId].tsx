@@ -104,7 +104,6 @@ function ActivityForm({ activity, spentMs }: { activity: Activity; spentMs: numb
       <Button
         title={done ? `✓ ${t('activity.done')}` : t('activity.open')}
         variant="secondary"
-        tone={done ? 'success' : 'default'}
         onPress={() => setDone(!done)}
       />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}

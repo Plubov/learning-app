@@ -58,13 +58,11 @@ export default function NewDeckScreen() {
       <View style={styles.choices}>
         <OptionCard
           label={t('newDeck.korean')}
-          marker="한"
           state={type === 'korean' ? 'selected' : 'idle'}
           onPress={() => choose('korean')}
         />
         <OptionCard
           label={t('newDeck.other')}
-          marker="?"
           state={type === 'other' ? 'selected' : 'idle'}
           onPress={() => choose('other')}
         />

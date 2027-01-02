@@ -1,219 +1,87 @@
-import { useId } from 'react';
-import Svg, { Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-import { ICON_COLORS, mixColors } from '@/constants/theme';
-import { useAppearance } from '@/lib/appearance';
-
-export type AppIconName = keyof typeof ICON_COLORS;
-
-/**
- * How a part is painted:
- *   body   the main shape, a soft gradient from light to the icon's colour
- *   inner  a detail in the deeper shade
- *   shade  a see-through deeper patch (the shaded half of a shape)
- *   light  a see-through white highlight
- *   line   a stroke in the deeper shade
- *   wline  a white stroke
- */
-type Role = 'body' | 'inner' | 'shade' | 'light' | 'line' | 'wline';
-/** A part: its role, an SVG path on a 48 × 48 grid and an optional transform. */
-type Part = [Role, string, string?];
+import { useTheme } from '@/hooks/use-theme';
 
 const circle = (cx: number, cy: number, r: number) =>
-  `M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
-const rrect = (x: number, y: number, w: number, h: number, r: number) =>
-  `M${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h - r} Q${x + w} ${y + h} ${x + w - r} ${y + h} ` +
-  `H${x + r} Q${x} ${y + h} ${x} ${y + h - r} V${y + r} Q${x} ${y} ${x + r} ${y} Z`;
+  `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 
-/** A five-pointed star, shared by the star and its outline. */
-const STAR =
-  'M24 6.5 L28.8 18.9 L42.1 19.6 L31.8 28 L35.2 40.9 L24 33.7 L12.8 40.9 L16.2 28 L5.9 19.6 L19.2 18.9 Z';
-/** A raised open hand (fingers, palm and thumb as one shape), tilted to wave. */
-const HAND =
-  'M14 13 A3 3 0 0 1 20 13 V32 H14 Z M20.5 9 A3 3 0 0 1 26.5 9 V32 H20.5 Z M27 11 A3 3 0 0 1 33 11 V32 H27 Z M33.5 15.8 A2.8 2.8 0 0 1 39 15.8 V32 H33.5 Z M14 24 H39 V34 Q39 43 30 43 H23 Q14 43 14 34 Z M13.4 26.6 A4.4 9.5 -45 1 1 7.2 32.8 A4.4 9.5 -45 1 1 13.4 26.6 Z';
-const WAVE = 'rotate(-12 26 28)';
+const STAR = 'M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z';
+const FLAME =
+  'M12 3c.5 3.5 5.5 5.5 5.5 11a5.5 5.5 0 0 1-11 0c0-2 1-3.5 2-4.5.3 1.5 1 2.2 1.8 2.5C10 9 10.5 5.5 12 3z';
 
-/**
- * The shapes, set "C" of docs/design/icon-shapes.html (simple geometry, each
- * shape with a lit and a shaded half), with the flashcards of set "A".
- */
-const SHAPES: Record<AppIconName, Part[]> = {
-  ruby: [
-    ['body', 'M24 5 L41 20 L24 43 L7 20 Z'],
-    ['shade', 'M24 5 L41 20 L24 43 Z'],
-    ['light', 'M24 5 L7 20 H24 Z'],
-  ],
-  streak: [
-    ['body', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 10 28 C10 17 24 4 24 4 Z'],
-    ['shade', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 24 42 Z'],
-    ['light', circle(24, 30, 5)],
-  ],
-  // The streak flame turned to ice: the same flame, icy, with frost lines and a sparkle.
-  streakIce: [
-    ['body', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 10 28 C10 17 24 4 24 4 Z'],
-    ['shade', 'M24 4 C24 4 38 17 38 28 A14 14 0 0 1 24 42 Z'],
-    ['wline', 'M24 20 V36'],
-    ['wline', 'M17 24 L31 32'],
-    ['wline', 'M17 32 L31 24'],
-    ['light', 'M16 14 L17.5 17.5 L21 19 L17.5 20.5 L16 24 L14.5 20.5 L11 19 L14.5 17.5 Z'],
-  ],
-  // A streak freeze: an ice crystal (hexagon) with a white snowflake on it.
-  freeze: [
-    ['body', 'M24 4 L41.3 14 V34 L24 44 L6.7 34 V14 Z'],
-    ['shade', 'M24 4 L41.3 14 V34 L24 44 Z'],
-    ['wline', 'M24 12 V36'],
-    ['wline', 'M13.6 18 L34.4 30'],
-    ['wline', 'M13.6 30 L34.4 18'],
-    ['wline', 'M20.5 13.5 L24 16.5 L27.5 13.5'],
-    ['wline', 'M20.5 34.5 L24 31.5 L27.5 34.5'],
-  ],
-  cards: [
-    ['body', rrect(9, 9, 24, 30, 6), 'rotate(-14 21 24)'],
-    ['shade', rrect(9, 9, 24, 30, 6), 'rotate(-14 21 24)'],
-    ['body', rrect(15, 12, 25, 31, 6)],
-    [
-      'inner',
-      'M27.5 20 L29.8 24.6 L34.8 25.3 L31.2 28.8 L32 33.8 L27.5 31.4 L23 33.8 L23.8 28.8 L20.2 25.3 L25.2 24.6 Z',
-    ],
-  ],
-  lesson: [
-    ['body', 'M5 11 Q14 8 23 13 V41 Q14 36 5 39 Z'],
-    ['body', 'M43 11 Q34 8 25 13 V41 Q34 36 43 39 Z'],
-    ['shade', 'M43 11 Q34 8 25 13 V41 Q34 36 43 39 Z'],
-  ],
-  daily: [
-    ['body', 'M9 32 A15 15 0 0 1 39 32 Z'],
-    ['light', 'M15 32 A9 9 0 0 1 33 32 Z'],
-    ['line', 'M5 37 H43'],
-    ['line', 'M13 43 H35'],
-    ['line', 'M24 6 V11'],
-    ['line', 'M9.5 13.5 L13 17'],
-    ['line', 'M38.5 13.5 L35 17'],
-  ],
-  goal: [
-    ['body', circle(24, 24, 19)],
-    ['wline', 'M15 25 L21.5 31.5 L33.5 18'],
-  ],
-  challenge: [
-    ['inner', 'M15 4 H22 L27 17 H20 Z'],
-    ['shade', 'M33 4 H26 L21 17 H28 Z'],
-    ['body', circle(24, 30, 13)],
-    [
-      'light',
-      'M24 22.5 L26.2 27 L31 27.6 L27.5 31 L28.4 35.8 L24 33.5 L19.6 35.8 L20.5 31 L17 27.6 L21.8 27 Z',
-    ],
-  ],
-  focus: [
-    ['body', 'M12 6 H36 V10 Q36 18 28 24 Q36 30 36 38 V42 H12 V38 Q12 30 20 24 Q12 18 12 10 Z'],
-    ['inner', 'M16.5 13 H31.5 Q30 18.5 24 21.5 Q18 18.5 16.5 13 Z'],
-    ['inner', 'M17 39 Q18 33 24 30.5 Q30 33 31 39 Z'],
-    ['line', 'M9 5 H39'],
-    ['line', 'M9 43 H39'],
-  ],
-  stats: [
-    ['body', rrect(5, 7, 38, 34, 9)],
-    ['wline', 'M12 32 L20 23 L27 28 L36 16'],
-    ['light', circle(36, 16, 2.6)],
-  ],
-  shop: [
-    ['line', 'M17 19 V14 A7 7 0 0 1 31 14 V19'],
-    ['body', 'M10 16 H38 L40 39 Q40.3 43 36.5 43 H11.5 Q7.7 43 8 39 Z'],
-    ['shade', 'M30 16 H38 L40 39 Q40.3 43 36.5 43 H32 Z'],
-  ],
-  review: [
-    ['body', circle(24, 24, 19)],
-    ['shade', 'M24 5 A19 19 0 0 1 24 43 Z'],
-    ['wline', 'M32.5 20 A9 9 0 0 0 16 19'],
-    ['wline', 'M15.5 28 A9 9 0 0 0 32 29'],
-    ['wline', 'M33 14.5 V20.5 H27'],
-    ['wline', 'M15 33.5 V27.5 H21'],
-  ],
-  star: [
-    ['body', STAR],
-    ['shade', 'M24 6.5 L28.8 18.9 L42.1 19.6 L31.8 28 L35.2 40.9 L24 33.7 Z'],
-  ],
-  starOutline: [['line', STAR]],
-  check: [
-    ['body', circle(24, 24, 19)],
-    ['shade', 'M24 5 A19 19 0 0 1 24 43 Z'],
-    ['wline', 'M15 25 L21.5 31.5 L33.5 18'],
-  ],
-  pause: [
-    ['body', circle(24, 24, 19)],
-    ['wline', 'M19.5 17 V31'],
-    ['wline', 'M28.5 17 V31'],
-  ],
-  wave: [
-    ['body', HAND, WAVE],
-    ['shade', rrect(19.6, 18, 1.3, 13, 0.6), WAVE],
-    ['shade', rrect(26.1, 18, 1.3, 13, 0.6), WAVE],
-    ['shade', rrect(32.6, 20, 1.3, 11, 0.6), WAVE],
-    ['light', circle(22, 36, 2.6), WAVE],
-    ['line', 'M40 4.5 Q44.5 7.5 45 12.5'],
-    ['line', 'M37.5 9 Q40 10.5 40.5 13.5'],
-  ],
-};
+/** Each icon as one outline on a 24 × 24 grid; `filled` ones are painted in. */
+export const ICON_PATHS = {
+  // The tabs and the settings.
+  home: 'M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-5.5H9V20H5a1 1 0 0 1-1-1z',
+  stats: 'M6 20v-6M12 20V4M18 20v-10',
+  courses: 'M3 5h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H3zM21 5h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z',
+  focus: `${circle(12, 13.5, 7.5)}M12 9.5v4l2.5 2M9.5 3h5`,
+  settings: `M4 7h10M18 7h2M4 17h2M10 17h10${circle(16, 7, 2)}${circle(8, 17, 2)}`,
+  // What the learner does and earns.
+  ruby: 'M7 4.5h10l4 5L12 20 3 9.5zM3 9.5h18M9 9.5l3 10.5 3-10.5',
+  streak: FLAME,
+  streakLit: FLAME,
+  freeze: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5',
+  cards: 'M6 7h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM9 3.5h8.5a2 2 0 0 1 2 2V17',
+  lesson: 'M3 5h5a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H3zM21 5h-5a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h6z',
+  daily: `${circle(12, 12, 4)}M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4`,
+  goal: `${circle(12, 12, 8.5)}${circle(12, 12, 4)}`,
+  challenge: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5c0 3 1 5 3.7 5.3M16 6h3.5c0 3-1 5-3.7 5.3M12 14v4M8.5 20h7',
+  review: 'M19.5 9.5A8 8 0 0 0 5.2 8M4.5 14.5A8 8 0 0 0 18.8 16M5 4v4h4M19 20v-4h-4',
+  star: STAR,
+  starOutline: STAR,
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  pause: 'M9 6v12M15 6v12',
+  play: 'M8 5.5v13l10.5-6.5z',
+  flag: 'M6 21V4M6 5h11l-2.5 4L17 13H6',
+  wordcheck: `${circle(12, 12, 8.5)}M8.5 12.5l2.5 2.5 4.5-5`,
+  // Tools of a course.
+  plus: 'M12 5v14M5 12h14',
+  gym: 'M7 7v10M17 7v10M7 12h10M4 9.5v5M20 9.5v5',
+  chat: 'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z',
+  material: 'M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5V8h4.5M9 12.5h6M9 16h6',
+  homework: 'M4.5 19.5l1-4L16 5l3 3L8.5 18.5zM13.5 7.5l3 3',
+  camera: `M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z${circle(12, 13.5, 3.5)}`,
+  photo: `M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18V6A1.5 1.5 0 0 1 5 4.5zM4 17l5-5 4 4 2.5-2.5L20 18${circle(15.5, 8.8, 1.3)}`,
+  // Controls.
+  close: 'M6 6l12 12M18 6 6 18',
+  sound: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',
+  mute: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
+  mic: 'M12 3.5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0V6A2.5 2.5 0 0 1 12 3.5zM6 11a6 6 0 0 0 12 0M12 17v3.5M9 20.5h6',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  down: 'M6 9.5l6 6 6-6',
+} as const;
 
-/** Whether a string names one of the app's icons (and is not, say, an emoji). */
-export function isAppIcon(value: string): value is AppIconName {
-  return value in ICON_COLORS;
-}
+export type AppIconName = keyof typeof ICON_PATHS;
+
+const FILLED: readonly AppIconName[] = ['star', 'streakLit', 'play'];
 
 type Props = {
   name: AppIconName;
   /** Width and height in points. */
   size?: number;
+  /** The text colour unless given. */
+  color?: string;
 };
 
 /**
- * One of the app's icons, drawn with react-native-svg in the "soft
- * gradient" style: a gentle light-to-deeper gradient, details in the deeper
- * shade and a faint shadow below. Used in place of emoji for the app's own
- * things (rubies, streak, flashcards, lessons, the daily session, goals,
- * challenges, focus, statistics, the shop, reviews).
+ * One of the app's icons: a thin line drawing in the colour of the text
+ * beside it, drawn with react-native-svg, so no icon library is needed.
+ * (Celebrations use the coloured RewardIcon.)
  */
-export function AppIcon({ name, size = 24 }: Props) {
-  const { scheme } = useAppearance();
-  // Every icon needs its own gradient id: on the web all icons share one page.
-  const id = `icon${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const color = ICON_COLORS[name];
-  const detail = mixColors(color.vivid, color.deep, 0.3);
-  const parts = SHAPES[name];
-  const stroke = { fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-
+export function AppIcon({ name, size = 24, color }: Props) {
+  const theme = useTheme();
+  const ink = color ?? theme.text;
   return (
-    <Svg width={size} height={size} viewBox="0 0 48 48">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={mixColors(color.fill, '#ffffff', 0.15)} />
-          <Stop offset="1" stopColor={mixColors(color.fill, color.vivid, 0.5)} />
-        </LinearGradient>
-      </Defs>
-      {/* The shadow: the main shapes again, a little lower and see-through. */}
-      <G transform="translate(0 2)" opacity={scheme === 'dark' ? 0.35 : 0.18}>
-        {parts
-          .filter(([role]) => role === 'body')
-          .map(([, d, transform], i) => (
-            <Path key={i} d={d} transform={transform} fill={color.deep} />
-          ))}
-      </G>
-      {parts.map(([role, d, transform], i) => {
-        const common = { d, transform };
-        switch (role) {
-          case 'body':
-            return <Path key={i} {...common} fill={`url(#${id})`} />;
-          case 'inner':
-            return <Path key={i} {...common} fill={detail} />;
-          case 'shade':
-            return <Path key={i} {...common} fill={color.deep} fillOpacity={0.18} />;
-          case 'light':
-            return <Path key={i} {...common} fill="#ffffff" fillOpacity={0.55} />;
-          case 'line':
-            return <Path key={i} {...common} {...stroke} stroke={detail} strokeWidth={3} />;
-          case 'wline':
-            return <Path key={i} {...common} {...stroke} stroke="#ffffff" strokeWidth={3.4} />;
-        }
-      })}
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d={ICON_PATHS[name]}
+        stroke={ink}
+        strokeWidth={1.75}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        fill={FILLED.includes(name) ? ink : 'none'}
+      />
     </Svg>
   );
 }

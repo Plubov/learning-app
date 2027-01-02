@@ -83,7 +83,7 @@ export function ProjectRoadmap({
       {milestones.length < MAX_MILESTONES && <AddMilestone plan={plan} onAdd={actions.addMilestone} />}
       {milestones.length < MAX_MILESTONES && plan.goal.trim() !== '' && (
         <SuggestionDraft
-          label={`✨ ${t('suggest.milestones')}`}
+          label={t('suggest.milestones')}
           suggest={actions.suggestMilestones}
           add={actions.addMilestones}
         />
@@ -91,7 +91,7 @@ export function ProjectRoadmap({
       {milestones.length > 0 && current === null && (
         <ThemedView type="successSoft" style={styles.allDone}>
           <ThemedText style={[styles.allDoneText, { color: theme.success }]}>
-            🏁 {t('roadmap.allReached')}
+            {t('roadmap.allReached')}
           </ThemedText>
         </ThemedView>
       )}
@@ -122,7 +122,7 @@ function GoalCard({ plan, onEdit }: { plan: ProjectPlan; onEdit: () => void }) {
         <ThemedView type="tintSoft" style={styles.goalCard}>
           <View style={styles.goalLabel}>
             <AppIcon name="goal" size={18} />
-            <ThemedText type="smallBold" style={[styles.caps, { color: theme.tint }]}>
+            <ThemedText type="smallBold" style={{ color: theme.tint }}>
               {t('goal.label')}
             </ThemedText>
           </View>
@@ -238,7 +238,7 @@ function MilestoneStep({
             />
             {!reached && (
               <SuggestionDraft
-                label={`✨ ${t('suggest.activities')}`}
+                label={t('suggest.activities')}
                 suggest={() => actions.suggestActivities(milestone)}
                 add={(kept) => actions.addActivities(milestone, kept)}
               />
@@ -266,7 +266,7 @@ function MilestoneStep({
               hitSlop={Spacing.two}
               style={styles.editLink}>
               <ThemedText type="small" themeColor="textSecondary">
-                {t('milestone.edit')} ›
+                {t('milestone.edit')}
               </ThemedText>
             </PressScale>
           </View>
@@ -319,20 +319,19 @@ function AddMilestone({ plan, onAdd }: { plan: ProjectPlan; onAdd: (title: strin
 
 const styles = StyleSheet.create({
   heading: { marginTop: Spacing.two },
-  caps: { textTransform: 'uppercase', letterSpacing: 0.6 },
   goalLabel: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   goalCard: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
-  goalText: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  goalText: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
   step: { flexDirection: 'row', gap: Spacing.three },
   rail: { width: 32, alignItems: 'center' },
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  dotText: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
+  dotText: { fontSize: 15, lineHeight: 20, fontWeight: 600 },
   line: { width: 3, flex: 1, marginVertical: 2, borderRadius: 2 },
   stepBody: { flex: 1, paddingBottom: Spacing.three, gap: Spacing.two },
   stepHead: { minHeight: 32, justifyContent: 'center' },
-  stepTitle: { fontSize: 17, lineHeight: 24, fontWeight: 700 },
+  stepTitle: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
   stepOpen: { gap: Spacing.two },
   editLink: { alignSelf: 'flex-start' },
   allDone: { borderRadius: Radius.card, padding: Spacing.three },
-  allDoneText: { fontWeight: 700, textAlign: 'center' },
+  allDoneText: { fontWeight: 600, textAlign: 'center' },
 });

@@ -2,163 +2,156 @@
  * The app's colours, for light and dark mode. Every screen reads its colours
  * from here, so changing a value here changes it everywhere.
  *
- * Design language: style "D1" (chosen 2026-12-15, mock-ups in the Figma
- * file "Learning app – style directions"): a fresh green, the rounded
- * font Nunito, white cards on a soft shadow, buttons and the big green
- * cards with a darker raised edge (`raised()`). See docs/DESIGN.md.
+ * Design language: style "C3" (chosen 2027-01-02, mock-ups in the Claude
+ * artifact "Learning app redesign options"): black controls on a white page,
+ * one block of colour per screen, big numbers, thin lines instead of
+ * shadows, the font Geist. The colour of the block is the learner's choice
+ * (DESIGNS). See docs/DESIGN.md.
  */
 
 import { Platform } from 'react-native';
 
+/** What is the same in every design. Green and red mean only right and wrong. */
 export const Colors = {
   light: {
-    // A very dark green instead of black: softer, still 15:1 on white.
-    text: '#1D2925',
-    // Near white with a breath of green; AppBackground adds soft patches.
-    background: '#F3F8F5',
-    // Colour of the soft patches AppBackground draws on the page.
-    backgroundAccent: '#2FBF86',
+    text: '#111312',
+    background: '#FFFFFF',
+    // Cards: the same white, set off by a thin line (cardShadow).
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E2EBE6',
-    textSecondary: '#5C6B66',
-    // Fresh green, deep enough that white button text (5.3:1) and green
-    // text on tintSoft (4.6:1) stay easy to read.
-    tint: '#1B7A52',
-    tintSoft: '#E2F4EB',
-    // The big green cards (daily session, course and lesson headers): a
-    // little brighter than tint, white text on it still 4.7:1.
-    hero: '#1E8458',
-    // Text on hero areas.
-    onHero: '#FFFFFF',
-    // Text and icons on top of tint, hero, success, danger and flashcards.
+    // The empty part of progress bars, a selected row.
+    backgroundSelected: '#E1E3E0',
+    textSecondary: '#626664',
+    // Main buttons, progress, links.
+    tint: '#111312',
     onTint: '#FFFFFF',
-    danger: '#B83A33',
-    dangerSoft: '#F8E3E1',
-    success: '#2B7F4A',
-    successSoft: '#E3F2E7',
-    // Flashcards are colour coded violet wherever they are offered.
-    flashcards: '#6B4F9E',
-    flashcardsSoft: '#ECE6F4',
-    // Two more colours for numbers and small accents (statistics): blue
-    // and a warm orange-brown, both at least 4.8:1 on white.
-    info: '#1F6F94',
+    danger: '#A83232',
+    dangerSoft: '#FCEBEA',
+    success: '#17633F',
+    successSoft: '#E4F3E9',
+    // Only for rewards (combo, achievements).
     warm: '#B4570F',
-    border: '#E3EBE7',
+    border: '#DEE1DD',
+    // The floating menu bar, and the pill on its open tab.
+    bar: '#111312',
+    onBar: '#C9CCC9',
+    barActive: '#FFFFFF',
+    onBarActive: '#111312',
   },
   dark: {
-    text: '#F2F2F2',
-    background: '#131716',
-    backgroundAccent: '#355E55',
-    backgroundElement: '#222826',
-    backgroundSelected: '#2C3532',
-    textSecondary: '#A7B0AC',
-    tint: '#5FD3A0',
-    tintSoft: '#1C3A2E',
-    // The same green cards as in light mode, white text on them.
-    hero: '#1E8458',
-    onHero: '#FFFFFF',
-    onTint: '#0F1412',
-    danger: '#F07A73',
-    dangerSoft: '#3B1F1D',
-    success: '#6FC28F',
-    successSoft: '#18301F',
-    flashcards: '#B9A2E0',
-    flashcardsSoft: '#2A2238',
-    info: '#7CC6EA',
+    text: '#F1F2F0',
+    background: '#0E0F0E',
+    backgroundElement: '#1A1C1A',
+    backgroundSelected: '#343734',
+    textSecondary: '#A4A8A4',
+    tint: '#F4F4F1',
+    onTint: '#111312',
+    danger: '#F08A84',
+    dangerSoft: '#3A1D1B',
+    success: '#86D9A9',
+    successSoft: '#14291D',
     warm: '#F2A65A',
-    border: '#3A4240',
+    border: '#2F322F',
+    bar: '#232523',
+    onBar: '#B0B4B0',
+    barActive: '#F4F4F1',
+    onBarActive: '#111312',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+/**
+ * The designs to choose from (Settings → Appearance); each has a light and
+ * a dark version.
+ *   hero / muted           the block of colour, and secondary text on it
+ *   soft                   second-choice buttons and small panels (light mode)
+ *   chart                  the bars of past days on the block
+ *   darkHero / darkMuted   the block in dark mode. The bold designs have
+ *                          none: their block stays bright there.
+ */
+type Design = { hero: string; muted: string; soft: string; chart: string; darkHero?: string; darkMuted?: string };
+
+export const DESIGNS = {
+  lime: { hero: '#DDF086', muted: '#4C5A12', soft: '#F0F3E4', chart: '#B5CC4E' },
+  sage: { hero: '#DCE4D0', muted: '#525D42', soft: '#EDF1E6', chart: '#BBC8A8', darkHero: '#242B1C', darkMuted: '#A9B894' },
+  stone: { hero: '#EBE8E1', muted: '#5F5B52', soft: '#F3F1EC', chart: '#D2CDC1', darkHero: '#26241F', darkMuted: '#B8B2A5' },
+  sky: { hero: '#CBE0F1', muted: '#3F5B70', soft: '#E9F2F9', chart: '#9FC3DF', darkHero: '#182833', darkMuted: '#93B7D1' },
+  lilac: { hero: '#DBD2F5', muted: '#5A4C80', soft: '#F1EDFB', chart: '#BBABE6', darkHero: '#272138', darkMuted: '#B5A6DE' },
+  rose: { hero: '#F3D0CA', muted: '#7A4840', soft: '#FBEEEB', chart: '#E0A79D', darkHero: '#352220', darkMuted: '#D9A299' },
+  sun: { hero: '#FFDB66', muted: '#69500A', soft: '#F8F1DC', chart: '#E3B62F' },
+  coral: { hero: '#F0735C', muted: '#47130A', soft: '#FBE9E5', chart: '#CF503A' },
+} as const satisfies Record<string, Design>;
+
+export type DesignName = keyof typeof DESIGNS;
+export const DESIGN_NAMES = Object.keys(DESIGNS) as DesignName[];
+/** The design until the learner picks another. */
+export const DEFAULT_DESIGN: DesignName = 'lime';
+
+/** The colours that come from the design. */
+type DesignColors = {
+  /** The block of colour at the top of a screen. */
+  hero: string;
+  onHero: string;
+  /** Secondary text on it. */
+  heroMuted: string;
+  /** The main button on it. */
+  heroButton: string;
+  onHeroButton: string;
+  /** Quiet shapes on it: chart bars, the empty part of a progress bar. */
+  heroChart: string;
+  /** Second-choice buttons, chips and small panels. */
+  tintSoft: string;
+};
+
+function designColors(scheme: ColorScheme, name: DesignName): DesignColors {
+  const design: Design = DESIGNS[name];
+  const { text: ink, onTint: white } = Colors.light;
+  if (scheme === 'light' || !design.darkHero || !design.darkMuted) {
+    return {
+      hero: design.hero,
+      onHero: ink,
+      heroMuted: design.muted,
+      heroButton: ink,
+      onHeroButton: white,
+      heroChart: design.chart,
+      tintSoft: scheme === 'light' ? design.soft : '#232523',
+    };
+  }
+  return {
+    hero: design.darkHero,
+    onHero: Colors.dark.tint,
+    heroMuted: design.darkMuted,
+    heroButton: Colors.dark.tint,
+    onHeroButton: Colors.dark.onTint,
+    heroChart: mixColors(design.darkHero, design.darkMuted, 0.45),
+    tintSoft: '#232523',
+  };
+}
+
+/** Whether the block is bright even in dark mode (then the phone's clock on it must be dark). */
+export function heroIsBright(scheme: ColorScheme, name: DesignName): boolean {
+  return scheme === 'light' || !('darkHero' in DESIGNS[name]);
+}
+
+export type ThemeColor = (keyof typeof Colors.light & keyof typeof Colors.dark) | keyof DesignColors;
 
 export type ColorScheme = 'light' | 'dark';
 /** Light, dark, or whatever the device is set to. */
 export type AppearanceMode = 'system' | ColorScheme;
 
 /**
- * Background colours the learner can choose for light mode (Settings →
- * Appearance). Each has a pale page colour and a stronger colour for the
- * soft patches on it. Buttons and links stay sage green in every one.
- */
-export const PASTELS = {
-  sage: { background: '#F3F8F5', accent: '#2FBF86' },
-  mint: { background: '#EFF8F2', accent: '#6DBB92' },
-  sky: { background: '#EFF5FB', accent: '#7FAEDB' },
-  lavender: { background: '#F4F1FB', accent: '#A898D9' },
-  rose: { background: '#FCF0F3', accent: '#E39AB0' },
-  peach: { background: '#FDF2EA', accent: '#EFA985' },
-  butter: { background: '#FCF8E8', accent: '#E2C866' },
-} as const;
-
-export type Pastel = keyof typeof PASTELS;
-export const PASTEL_NAMES = Object.keys(PASTELS) as Pastel[];
-/** Light mode's background until the learner picks another ("Vanilla"). */
-export const DEFAULT_PASTEL: Pastel = 'butter';
-
-/**
- * Background colours the learner can choose for dark mode. Each tints the
- * page, the cards (element), a selected row and the borders in one hue, and
- * has a colour for the soft patches; text, buttons and links stay as in
- * Colors.dark, and all keep their contrast on these.
- */
-export const DARK_TONES = {
-  forest: { background: '#131716', element: '#222826', selected: '#2C3532', border: '#3A4240', accent: '#355E55' },
-  midnight: { background: '#111522', element: '#1D2333', selected: '#272F44', border: '#343D55', accent: '#3A4F86' },
-  plum: { background: '#18131D', element: '#251E2D', selected: '#30273A', border: '#3E3449', accent: '#5E4785' },
-  cocoa: { background: '#19140F', element: '#27201A', selected: '#322A22', border: '#42382F', accent: '#7A5A3A' },
-  slate: { background: '#141618', element: '#22252A', selected: '#2C3036', border: '#3A3F46', accent: '#4F5B6B' },
-  black: { background: '#000000', element: '#141414', selected: '#1E1E1E', border: '#2A2A2A', accent: '#2E3B37' },
-} as const;
-
-export type DarkTone = keyof typeof DARK_TONES;
-export const DARK_TONE_NAMES = Object.keys(DARK_TONES) as DarkTone[];
-export const DEFAULT_DARK_TONE: DarkTone = 'forest';
-
-/**
- * Colours of the course and project cards (Courses and Focus tabs): bright
- * pastels with dark ink, the same in light and dark mode (they stand out on
- * the dark backgrounds too). `deep` draws the doodle on the card. Which
- * colour a card gets follows from its id (cardColorOf), so it stays the same.
- */
-export const CARD_COLORS = {
-  pink: { fill: '#F8C8E4', deep: '#E77FBF' },
-  mint: { fill: '#A3E8CD', deep: '#3FBF8E' },
-  sky: { fill: '#B7E3F5', deep: '#4FAFD9' },
-  lilac: { fill: '#D9CFF7', deep: '#8F7BDB' },
-  peach: { fill: '#FBD5B8', deep: '#EE9158' },
-  lemon: { fill: '#F3E6A4', deep: '#D2B12C' },
-} as const;
-
-export type CardColor = keyof typeof CARD_COLORS;
-export const CARD_COLOR_NAMES = Object.keys(CARD_COLORS) as CardColor[];
-
-/**
- * Colours of the app's icons (`src/components/app-icon.tsx`, the "soft
- * gradient" style): `fill` is the light top of the gradient, `vivid` the
+ * Colours of the rewards (`src/components/reward-icon.tsx`: rubies, flame,
+ * medals, in the "soft gradient" style). Everything else uses the line icons
+ * in the text colour: `fill` is the light top of the gradient, `vivid` the
  * colour it runs into, `deep` the shaded parts and details. The same in
  * light and dark mode.
  */
 export const ICON_COLORS = {
   ruby: { fill: '#F6A3B7', vivid: '#E23A62', deep: '#B5244B' },
   streak: { fill: '#FBC9A4', vivid: '#F07A2E', deep: '#C2561F' },
-  freeze: { fill: '#CDEBFA', vivid: '#5BB8E8', deep: '#2A7DA8' },
   /** The streak flame frozen: kept by a streak freeze, today not done yet. */
   streakIce: { fill: '#E4F6FF', vivid: '#7CCBF0', deep: '#2A7DA8' },
-  cards: { fill: '#D9CFF7', vivid: '#8C74E0', deep: '#5B47A8' },
-  lesson: { fill: '#B7E3F5', vivid: '#3AA5D6', deep: '#1F6F94' },
   daily: { fill: '#F6E7A6', vivid: '#F2C230', deep: '#9A7A12' },
-  goal: { fill: '#A3E8CD', vivid: '#2FBF86', deep: '#1E7A58' },
   challenge: { fill: '#F6E2A0', vivid: '#F2B92E', deep: '#8A6A0A' },
-  focus: { fill: '#C7E3DA', vivid: '#55847A', deep: '#355E55' },
-  stats: { fill: '#B7E3F5', vivid: '#3AA5D6', deep: '#1F6F94' },
-  shop: { fill: '#F8C8E4', vivid: '#E05BB0', deep: '#A32D78' },
-  review: { fill: '#D9CFF7', vivid: '#8C74E0', deep: '#5B47A8' },
   star: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
-  starOutline: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
-  check: { fill: '#A3E8CD', vivid: '#2FBF86', deep: '#1E7A58' },
-  pause: { fill: '#D5DCE3', vivid: '#8A9BAD', deep: '#4E5D6C' },
-  wave: { fill: '#FCD9B6', vivid: '#F2A65A', deep: '#B8682A' },
 } as const;
 
 /** Mixes two "#rrggbb" colours: t = 0 gives a, t = 1 gives b. */
@@ -168,45 +161,20 @@ export function mixColors(a: string, b: string, t: number): string {
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
-/** Text, chips and the round play button on a coloured card. */
-export const CardInk = {
-  text: '#17171A',
-  soft: '#3E3E46',
-  chip: 'rgba(255, 255, 255, 0.55)',
-  button: '#17171A',
-  onButton: '#FFFFFF',
-} as const;
-
-/** Today's goal bar (orange, like the streak flame), the same in both modes. */
-export const GoalColor = '#F2A21B';
-
-/** A see-through white for chips on the coloured hero areas (on `hero`, both modes). */
-export const HeroChip = 'rgba(255, 255, 255, 0.18)';
-
-/** A card colour for an id: always the same one for the same id. */
-export function cardColorOf(id: string): CardColor {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return CARD_COLOR_NAMES[hash % CARD_COLOR_NAMES.length];
-}
-
 /**
  * Values tried out in the design panel (development only), laid over the
- * theme: corner radii, shadow strength and colours.
+ * theme: corner radii and colours.
  */
 export type DesignOverrides = {
   radius?: Partial<Record<keyof typeof Radius, number>>;
-  shadow?: number;
   colors?: Partial<Record<ThemeColor, string>>;
 };
 
-/** Radius and card shadow with the overrides applied. */
-export function designTokens(overrides: DesignOverrides) {
-  const shadow = overrides.shadow ?? DEFAULT_SHADOW;
+/** Radius and the thin line around cards, with the overrides applied. */
+export function designTokens(overrides: DesignOverrides, border: string = Colors.light.border) {
   return {
     radius: { ...Radius, ...overrides.radius },
-    shadow,
-    cardShadow: cardShadow(shadow),
+    cardShadow: cardLine(border),
   };
 }
 
@@ -214,17 +182,19 @@ export function designTokens(overrides: DesignOverrides) {
  * The changed values as text to paste back to Claude, which writes them
  * into this file. Only values that differ from the theme are listed.
  */
-export function overridesSnippet(overrides: DesignOverrides, scheme: ColorScheme): string {
+export function overridesSnippet(
+  overrides: DesignOverrides,
+  scheme: ColorScheme,
+  design: DesignName = DEFAULT_DESIGN,
+): string {
   const lines: string[] = [];
   for (const [key, value] of Object.entries(overrides.radius ?? {})) {
     if (value !== Radius[key as keyof typeof Radius]) lines.push(`Radius.${key}: ${value}`);
   }
-  if (overrides.shadow !== undefined && overrides.shadow !== DEFAULT_SHADOW) {
-    lines.push(`Card shadow: ${overrides.shadow} %`);
-  }
+  const base = themeColors(scheme, design);
   for (const [key, value] of Object.entries(overrides.colors ?? {})) {
-    if (value && value.toUpperCase() !== Colors[scheme][key as ThemeColor].toUpperCase()) {
-      lines.push(`Colors.${scheme}.${key}: ${value}`);
+    if (value && value.toUpperCase() !== base[key as ThemeColor].toUpperCase()) {
+      lines.push(`${scheme}.${key} (${design}): ${value}`);
     }
   }
   return lines.length ? ['Design panel values:', ...lines].join('\n') : '';
@@ -241,30 +211,17 @@ export function resolveScheme(mode: AppearanceMode, device: ColorScheme | null |
   return mode;
 }
 
-/** All theme colours for a scheme, with the background chosen for it (a pastel, or a dark tone). */
+/** All theme colours for a scheme and the chosen design. */
 export function themeColors(
   scheme: ColorScheme,
-  pastel: Pastel,
+  design: DesignName = DEFAULT_DESIGN,
   overrides: DesignOverrides = {},
-  darkTone: DarkTone = DEFAULT_DARK_TONE,
 ): Record<ThemeColor, string> {
-  const tone = DARK_TONES[darkTone];
-  const base: Record<ThemeColor, string> =
-    scheme === 'dark'
-      ? {
-          ...Colors.dark,
-          background: tone.background,
-          backgroundElement: tone.element,
-          backgroundSelected: tone.selected,
-          border: tone.border,
-          backgroundAccent: tone.accent,
-        }
-      : { ...Colors.light, background: PASTELS[pastel].background, backgroundAccent: PASTELS[pastel].accent };
   // Only valid colours from the design panel are used.
   const extra = Object.fromEntries(
     Object.entries(overrides.colors ?? {}).filter(([, value]) => value !== undefined && isHexColor(value)),
   );
-  return { ...base, ...extra };
+  return { ...Colors[scheme], ...designColors(scheme, design), ...extra };
 }
 
 export const Fonts = Platform.select({
@@ -293,30 +250,26 @@ export const Fonts = Platform.select({
 });
 
 /**
- * Nunito (a rounded typeface) in four weights, loaded in the root layout.
- * On phones a custom font ignores `fontWeight`, so each weight is its own
- * font; ThemedText picks the right one from the weight. The app's text is
- * set one step heavier than the weight names say: body text (400) is
- * Nunito Medium, and headings and buttons (600 and 700) are ExtraBold.
- * Nunito has no Hangul: Korean text falls back to the system font for
- * those letters.
+ * Geist (a clean, modern typeface) in three weights, loaded in the root
+ * layout. On phones a custom font ignores `fontWeight`, so each weight is
+ * its own font; ThemedText picks the right one from the weight. The look is
+ * light: headings and buttons are Medium, only 700 and more is SemiBold.
+ * Geist has no Hangul: Korean text falls back to the system font for those
+ * letters.
  */
 export const FontFamily = {
   /** Body text and text fields (weights up to 400). */
-  regular: 'Nunito_500Medium',
-  /** 500: small labels. */
-  medium: 'Nunito_600SemiBold',
-  /** 600 and 700: headings, buttons, numbers. */
-  bold: 'Nunito_800ExtraBold',
-  /** 800 and more. */
-  black: 'Nunito_900Black',
+  regular: 'Geist_400Regular',
+  /** 500 and 600: headings, buttons, labels. */
+  medium: 'Geist_500Medium',
+  /** 700 and more. */
+  bold: 'Geist_600SemiBold',
 } as const;
 
-/** The Nunito font that matches a CSS-style font weight. */
+/** The Geist font that matches a CSS-style font weight. */
 export function fontForWeight(weight: string | number | undefined): string {
   const n = weight === 'bold' ? 700 : weight === 'normal' || weight === undefined ? 400 : Number(weight);
-  if (n >= 800) return FontFamily.black;
-  if (n >= 600) return FontFamily.bold;
+  if (n >= 700) return FontFamily.bold;
   if (n >= 500) return FontFamily.medium;
   return FontFamily.regular;
 }
@@ -328,42 +281,20 @@ export function fontForWeight(weight: string | number | undefined): string {
 export const Radius = {
   /** Text fields, word tiles, chips, small badges. */
   control: 14,
-  /** Buttons (0 gives square buttons). */
-  button: 16,
+  /** Buttons: fully round ends. */
+  button: 28,
   /** Answer cards, list rows, stat boxes. */
   card: 20,
-  /** Large cards and panels: the coloured header card, the feedback panel. */
-  sheet: 24,
+  /** The blocks of colour and large panels. */
+  sheet: 30,
 } as const;
 
 /**
- * The soft shadow that lifts white cards off the light background (a wide
- * green-grey one and a thin dark one right under the edge); cards have no
- * border.
+ * The thin line around cards. It is drawn as a shadow without blur, so it
+ * takes no room and a card keeps its size.
  */
-export function cardShadow(percent: number) {
-  const wide = Math.max(0, percent) / 100;
-  return {
-    boxShadow: `0px 6px 18px rgba(20, 60, 42, ${wide}), 0px 1px 2px rgba(0, 0, 0, ${wide * 0.6})`,
-  } as const;
-}
-/** Strength of the card shadow in percent (the shadow's opacity). */
-export const DEFAULT_SHADOW = 7;
-export const CardShadow = cardShadow(DEFAULT_SHADOW);
-
-/** The darker shade of a colour used for its raised edge. */
-export function edgeOf(color: string): string {
-  return mixColors(color, '#000000', 0.25);
-}
-
-/**
- * A raised edge: a 4-pixel band in a darker shade under a button or a big
- * green card, so it looks like a key that can be pressed. A shadow, not a
- * border, so it does not change the element's height. `edge` overrides the
- * shade (secondary buttons use a deeper soft green).
- */
-export function raised(color: string, edge = edgeOf(color)) {
-  return { boxShadow: `0px 4px 0px ${edge}` } as const;
+export function cardLine(color: string) {
+  return { boxShadow: `0px 0px 0px 1px ${color}` } as const;
 }
 
 export const Spacing = {

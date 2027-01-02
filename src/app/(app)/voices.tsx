@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -160,10 +161,10 @@ export default function VoicesScreen() {
                         </ThemedText>
                         {voice.natural && (
                           <ThemedText type="small" style={[styles.badge, { color: theme.tint }]}>
-                            ✨ {t('voices.natural')}
+                            {t('voices.natural')}
                           </ThemedText>
                         )}
-                        <ThemedText style={styles.play}>▶</ThemedText>
+                        <AppIcon name="play" size={18} />
                       </ThemedView>
                     </Pressable>
                   );
@@ -180,7 +181,7 @@ export default function VoicesScreen() {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   group: { gap: Spacing.two },
-  groupTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700, marginTop: Spacing.two },
+  groupTitle: { fontSize: 18, lineHeight: 26, fontWeight: 600, marginTop: Spacing.two },
   voice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -189,7 +190,6 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     borderWidth: 2,
   },
-  play: { fontSize: 16, lineHeight: 24 },
   badge: { fontWeight: 600 },
   note: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.one },
 });

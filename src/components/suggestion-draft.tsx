@@ -84,7 +84,7 @@ export function SuggestionDraft({ label, suggest, add }: Props) {
   return (
     <ThemedView type="tintSoft" style={styles.card}>
       <ThemedText type="smallBold" style={{ color: theme.tint }}>
-        ✨ {t('suggest.title')}
+        {t('suggest.title')}
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
         {t('suggest.hint')}
@@ -135,7 +135,7 @@ export function SuggestionDraft({ label, suggest, add }: Props) {
       <View style={styles.links}>
         <Pressable onPress={ask} disabled={loading} accessibilityRole="button" hitSlop={Spacing.two}>
           <ThemedText type="small" themeColor="textSecondary">
-            {loading ? t('suggest.thinking') : `↻ ${t('suggest.again')}`}
+            {loading ? t('suggest.thinking') : t('suggest.again')}
           </ThemedText>
         </Pressable>
         <Pressable onPress={() => setDraft(null)} accessibilityRole="button" hitSlop={Spacing.two}>
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
-  tick: { fontSize: 14, lineHeight: 18, fontWeight: 700 },
+  tick: { fontSize: 14, lineHeight: 18, fontWeight: 600 },
   grow: { flex: 1, gap: 2 },
   input: { fontSize: 16, lineHeight: 22, padding: 0 },
   links: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: Spacing.one },

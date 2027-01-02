@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     alignSelf: 'flex-start',
   },
-  boxWord: { fontSize: 17, lineHeight: 24, fontWeight: 700 },
+  boxWord: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
   boxGloss: { fontSize: 17, lineHeight: 24 },
 });
 

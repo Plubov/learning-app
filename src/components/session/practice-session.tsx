@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Vibration, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import {
   GapExercise,
@@ -585,7 +586,7 @@ export function PracticeSession({
   const teachLink = canTeach && (
     <PressScale onPress={teachAgain} accessibilityRole="button" hitSlop={Spacing.two} style={styles.smallLink}>
       <ThemedText type="small" style={{ color: theme.tint }}>
-        💡 {t('session.teachAgain')}
+        {t('session.teachAgain')}
       </ThemedText>
     </PressScale>
   );
@@ -672,13 +673,14 @@ export function PracticeSession({
         sound={sound}
         onToggleSound={toggleSound}
         onClose={close}
-        footer={footer}>
+        footer={footer}
+        fromTop>
         <View style={styles.scoreRow}>
           {/* The combo: answers right in a row. */}
           <ComboChip streak={streak} />
           {inTest && (
             <ThemedText type="smallBold" themeColor="textSecondary">
-              🏁 {t('session.test')}
+              {t('session.test')}
             </ThemedText>
           )}
           <View style={styles.points}>
@@ -729,7 +731,7 @@ export function PracticeSession({
           )}
 
           {page.kind === 'item' && (
-            <ThemedText type="smallBold" style={[styles.label, { color: theme.tint }]}>
+            <ThemedText type="smallBold" style={{ color: theme.tint }}>
               {t('flow.new')}
             </ThemedText>
           )}
@@ -752,7 +754,7 @@ export function PracticeSession({
                           borderLeftColor: theme.tint,
                         },
                       ]}>
-                      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
+                      <ThemedText type="smallBold" themeColor="textSecondary">
                         {t('flow.example')}
                       </ThemedText>
                       <TapText text={page.step.example.text} style={styles.exampleText} />
@@ -787,7 +789,7 @@ export function PracticeSession({
                   accessibilityLabel={t('common.readAloud')}
                   hitSlop={Spacing.two}
                   style={styles.listen}>
-                  <ThemedText style={styles.listenIcon}>🔊</ThemedText>
+                  <AppIcon name="sound" size={28} />
                 </PressScale>
               )}
             </ThemedView>
@@ -917,7 +919,6 @@ const styles = StyleSheet.create({
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   points: { marginLeft: 'auto' },
   page: { gap: Spacing.three },
-  label: { textTransform: 'uppercase', letterSpacing: 0.5 },
   links: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -925,7 +926,7 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   smallLink: { paddingVertical: Spacing.one },
-  wordsTitle: { fontSize: 26, lineHeight: 34, fontWeight: 700 },
+  wordsTitle: { fontSize: 26, lineHeight: 34, fontWeight: 600 },
   words: { gap: Spacing.two },
   word: {
     flexDirection: 'row',
@@ -935,7 +936,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
   },
-  wordTerm: { flex: 1, fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  wordTerm: { flex: 1, fontSize: 20, lineHeight: 28, fontWeight: 600 },
   wordMeaning: { flex: 1, textAlign: 'right' },
   card: {
     padding: Spacing.four,
@@ -945,7 +946,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepText: { fontSize: 22, lineHeight: 32 },
-  stepTitle: { fontSize: 26, lineHeight: 34, fontWeight: 700 },
+  stepTitle: { fontSize: 26, lineHeight: 34, fontWeight: 600 },
   stepLine: { fontSize: 18, lineHeight: 27 },
   example: {
     padding: Spacing.three,
@@ -953,11 +954,10 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     gap: Spacing.one,
   },
-  exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 700 },
-  target: { fontWeight: 700 },
-  term: { fontSize: 36, lineHeight: 48, fontWeight: 700 },
-  recapTitle: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 600 },
+  target: { fontWeight: 600 },
+  term: { fontSize: 36, lineHeight: 48, fontWeight: 600 },
+  recapTitle: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
   point: { fontSize: 17, lineHeight: 26 },
   listen: { alignSelf: 'flex-start' },
-  listenIcon: { fontSize: 24, lineHeight: 32 },
 });

@@ -87,5 +87,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radius.sheet, padding: Spacing.four, gap: Spacing.three },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   grow: { flex: 1, gap: 2 },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
 });

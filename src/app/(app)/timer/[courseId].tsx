@@ -10,6 +10,7 @@ import { OptionCard } from '@/components/session/option-card';
 import { Confetti } from '@/components/session/confetti';
 import { usePop } from '@/components/session/motion';
 import { SessionLayout } from '@/components/session/session-layout';
+import { RewardIcon } from '@/components/reward-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -175,7 +176,7 @@ export default function TimerScreen() {
   if (choice === undefined) {
     return (
       <SessionLayout progress={0} sound={sound} onToggleSound={toggleSound} onClose={() => router.back()}>
-        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label} numberOfLines={1}>
+        <ThemedText type="smallBold" themeColor="textSecondary" numberOfLines={1}>
           {project.title}
         </ThemedText>
         <ThemedText type="subtitle">{t('timer.pickTitle')}</ThemedText>
@@ -184,7 +185,6 @@ export default function TimerScreen() {
             <OptionCard
               key={option.activity.id}
               label={option.activity.title}
-              marker="▶"
               state="idle"
               onPress={() => setChoice(option)}
             />
@@ -192,13 +192,12 @@ export default function TimerScreen() {
             <OptionCard
               key={option.milestone.id}
               label={t('timer.pickMilestone', { title: option.milestone.title })}
-              marker="🚩"
               state="idle"
               onPress={() => setChoice(option)}
             />
           ),
         )}
-        <OptionCard label={t('timer.pickNone')} marker="⏱" state="idle" onPress={() => setChoice(null)} />
+        <OptionCard label={t('timer.pickNone')} state="idle" onPress={() => setChoice(null)} />
       </SessionLayout>
     );
   }
@@ -214,9 +213,11 @@ export default function TimerScreen() {
           sound={sound}
           onToggleSound={toggleSound}
           onClose={() => router.back()}
-          footer={<Button title={t('timer.done')} tone="success" onPress={() => router.back()} />}>
+          footer={<Button title={t('timer.done')} onPress={() => router.back()} />}>
           <View style={styles.result}>
-            <Animated.Text style={[styles.trophy, { transform: [{ scale }] }]}>🎉</Animated.Text>
+            <Animated.View style={{ transform: [{ scale }] }}>
+              <RewardIcon name="challenge" size={104} />
+            </Animated.View>
             <ThemedText type="subtitle" style={styles.center}>
               {t('timer.doneTitle')}
             </ThemedText>
@@ -254,7 +255,7 @@ export default function TimerScreen() {
         onClose={close}
         footer={
           <>
-            <Button title={t('timer.finish')} tone="success" onPress={finish} />
+            <Button title={t('timer.finish')} onPress={finish} />
             <Button
               title={timer.paused ? t('timer.continue') : t('timer.pause')}
               variant="secondary"
@@ -262,7 +263,7 @@ export default function TimerScreen() {
             />
           </>
         }>
-        <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label} numberOfLines={1}>
+        <ThemedText type="smallBold" themeColor="textSecondary" numberOfLines={1}>
           {project.title}
         </ThemedText>
         {choice && (
@@ -370,7 +371,7 @@ function DoneQuestion({
       <>
         <ThemedView type="successSoft" style={styles.card}>
           <ThemedText type="smallBold" style={{ color: theme.success }}>
-            🏁 {t('timer.milestoneReached', { title: milestone?.title ?? '' })}
+            {t('timer.milestoneReached', { title: milestone?.title ?? '' })}
           </ThemedText>
         </ThemedView>
         <Confetti />
@@ -389,7 +390,6 @@ function DoneQuestion({
       </ThemedText>
       <Button
         title={t('timer.yesDone')}
-        tone="success"
         busy={busy}
         onPress={() =>
           asking
@@ -421,13 +421,11 @@ function SaveError({ message, onRetry }: { message: string; onRetry: () => void 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  label: { textTransform: 'uppercase', letterSpacing: 0.5 },
   clockBox: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.four },
-  clock: { fontSize: 72, lineHeight: 84, fontWeight: 700, fontVariant: ['tabular-nums'] },
+  clock: { fontSize: 72, lineHeight: 84, fontWeight: 600, fontVariant: ['tabular-nums'] },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   links: { gap: Spacing.two },
   dontAsk: { alignSelf: 'center', paddingVertical: Spacing.one },
   result: { alignItems: 'center', gap: Spacing.three },
-  trophy: { fontSize: 88, lineHeight: 104 },
   center: { textAlign: 'center' },
 });

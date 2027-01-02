@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppBackground } from '@/components/app-background';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -65,7 +64,6 @@ export default function SignUpScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <AppBackground />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.form}>
           <ThemedText type="subtitle">{t('signUp.title')}</ThemedText>

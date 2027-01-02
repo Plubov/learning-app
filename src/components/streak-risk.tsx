@@ -50,7 +50,7 @@ export function StreakRisk({
     <PressScale
       onPress={() => router.push('/daily')}
       accessibilityRole="button"
-      style={[styles.banner, { backgroundColor: `${theme.warm}24`, borderColor: `${theme.warm}55` }]}>
+      style={[styles.banner, { backgroundColor: theme.tintSoft }]}>
       <Animated.View
         style={
           reduced
@@ -62,10 +62,10 @@ export function StreakRisk({
                 animationTimingFunction: 'ease-in-out',
               }
         }>
-        <AppIcon name="streak" size={36} />
+        <AppIcon name="streak" size={28} />
       </Animated.View>
       <View style={styles.text}>
-        <ThemedText style={[styles.title, { color: theme.warm }]}>
+        <ThemedText style={styles.title}>
           {t('streak.risk.title', { n: streak })}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
@@ -73,7 +73,7 @@ export function StreakRisk({
           {freezes > 0 ? ` · ${t('streak.risk.freeze')}` : ''}
         </ThemedText>
       </View>
-      <ThemedText style={[styles.go, { color: theme.warm }]}>▶</ThemedText>
+      <AppIcon name="arrow" size={20} />
     </PressScale>
   );
 }
@@ -85,9 +85,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     padding: Spacing.three,
     borderRadius: Radius.card,
-    borderWidth: 1,
   },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 16, lineHeight: 22, fontWeight: 700 },
-  go: { fontSize: 16 },
+  title: { fontSize: 16, lineHeight: 22, fontWeight: 500 },
 });

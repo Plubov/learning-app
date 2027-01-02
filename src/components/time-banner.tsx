@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { AppIcon } from '@/components/app-icon';
 import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CourseTime } from '@/lib/focus-data';
@@ -30,8 +31,12 @@ export function TimeBanner({ time, course }: { time: CourseTime; course: boolean
   const body = (
     <ThemedView type="backgroundElement" style={styles.banner}>
       <View style={styles.head}>
-        <ThemedText style={styles.headline}>⏱ {headline}</ThemedText>
-        {course && total >= MINUTE && <ThemedText themeColor="textSecondary">{open ? '⌃' : '⌄'}</ThemedText>}
+        <ThemedText style={styles.headline}>{headline}</ThemedText>
+        {course && total >= MINUTE && (
+          <View style={open && { transform: [{ rotate: '180deg' }] }}>
+            <AppIcon name="down" size={18} />
+          </View>
+        )}
       </View>
       {course && open && (
         <View style={styles.parts}>
@@ -65,8 +70,7 @@ export function TimeBanner({ time, course }: { time: CourseTime; course: boolean
 const styles = StyleSheet.create({
   banner: {
     borderRadius: Radius.card,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    padding: Spacing.three,
     gap: Spacing.two,
   },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },

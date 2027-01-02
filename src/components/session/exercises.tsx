@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { PromptBlock } from '@/components/session/prompt-block';
 import { OptionCard, type OptionState } from '@/components/session/option-card';
-import { TapText, useTapWords } from '@/components/session/tap-text';
+import { useTapWords } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
-import { PressScale } from '@/components/press-scale';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
@@ -19,7 +19,7 @@ import { type Exercise, type MatchPair } from '@/lib/exercises';
 /** The small line above a task that says what to do. */
 function Instruction({ children }: { children: string }) {
   return (
-    <ThemedText type="smallBold" themeColor="textSecondary" style={styles.instruction}>
+    <ThemedText type="smallBold" themeColor="textSecondary">
       {children}
     </ThemedText>
   );
@@ -30,6 +30,9 @@ type AnswerProps = {
   given: string | null;
   onAnswer: (given: string, correct: boolean) => void;
 };
+
+/** The most letters an answer may have to stand in the two-by-two grid. */
+const SHORT_ANSWER = 14;
 
 /** Multiple choice. Also used for listening, where `onListen` replays the word. */
 export function ChoiceExercise({
@@ -51,7 +54,8 @@ export function ChoiceExercise({
   onListen?: () => void;
 }) {
   const theme = useTheme();
-  const { t } = useT();
+  // Short answers stand two by two, longer ones below each other.
+  const twoByTwo = options.length === 4 && options.every((option) => option.length <= SHORT_ANSWER);
   function stateOf(option: string): OptionState {
     if (given === null) return 'idle';
     if (option === answer) return 'correct';
@@ -59,28 +63,19 @@ export function ChoiceExercise({
   }
   return (
     <View style={styles.exercise}>
-      <Instruction>{instruction}</Instruction>
-      {prompt !== undefined && <TapText text={prompt} style={styles.prompt} />}
-      {/* Shown only after answering: before, it would give the answer away. */}
-      {given !== null && !!translation && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
-      {onListen && (
-        <PressScale
-          onPress={onListen}
-          accessibilityRole="button"
-          accessibilityLabel={t('ex.playAgain')}
-          style={[
-            styles.listen,
-            { backgroundColor: theme.tint },
-          ]}>
-          <ThemedText style={styles.listenIcon}>🔊</ThemedText>
-        </PressScale>
-      )}
-      <View style={styles.options}>
-        {options.map((option, index) => (
+      <PromptBlock instruction={instruction} text={prompt} onListen={onListen}>
+        {/* Shown only after answering: before, it would give the answer away. */}
+        {given !== null && !!translation && (
+          <ThemedText style={{ color: theme.heroMuted }}>{translation}</ThemedText>
+        )}
+      </PromptBlock>
+      <View style={[styles.options, twoByTwo && styles.grid]}>
+        {options.map((option) => (
           <OptionCard
             key={option}
             label={option}
-            marker={String.fromCharCode(65 + index)}
+            tall={twoByTwo}
+            style={twoByTwo && styles.cell}
             state={stateOf(option)}
             disabled={given !== null}
             onPress={() => onAnswer(option, option === answer)}
@@ -238,18 +233,10 @@ export type ExerciseKind = Exercise['kind'];
 
 const styles = StyleSheet.create({
   exercise: { gap: Spacing.three },
-  instruction: { textTransform: 'uppercase', letterSpacing: 0.5 },
   prompt: { fontSize: 22, lineHeight: 32, fontWeight: 600 },
   options: { gap: Spacing.two },
-  listen: {
-    alignSelf: 'center',
-    width: 96,
-    height: 96,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listenIcon: { fontSize: 40, lineHeight: 52 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { flexGrow: 1, flexBasis: '45%' },
   sentence: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -259,7 +246,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
   },
   bank: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
-  gap: { textDecorationLine: 'underline', fontWeight: 700 },
+  gap: { textDecorationLine: 'underline', fontWeight: 600 },
   columns: { flexDirection: 'row', gap: Spacing.three },
   column: { flex: 1, gap: Spacing.two },
 });

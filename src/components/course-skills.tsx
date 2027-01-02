@@ -95,7 +95,7 @@ export function CourseSkills({ courseId }: { courseId: string }) {
         <ThemedText style={styles.title}>{t('skills.title')}</ThemedText>
         <Pressable onPress={edit} accessibilityRole="button" hitSlop={Spacing.two}>
           <ThemedText type="smallBold" style={{ color: theme.tint }}>
-            {t('skills.edit')} ›
+            {t('skills.edit')}
           </ThemedText>
         </Pressable>
       </View>
@@ -110,7 +110,7 @@ export function CourseSkills({ courseId }: { courseId: string }) {
             accessibilityRole="button"
             hitSlop={Spacing.two}>
             <ThemedText type="small" style={{ color: theme.tint }}>
-              ↻ {t('skills.sortFailed', { n: unsorted })}
+              {t('skills.sortFailed', { n: unsorted })}
             </ThemedText>
           </Pressable>
         ) : (
@@ -126,5 +126,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.two },
   block: { gap: Spacing.two },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
 });

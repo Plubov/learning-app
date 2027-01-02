@@ -1,17 +1,15 @@
 import {
-  CARD_COLORS,
-  CARD_COLOR_NAMES,
-  cardColorOf,
-  CardInk,
   Colors,
+  DEFAULT_DESIGN,
+  DESIGN_NAMES,
+  DESIGNS,
   designTokens,
+  heroIsBright,
   overridesSnippet,
-  PASTELS,
-  DARK_TONES,
-  DEFAULT_PASTEL,
   Radius,
   resolveScheme,
   themeColors,
+  type ThemeColor,
 } from '@/constants/theme';
 
 describe('resolveScheme', () => {
@@ -28,15 +26,27 @@ describe('resolveScheme', () => {
 });
 
 describe('themeColors', () => {
-  it('puts the pastel behind the page in light mode and keeps the green', () => {
-    const colors = themeColors('light', 'peach');
-    expect(colors.background).toBe(PASTELS.peach.background);
-    expect(colors.backgroundAccent).toBe(PASTELS.peach.accent);
-    expect(colors.tint).toBe(Colors.light.tint);
+  it('starts with Lime', () => {
+    expect(DEFAULT_DESIGN).toBe('lime');
+    expect(themeColors('light')).toEqual(themeColors('light', 'lime'));
   });
 
-  it('ignores the pastel in dark mode', () => {
-    expect(themeColors('dark', 'peach')).toEqual(Colors.dark);
+  it('changes only the block of colour and the soft fill, never the black controls', () => {
+    for (const name of DESIGN_NAMES) {
+      const colors = themeColors('light', name);
+      expect(colors.hero).toBe(DESIGNS[name].hero);
+      expect(colors.tint).toBe(Colors.light.tint);
+      expect(colors.bar).toBe(Colors.light.bar);
+      expect(colors.background).toBe(Colors.light.background);
+    }
+  });
+
+  it('keeps the bold designs bright in dark mode and darkens the others', () => {
+    expect(themeColors('dark', 'lime').hero).toBe(DESIGNS.lime.hero);
+    expect(heroIsBright('dark', 'lime')).toBe(true);
+    expect(themeColors('dark', 'sage').hero).toBe(DESIGNS.sage.darkHero);
+    expect(heroIsBright('dark', 'sage')).toBe(false);
+    expect(heroIsBright('light', 'sage')).toBe(true);
   });
 });
 
@@ -44,46 +54,22 @@ describe('design overrides', () => {
   it('uses valid colours from the panel and ignores half-typed ones', () => {
     const colors = themeColors('light', 'sage', { colors: { tint: '#112233', hero: '#12' } });
     expect(colors.tint).toBe('#112233');
-    expect(colors.hero).toBe(Colors.light.hero);
+    expect(colors.hero).toBe(DESIGNS.sage.hero);
   });
 
-  it('applies radius and shadow overrides', () => {
-    const tokens = designTokens({ radius: { card: 4 }, shadow: 12 });
+  it('applies radius overrides and draws the line in the given colour', () => {
+    const tokens = designTokens({ radius: { card: 4 } }, '#123456');
     expect(tokens.radius.card).toBe(4);
     expect(tokens.radius.button).toBe(Radius.button);
-    expect(tokens.cardShadow.boxShadow).toContain('0.12');
+    expect(tokens.cardShadow.boxShadow).toContain('#123456');
   });
 
   it('lists only changed values for sending back', () => {
     expect(overridesSnippet({}, 'light')).toBe('');
     expect(overridesSnippet({ radius: { card: Radius.card } }, 'light')).toBe('');
-    const text = overridesSnippet({ radius: { card: 4 }, shadow: 12, colors: { tint: '#112233' } }, 'light');
+    const text = overridesSnippet({ radius: { card: 4 }, colors: { tint: '#112233' } }, 'light', 'sky');
     expect(text).toContain('Radius.card: 4');
-    expect(text).toContain('Card shadow: 12 %');
-    expect(text).toContain('Colors.light.tint: #112233');
-  });
-});
-
-describe('dark tones', () => {
-  it('colour the page, cards, rows and borders in dark mode, and keep text and buttons', () => {
-    const colors = themeColors('dark', DEFAULT_PASTEL, {}, 'midnight');
-    expect(colors.background).toBe(DARK_TONES.midnight.background);
-    expect(colors.backgroundElement).toBe(DARK_TONES.midnight.element);
-    expect(colors.border).toBe(DARK_TONES.midnight.border);
-    expect(colors.tint).toBe(Colors.dark.tint);
-    expect(colors.text).toBe(Colors.dark.text);
-  });
-
-  it('are ignored in light mode', () => {
-    expect(themeColors('light', 'sage', {}, 'plum').background).toBe(PASTELS.sage.background);
-  });
-
-  it('start with the dark colours the app always had', () => {
-    expect(themeColors('dark', 'sage')).toEqual(Colors.dark);
-  });
-
-  it('light mode starts with Vanilla', () => {
-    expect(DEFAULT_PASTEL).toBe('butter');
+    expect(text).toContain('light.tint (sky): #112233');
   });
 });
 
@@ -100,15 +86,31 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-describe('card colours', () => {
-  it.each(CARD_COLOR_NAMES)('%s keeps text and secondary text readable', (name) => {
-    expect(contrast(CARD_COLORS[name].fill, CardInk.text)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(CARD_COLORS[name].fill, CardInk.soft)).toBeGreaterThanOrEqual(4.5);
-  });
+/** Text colours and what they stand on. */
+const PAIRS: [ThemeColor, ThemeColor][] = [
+  ['text', 'background'],
+  ['text', 'backgroundElement'],
+  ['text', 'tintSoft'],
+  ['textSecondary', 'background'],
+  ['textSecondary', 'backgroundElement'],
+  ['textSecondary', 'tintSoft'],
+  ['onTint', 'tint'],
+  ['onHero', 'hero'],
+  ['heroMuted', 'hero'],
+  ['onHeroButton', 'heroButton'],
+  ['success', 'successSoft'],
+  ['success', 'background'],
+  ['danger', 'dangerSoft'],
+  ['danger', 'background'],
+  ['onBar', 'bar'],
+  ['onBarActive', 'barActive'],
+  ['warm', 'backgroundElement'],
+];
 
-  it('gives the same id the same colour, and spreads ids over the colours', () => {
-    expect(cardColorOf('abc')).toBe(cardColorOf('abc'));
-    const ids = Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
-    expect(new Set(ids.map(cardColorOf)).size).toBe(CARD_COLOR_NAMES.length);
+describe.each(DESIGN_NAMES)('%s', (name) => {
+  it.each(['light', 'dark'] as const)('keeps every text readable in %s mode', (scheme) => {
+    const colors = themeColors(scheme, name);
+    const weak = PAIRS.filter(([ink, ground]) => contrast(colors[ink], colors[ground]) < 4.5);
+    expect(weak).toEqual([]);
   });
 });

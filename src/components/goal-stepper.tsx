@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
   },
   middle: { alignItems: 'center', flex: 1 },
-  value: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
+  value: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
   step: {
     width: 48,
     height: 48,

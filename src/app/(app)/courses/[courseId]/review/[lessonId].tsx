@@ -67,7 +67,7 @@ export default function ReviewStopScreen() {
       resultFooter={
         <>
           {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
-          <Button title={t('common.continue')} tone="success" onPress={() => router.back()} enterKey />
+          <Button title={t('common.continue')} onPress={() => router.back()} enterKey />
         </>
       }
       onClose={() => router.back()}

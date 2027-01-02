@@ -2,7 +2,9 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
+import { HeroBlock } from '@/components/hero-block';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { GoalTransition } from '@/components/session/goal-transition';
 import { PointsBadge, type Lucky } from '@/components/session/rewards';
@@ -13,9 +15,8 @@ import { Screen } from '@/components/screen';
 import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
 import { examSettings } from '@/lib/exam';
@@ -363,13 +364,14 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
    */
   const typesAnswer = isProduction;
 
+  const ink = { color: theme.onHero };
   const listenButton = (large: boolean) => (
     <PressScale
       onPress={() => speakKorean(card.item.term)}
       accessibilityRole="button"
       accessibilityLabel={t('review.listenButton')}
       hitSlop={Spacing.two}>
-      <ThemedText style={large ? styles.listenLarge : styles.listen}>🔊</ThemedText>
+      <AppIcon name="sound" size={large ? 72 : 30} color={theme.onHero} />
     </PressScale>
   );
 
@@ -512,15 +514,12 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
               .join(' · ')}
           </ThemedText>
         )}
-        <ThemedText type="smallBold" style={styles.instruction}>
-          {instruction}
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.card}>
+        <HeroBlock style={styles.card}>
+          <ThemedText style={{ color: theme.heroMuted, fontWeight: 600 }}>{instruction}</ThemedText>
           {isListening ? (
             listenButton(true)
           ) : (
-            <ThemedText style={styles.prompt}>
+            <ThemedText style={[styles.prompt, ink]}>
               {isProduction ? card.item.meaning : card.item.term}
             </ThemedText>
           )}
@@ -528,21 +527,19 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
 
           {revealed && (
             <>
-              <View style={[styles.divider, { backgroundColor: theme.border }]} />
-              <ThemedText style={styles.prompt}>
+              <View style={[styles.divider, { backgroundColor: theme.heroChart }]} />
+              <ThemedText style={[styles.prompt, ink]}>
                 {isProduction || isListening ? card.item.term : card.item.meaning}
               </ThemedText>
               {/* The meaning is the answer; the Korean shows what was heard. */}
-              {isListening && <ThemedText style={styles.meaning}>{card.item.meaning}</ThemedText>}
+              {isListening && <ThemedText style={[styles.meaning, ink]}>{card.item.meaning}</ThemedText>}
               {isProduction && isKorean && listenButton(false)}
               {revealed.typed && (
                 <ThemedText
                   style={{
                     color: revealed.typed.checking
-                      ? theme.textSecondary
-                      : revealed.typed.correct
-                        ? theme.tint
-                        : theme.danger,
+                      ? theme.heroMuted
+                      : theme.onHero,
                   }}>
                   {revealed.typed.dontKnow
                     ? t('review.notKnown')
@@ -560,18 +557,18 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
                 </ThemedText>
               )}
               {revealed.typed?.feedback ? (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.notes}>
+                <ThemedText type="small" style={[styles.notes, { color: theme.heroMuted }]}>
                   {revealed.typed.feedback}
                 </ThemedText>
               ) : null}
               {card.item.notes && (
-                <ThemedText type="small" themeColor="textSecondary" style={styles.notes}>
+                <ThemedText type="small" style={[styles.notes, { color: theme.heroMuted }]}>
                   {card.item.notes}
                 </ThemedText>
               )}
             </>
           )}
-        </ThemedView>
+        </HeroBlock>
 
         {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
@@ -669,16 +666,12 @@ const styles = StyleSheet.create({
   card: {
     alignItems: 'center',
     gap: Spacing.three,
-    paddingVertical: Spacing.five,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
+    minHeight: 240,
+    justifyContent: 'center',
   },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  instruction: { textAlign: 'center' },
-  listen: { fontSize: 28, lineHeight: 36 },
-  listenLarge: { fontSize: 64, lineHeight: 80 },
   meaning: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
-  prompt: { fontSize: 32, lineHeight: 44, textAlign: 'center' },
+  prompt: { fontSize: 44, lineHeight: 56, fontWeight: 600, textAlign: 'center' },
   divider: { height: 1, alignSelf: 'stretch' },
   notes: { textAlign: 'center' },
   ratings: { flexDirection: 'row', gap: Spacing.two },
@@ -686,8 +679,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.two,
+    borderRadius: Radius.control,
+    paddingVertical: Spacing.two + Spacing.one,
   },
   dimmed: { opacity: 0.5 },
 });

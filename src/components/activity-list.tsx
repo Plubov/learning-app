@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { AppIcon } from '@/components/app-icon';
 import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -127,7 +128,7 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onStart, o
                   styles.play,
                   { backgroundColor: theme.tint },
                 ]}>
-                <ThemedText style={[styles.playIcon, { color: theme.onTint }]}>▶</ThemedText>
+                <AppIcon name="play" size={14} color={theme.onTint} />
               </PressScale>
             )}
           </ThemedView>
@@ -179,7 +180,6 @@ const styles = StyleSheet.create({
   open: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 40 },
   chevron: { fontSize: 22, lineHeight: 26 },
   play: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  playIcon: { fontSize: 15, lineHeight: 18, marginLeft: 2 },
   circle: {
     width: 26,
     height: 26,
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tick: { fontSize: 15, lineHeight: 18, fontWeight: 700 },
+  tick: { fontSize: 15, lineHeight: 18, fontWeight: 600 },
   grow: { flex: 1 },
   doneTitle: { textDecorationLine: 'line-through' },
   add: { alignSelf: 'flex-start', paddingVertical: Spacing.two },

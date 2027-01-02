@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 
 import { AppearancePicker } from '@/components/appearance-picker';
 import { Button } from '@/components/button';
+import { ChoiceChips } from '@/components/choice-chips';
 import { DesignPanel } from '@/components/design-panel';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -20,7 +21,7 @@ const LAYOUTS = Object.keys(LAYOUT_NAMES) as KeyboardLayout[];
 
 /**
  * Opened with the gear at the top left of every tab. Every setting of the
- * app is here: language, appearance (light/dark, background colour), reading aloud, voices, AI models, the computer's keyboard
+ * app is here: language, appearance (light/dark, design), reading aloud, voices, AI models, the computer's keyboard
  * (web only) and the account. (Sessions keep their own quick sound switch.)
  */
 export default function SettingsScreen() {
@@ -39,33 +40,16 @@ export default function SettingsScreen() {
     setKeyboardLayout(next).catch(() => {});
   }
 
-  /** A row of round choice buttons, the selected one highlighted. */
-  const choices = <T extends string>(options: readonly T[], selected: T | null, label: (o: T) => string, pick: (o: T) => void): ReactNode => (
-    <View style={styles.choices}>
-      {options.map((option) => (
-        <Pressable
-          key={option}
-          onPress={() => pick(option)}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: selected === option }}
-          style={[
-            styles.choice,
-            {
-              borderColor: selected === option ? theme.tint : theme.border,
-              backgroundColor: selected === option ? theme.tintSoft : theme.background,
-            },
-          ]}>
-          <ThemedText type="small">{label(option)}</ThemedText>
-        </Pressable>
-      ))}
-    </View>
-  );
-
   return (
     <Screen>
       <View style={styles.section}>
         <ThemedText style={styles.title}>{t('home.language')}</ThemedText>
-        {choices(APP_LANGUAGES, language, (code) => LANGUAGE_NAMES[code], setLanguage)}
+        <ChoiceChips
+          options={APP_LANGUAGES}
+          value={language}
+          label={(code) => LANGUAGE_NAMES[code]}
+          onChange={setLanguage}
+        />
       </View>
 
       <View style={styles.section}>
@@ -123,7 +107,14 @@ export default function SettingsScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             {t('settings.keyboardHint')}
           </ThemedText>
-          {choices(LAYOUTS, layout, (option) => t(`kbd.${option}`), chooseLayout)}
+          {layout && (
+            <ChoiceChips
+              options={LAYOUTS}
+              value={layout}
+              label={(option) => t(`kbd.${option}`)}
+              onChange={chooseLayout}
+            />
+          )}
         </View>
       )}
 
@@ -144,7 +135,5 @@ const styles = StyleSheet.create({
   section: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
-  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  choice: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: 999, borderWidth: 2 },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
 });

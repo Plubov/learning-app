@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
   },
   icon: { fontSize: 28, lineHeight: 36 },
-  title: { fontSize: 16, lineHeight: 24, fontWeight: 700 },
-  score: { fontSize: 24, lineHeight: 32, fontWeight: 700 },
+  title: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
+  score: { fontSize: 24, lineHeight: 32, fontWeight: 600 },
 });

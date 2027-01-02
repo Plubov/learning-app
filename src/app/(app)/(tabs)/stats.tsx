@@ -5,9 +5,10 @@ import { AchievementGrid } from '@/components/achievements';
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { PressScale } from '@/components/press-scale';
 import { Screen } from '@/components/screen';
+import { ScreenTop } from '@/components/screen-top';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -77,14 +78,14 @@ export default function StatsScreen() {
 
   if (error) {
     return (
-      <Screen>
+      <Screen top={<ScreenTop title={t('tabs.stats')} />}>
         <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>
       </Screen>
     );
   }
   if (loading || !stats) {
     return (
-      <Screen>
+      <Screen top={<ScreenTop title={t('tabs.stats')} />}>
         <ThemedText themeColor="textSecondary">{t('common.loading')}</ThemedText>
       </Screen>
     );
@@ -101,21 +102,21 @@ export default function StatsScreen() {
   );
 
   return (
-    <Screen>
+    <Screen top={<ScreenTop title={t('tabs.stats')} />}>
       {goalStatus && <DailyGoal status={goalStatus} />}
 
       {achievements && achievements.length > 0 && <AchievementGrid achievements={achievements} />}
 
       <ThemedText type="smallBold">{t('stats.today')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={today.reviews} label={t('stats.reviews')} color="tint" />
-        <Tile value={today.new_items} label={t('stats.newWords')} color="flashcards" />
+        <Tile value={today.reviews} label={t('stats.reviews')} />
+        <Tile value={today.new_items} label={t('stats.newWords')} />
         <Tile
           value={todayRemembered === null ? '–' : `${todayRemembered}%`}
           label={t('stats.remembered')}
-          color="info"
+         
         />
-        <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} color="warm" />
+        <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} />
       </View>
 
       <ThemedText type="smallBold">{t('stats.lastDays', { n: CHART_DAYS })}</ThemedText>
@@ -125,7 +126,7 @@ export default function StatsScreen() {
             <View key={day.date} style={styles.column}>
               {day.reviews > 0 && <ThemedText style={styles.barValue}>{day.reviews}</ThemedText>}
               <View
-                style={[styles.bar, { height: heights[index], backgroundColor: theme.tint }]}
+                style={[styles.bar, { height: heights[index], backgroundColor: index === days.length - 1 ? theme.tint : theme.backgroundSelected }]}
               />
             </View>
           ))}
@@ -145,15 +146,15 @@ export default function StatsScreen() {
 
       <ThemedText type="smallBold">{t('stats.words')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={items.known} label={t('stats.known')} color="success" />
-        <Tile value={items.learning} label={t('stats.learning')} color="warm" />
+        <Tile value={items.known} label={t('stats.known')} />
+        <Tile value={items.learning} label={t('stats.learning')} />
         <Tile value={items.not_started} label={t('stats.notStarted')} />
       </View>
 
       <ThemedText type="smallBold">{t('stats.comingUp')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={due.tomorrow} label={t('stats.tomorrow')} color="info" />
-        <Tile value={due.next_7_days} label={t('stats.next7')} color="info" />
+        <Tile value={due.tomorrow} label={t('stats.tomorrow')} />
+        <Tile value={due.next_7_days} label={t('stats.next7')} />
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -220,7 +221,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
       <ThemedText type="smallBold">{t('stats.dailyGoal')}</ThemedText>
       <View style={styles.tiles}>
         <Tile
-          icon={status.streak > 0 ? 'streak' : undefined}
+          icon="streak"
           value={status.streak}
           label={
             status.streak === 0
@@ -332,24 +333,21 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
   );
 }
 
-/** A number with its label; `color` colours the number (tiles with an icon keep the text colour). */
+/** A number with its label. */
 function Tile({
   value,
   label,
   icon,
-  color,
 }: {
   value: number | string;
   label: string;
   icon?: AppIconName;
-  color?: ThemeColor;
 }) {
-  const theme = useTheme();
   return (
     <ThemedView type="backgroundElement" style={styles.tile}>
       <View style={styles.tileRow}>
-        {icon && <AppIcon name={icon} size={26} />}
-        <ThemedText style={[styles.tileValue, color && { color: theme[color] }]}>{value}</ThemedText>
+        {icon && <AppIcon name={icon} size={20} />}
+        <ThemedText style={styles.tileValue}>{value}</ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {label}
@@ -378,12 +376,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
   },
   tileRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  // Figures of equal width, so numbers line up and do not jump as they change.
-  tileValue: { fontSize: 26, lineHeight: 32, fontWeight: 700, fontVariant: ['tabular-nums'] },
+  tileValue: { fontSize: 32, lineHeight: 38, fontWeight: 500 },
   chartBox: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.two },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.half },
   column: { flex: 1, alignItems: 'center' },
-  bar: { width: '70%', borderTopLeftRadius: 3, borderTopRightRadius: 3 },
+  bar: { width: '80%', borderRadius: 4 },
   barValue: { fontSize: 10, lineHeight: 14 },
   labels: { flexDirection: 'row', gap: Spacing.half },
   dayLabel: { flex: 1, textAlign: 'center', fontSize: 10, lineHeight: 14 },

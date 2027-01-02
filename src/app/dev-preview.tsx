@@ -14,7 +14,7 @@ import { ModelTierPicker } from '@/components/model-tier-picker';
 import { ProjectRoadmap } from '@/components/project-roadmap';
 import { ContinueChoices } from '@/components/continue-choices';
 import { CostOverview } from '@/components/cost-overview';
-import { FocusOverview } from '@/components/focus-overview';
+import { FocusOverview, FocusTop } from '@/components/focus-overview';
 import { GoalStepper } from '@/components/goal-stepper';
 import { LongSessionResult } from '@/components/session/long-session-result';
 import { SessionBreak } from '@/components/session/session-break';
@@ -32,9 +32,8 @@ import { StreakIcon } from '@/components/streak-icon';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ResultSummary } from '@/components/session/result-summary';
 import { SessionLayout } from '@/components/session/session-layout';
-import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { AppIcon, ICON_PATHS, type AppIconName } from '@/components/app-icon';
 import { ChallengeRow } from '@/components/challenge-list';
-import { CardChip, CardProgress, CardText, ColorCard, PlayButton } from '@/components/color-card';
 import { CourseCarousel } from '@/components/course-carousel';
 import { StreakRisk } from '@/components/streak-risk';
 import { AchievementGrid, AchievementOverlay } from '@/components/achievements';
@@ -42,7 +41,8 @@ import { celebrate, type Achievement } from '@/lib/achievements';
 import { SwipeLock } from '@/components/swipe-lock';
 import { BuildExercise } from '@/components/session/build-exercise';
 import { ComboChip, PointsBadge, type Lucky } from '@/components/session/rewards';
-import { DailyTile } from '@/components/daily-tile';
+import { DailyHero } from '@/components/daily-hero';
+import { HeroBlock } from '@/components/hero-block';
 import { IconTile } from '@/components/icon-tile';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -99,7 +99,7 @@ function SampleLesson({ mode, onClose }: { mode: RunMode; onClose: () => void })
       resultTitle="Lesson complete!"
       resultText="The new words are now in your reviews."
       onFinished={() => {}}
-      resultFooter={<Button title="Back to the preview" tone="success" onPress={onClose} />}
+      resultFooter={<Button title="Back to the preview" onPress={onClose} />}
       onClose={onClose}
     />
   );
@@ -119,24 +119,7 @@ const SAMPLE_CHALLENGES: Challenge[] = [
   { key: 'day_focus', period: 'day', target: 25, rubies: 10, periodStart: '', progress: 25, claimed: true },
 ];
 
-const ICONS: AppIconName[] = [
-  'ruby',
-  'streak',
-  'cards',
-  'lesson',
-  'daily',
-  'goal',
-  'challenge',
-  'focus',
-  'stats',
-  'shop',
-  'review',
-  'star',
-  'starOutline',
-  'check',
-  'pause',
-  'wave',
-];
+const ICONS = Object.keys(ICON_PATHS) as AppIconName[];
 
 /** A project with a goal and roadmap, kept in memory: ticking and adding work, nothing is saved. */
 const SAMPLE_PROJECT: ProjectPlan = {
@@ -328,13 +311,11 @@ const SAMPLE_FOCUS: FocusProject[] = [
 function SampleFocus({ onClose }: { onClose: () => void }) {
   const [goal, setGoal] = useState<TimeGoal | null>({ per: 'day', minutes: 45 });
   const noop = () => {};
+  const week = { days: lastDays(toIsoDate(new Date())), ms: [30, 0, 45, 60, 20, 90, 20].map((n) => n * 60_000) };
   return (
-    <Screen>
+    <Screen top={<FocusTop week={week} />} filledTop>
       <Button title="Back to the preview" variant="secondary" onPress={onClose} />
-      <FocusOverview
-        projects={SAMPLE_FOCUS}
-        week={{ days: lastDays(toIsoDate(new Date())), ms: [30, 0, 45, 60, 20, 90, 20].map((n) => n * 60_000) }}
-      />
+      <FocusOverview projects={SAMPLE_FOCUS} />
       <ThemedText type="subtitle">After Continue</ThemedText>
       <ContinueChoices project={SAMPLE_FOCUS[0]} onExercises={noop} onAlone={noop} />
       <ThemedText type="subtitle">On the course page</ThemedText>
@@ -546,9 +527,8 @@ function SampleTabs({ onClose }: { onClose: () => void }) {
               <Button title="Back to the preview" variant="secondary" onPress={onClose} />
             </Screen>
           )}
-          renderTabBar={({ position }) => (
+          renderTabBar={() => (
             <TabBarView
-              position={position}
               current={TABS[index].name}
               onOpen={(tab) => setIndex(TABS.findIndex((item) => item.name === tab.name))}
             />
@@ -596,7 +576,6 @@ function SampleRewards({ onClose }: { onClose: () => void }) {
       </View>
       <Button
         title="Right"
-        tone="success"
         onPress={() => {
           setStreak((n) => n + 1);
           setPoints((n) => n + 10);
@@ -604,7 +583,6 @@ function SampleRewards({ onClose }: { onClose: () => void }) {
       />
       <Button
         title="Right and lucky (×2)"
-        tone="success"
         variant="secondary"
         onPress={() => {
           setStreak((n) => n + 1);
@@ -759,11 +737,11 @@ function Preview() {
       <AppearancePicker />
       <DesignPanel />
       <ThemedText type="subtitle">What does 사과 mean?</ThemedText>
-      <OptionCard label="Apple (idle)" marker="A" state="idle" onPress={noop} />
-      <OptionCard label="Pear (selected)" marker="B" state="selected" onPress={noop} />
-      <OptionCard label="Apple (correct)" marker="C" state="correct" onPress={noop} />
-      <OptionCard label="Grape (wrong)" marker="D" state="wrong" onPress={noop} />
-      <OptionCard label="Melon (done)" marker="E" state="done" onPress={noop} />
+      <OptionCard label="Apple (idle)" state="idle" onPress={noop} />
+      <OptionCard label="Pear (selected)" state="selected" onPress={noop} />
+      <OptionCard label="Apple (correct)" state="correct" onPress={noop} />
+      <OptionCard label="Grape (wrong)" state="wrong" onPress={noop} />
+      <OptionCard label="Melon (done)" state="done" onPress={noop} />
       <View style={styles.tiles}>
         {['저는', '사과를', '먹어요'].map((w) => (
           <OptionCard key={w} label={w} state={w === '저는' ? 'selected' : 'idle'} compact onPress={noop} />
@@ -798,7 +776,7 @@ function Preview() {
         </View>
       </View>
       {[
-        { icon: 'cards' as const, title: 'Flashcards', sub: '23 due today', bg: 'flashcardsSoft' as const },
+        { icon: 'cards' as const, title: 'Flashcards', sub: '23 due today', bg: 'tintSoft' as const },
         { icon: 'lesson' as const, title: 'Korean A1', sub: 'Lesson 4 of 12', bg: 'tintSoft' as const },
         { icon: 'goal' as const, title: 'Daily goal', sub: '40 of 50 rubies', bg: 'successSoft' as const },
       ].map((row) => (
@@ -820,11 +798,12 @@ function Preview() {
       <ProgressBar value={0.6} />
       <Button title="Primary" onPress={noop} />
       <Button title="Secondary" variant="secondary" onPress={noop} />
-      <Button title="Flashcards" tone="flashcards" onPress={noop} />
+      <Button title="Flashcards" onPress={noop} />
       <ThemedText type="smallBold">Courses (swipe or tap the dots)</ThemedText>
       <CourseCarousel courses={SAMPLE_COURSES} />
       <ThemedText type="smallBold">Daily session (Home)</ThemedText>
-      <DailyTile
+      <HeroBlock>
+        <DailyHero
         plan={{
           cards: 15,
           limit: 15,
@@ -839,23 +818,7 @@ function Preview() {
           },
         }}
       />
-      <DailyTile plan={null} />
-      <ThemedText type="smallBold">Course and project cards (Courses and Focus tabs)</ThemedText>
-      {SAMPLE_CARDS.map((card) => (
-        <ColorCard
-          key={card.id}
-          id={card.id}
-          onPress={noop}
-          onLongPress={noop}
-          action={<PlayButton label="Start" onPress={noop} />}>
-          <CardText numberOfLines={2}>{card.title}</CardText>
-          <View style={styles.tiles}>
-            <CardChip label={card.chip} />
-          </View>
-          <CardProgress value={card.progress} />
-          <CardText kind="soft">{card.status}</CardText>
-        </ColorCard>
-      ))}
+      </HeroBlock>
       <ThemedText type="smallBold">Areas of a course</ThemedText>
       <SkillRadar
         values={[
@@ -965,26 +928,6 @@ const SAMPLE_COURSES: HomeCourse[] = [
     review: null,
     next: null,
   },
-];
-
-/** Ids picked so the four cards get different colours and doodles. */
-const SAMPLE_CARDS = [
-  {
-    id: 'a1',
-    title: 'Korean for everyday life',
-    chip: '3 / 12 lessons',
-    progress: 0.25,
-    status: 'Next: Lesson 4 · Ordering food',
-  },
-  {
-    id: 'b2',
-    title: 'Physics: motion and forces',
-    chip: '1 / 8 lessons',
-    progress: 0.12,
-    status: 'Next: Lesson 2 · Newton',
-  },
-  { id: 'c3', title: 'Thesis', chip: '💼 Project', progress: 0.6, status: 'Today 30 min of 50 min' },
-  { id: 'd5', title: 'Reading', chip: '💼 Project', progress: 1, status: 'This week 3 h' },
 ];
 
 const styles = StyleSheet.create({

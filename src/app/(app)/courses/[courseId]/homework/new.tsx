@@ -160,7 +160,6 @@ export default function NewHomeworkScreen() {
           <>
             <Button
               title={homeworkId ? t('newCourse.tryAgain') : t('homework.check')}
-              tone="success"
               onPress={() => submit('check')}
               busy={busy}
             />
@@ -230,8 +229,8 @@ const styles = StyleSheet.create({
   step: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.three },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontWeight: 700, fontSize: 15, lineHeight: 20 },
-  stepTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  badgeText: { fontWeight: 600, fontSize: 15, lineHeight: 20 },
+  stepTitle: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
   taskField: { minHeight: 90 },
   pair: { flexDirection: 'row', gap: Spacing.two },
   note: { padding: Spacing.three, borderRadius: Spacing.three },

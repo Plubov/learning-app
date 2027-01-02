@@ -55,7 +55,6 @@ export function CoursePath({
   onReview,
   stageExtra,
 }: Props) {
-  const theme = useTheme();
   const { t } = useT();
   const lastStage = stages.length - 1;
   const reviewAfter = new Map(reviews.map((stop) => [stop.afterId, stop]));
@@ -87,12 +86,12 @@ export function CoursePath({
         return (
           <View key={stageIndex}>
             <ThemedView
-              type={stageDone ? 'successSoft' : 'tintSoft'}
-              style={[styles.signpost, { borderColor: stageDone ? theme.success : theme.tint }]}>
+              type="tintSoft"
+              style={styles.signpost}>
               <View style={styles.spread}>
                 <ThemedText
                   type="smallBold"
-                  style={[styles.caps, { color: stageDone ? theme.success : theme.tint }]}>
+                  themeColor="textSecondary">
                   {stageDone ? '✓ ' : ''}
                   {t('path.stage', { n: stageIndex + 1 })}
                 </ThemedText>
@@ -151,8 +150,7 @@ export function CoursePath({
                   key={`review-${stop.afterId}`}
                   {...placement}
                   state={state}
-                  review
-                  icon={state === 'done' ? '✓' : '🔁'}
+                  icon={state === 'done' ? '✓' : '↻'}
                   title={t('stop.title')}
                   status={
                     state === 'done'
@@ -174,7 +172,7 @@ export function CoursePath({
         {allDone ? (
           <AppIcon name="challenge" size={44} />
         ) : (
-          <ThemedText style={styles.goalIcon}>🏁</ThemedText>
+          <AppIcon name="flag" size={36} />
         )}
         <ThemedText type="smallBold" themeColor="textSecondary">
           {allDone ? t('path.complete') : t('path.goal')}
@@ -186,7 +184,6 @@ export function CoursePath({
 
 function Stop({
   state,
-  review,
   icon,
   title,
   status,
@@ -198,8 +195,6 @@ function Stop({
   onPress,
 }: {
   state: StopState;
-  /** A review stop: violet, like everything that repeats what was learned. */
-  review?: boolean;
   icon: string;
   title: string;
   status: string;
@@ -215,8 +210,7 @@ function Stop({
   const theme = useTheme();
   const current = state === 'current';
   const size = current ? CURRENT_STOP : STOP;
-  const accent = review ? theme.flashcards : theme.tint;
-  const accentSoft = review ? theme.flashcardsSoft : theme.tintSoft;
+  const accent = theme.tint;
 
   // The current stop breathes, so the eye lands on it first.
   const [pulse] = useState(() => new Animated.Value(0));
@@ -233,10 +227,10 @@ function Stop({
   }, [current, pulse]);
 
   const colors = {
-    done: { backgroundColor: theme.success, borderColor: theme.success },
+    done: { backgroundColor: theme.tint, borderColor: theme.tint },
     current: { backgroundColor: accent, borderColor: accent },
-    open: { backgroundColor: accentSoft, borderColor: accent },
-    ahead: { backgroundColor: theme.backgroundElement, borderColor: review ? accent : theme.border },
+    open: { backgroundColor: theme.tintSoft, borderColor: accent },
+    ahead: { backgroundColor: theme.backgroundElement, borderColor: theme.border },
   }[state];
   const onColor = state === 'done' || current;
 
@@ -251,7 +245,7 @@ function Stop({
           style={[
             styles.dot,
             {
-              backgroundColor: state === 'done' ? theme.success : theme.border,
+              backgroundColor: state === 'done' ? theme.tint : theme.border,
               top: ROW / 2 + dot.y * ROW - 4,
               marginLeft: dot.x * STEP - 4,
             },
@@ -327,30 +321,25 @@ const styles = StyleSheet.create({
   stars: { flexDirection: 'row', gap: 2, marginTop: 2 },
   starsRight: { justifyContent: 'flex-end' },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
-  caps: { textTransform: 'uppercase', letterSpacing: 0.6 },
   signpost: {
     padding: Spacing.three,
     borderRadius: Spacing.three,
-    borderLeftWidth: 6,
     gap: Spacing.one,
     marginTop: Spacing.three,
     marginBottom: Spacing.two,
   },
-  signTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  signTitle: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
   row: { height: ROW, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', left: '50%', width: 8, height: 8, borderRadius: 4 },
   ring: { position: 'absolute', top: -10, left: -10, borderWidth: 4 },
   stop: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 3,
-    // A thicker lower edge makes the stop look raised, like a button.
-    borderBottomWidth: 6,
+    borderWidth: 2,
   },
-  stopIcon: { fontSize: 22, lineHeight: 28, fontWeight: 700 },
-  stopIconLarge: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+  stopIcon: { fontSize: 22, lineHeight: 28, fontWeight: 600 },
+  stopIconLarge: { fontSize: 28, lineHeight: 34, fontWeight: 600 },
   label: { position: 'absolute', top: 0, bottom: 0, justifyContent: 'center' },
   right: { textAlign: 'right' },
   goal: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.three },
-  goalIcon: { fontSize: 44, lineHeight: 56 },
 });

@@ -9,7 +9,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
-import { useTheme } from '@/hooks/use-theme';
 import { formatDuration, goalTargets, share, type TimeGoal } from '@/lib/focus';
 import { loadFocusProject, type FocusProject } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
@@ -36,7 +35,6 @@ export function TimeGoalCard({ courseId }: { courseId: string }) {
 
 export function TimeGoalView({ project }: { project: FocusProject }) {
   const { t } = useT();
-  const theme = useTheme();
   const { goal } = project;
   const targets = goalTargets(goal, project.weekMs - project.todayMs, toIsoDate(new Date()));
   return (
@@ -46,10 +44,10 @@ export function TimeGoalView({ project }: { project: FocusProject }) {
         onPress={() => router.push(`/projects/${project.id}/settings`)}
         style={styles.head}>
         <ThemedText style={[styles.title, styles.grow]}>
-          🎯 {goal ? goalText(goal, t) : t('focus.noGoal')}
+          {goal ? goalText(goal, t) : t('focus.noGoal')}
         </ThemedText>
-        <ThemedText type="smallBold" style={{ color: theme.tint }}>
-          {t(goal ? 'focus.changeGoal' : 'focus.setGoal')} ›
+        <ThemedText type="small" style={styles.link}>
+          {t(goal ? 'focus.changeGoal' : 'focus.setGoal')}
         </ThemedText>
       </PressScale>
       <View style={styles.today}>
@@ -65,7 +63,7 @@ export function TimeGoalView({ project }: { project: FocusProject }) {
       </View>
       {project.kind !== 'project' && (
         <Button
-          title={`${t('focus.continue')} ›`}
+          title={t('focus.continue')}
           variant="secondary"
           onPress={() => router.push(`/continue/${project.id}`)}
         />
@@ -86,5 +84,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
   title: { fontWeight: 600 },
+  link: { textDecorationLine: 'underline' },
   today: { gap: Spacing.two },
 });

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import ReAnimated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
-import { AppIcon, type AppIconName } from '@/components/app-icon';
+import type { AppIconName } from '@/components/app-icon';
+import { RewardIcon } from '@/components/reward-icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { hover3d, spinDrop, swingFromLeft, swingFromRight, tumbleIn } from '@/components/session/flair';
@@ -78,7 +79,7 @@ export function ResultSummary({
             }
           }>
           <Animated.View style={{ transform: [{ scale }] }}>
-            <AppIcon name={perfect ? 'challenge' : 'star'} size={104} />
+            <RewardIcon name={perfect ? 'challenge' : 'star'} size={104} />
           </Animated.View>
         </ReAnimated.View>
       </ReAnimated.View>
@@ -135,7 +136,7 @@ function Stat({
             counted &&
               !reduced && { animationName: landed, animationDuration: 300, animationTimingFunction: easeOut },
           ]}>
-          {icon && <AppIcon name={icon} size={22} />}
+          {icon && <RewardIcon name={icon} size={22} />}
           <CountUp value={value} delay={delay + 300} style={styles.statValue} onDone={() => setCounted(true)} />
         </ReAnimated.View>
         <ThemedText type="small" themeColor="textSecondary">

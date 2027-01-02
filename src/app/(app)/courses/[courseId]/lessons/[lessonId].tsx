@@ -3,11 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { HeroBlock } from '@/components/hero-block';
 import { Screen } from '@/components/screen';
 import { PracticeSession } from '@/components/session/practice-session';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { raised, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { generatePractice, prepareConversation, regenerateLesson } from '@/lib/ai';
@@ -222,11 +223,10 @@ export default function LessonScreen() {
               {completes && !lesson.completed ? (
                 <Button
                   title={t('lesson.backToCourse')}
-                  tone="success"
                   onPress={() => router.dismissTo(`/courses/${courseId}`)}
                 />
               ) : (
-                <Button title={t('common.continue')} tone="success" onPress={closeRun} enterKey />
+                <Button title={t('common.continue')} onPress={closeRun} enterKey />
               )}
             </>
           }
@@ -242,13 +242,13 @@ export default function LessonScreen() {
       <Stack.Screen options={{ title: '', headerShown: true }} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
-      <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
-        <ThemedText type="small" style={{ color: theme.onHero }}>
+      <HeroBlock style={styles.hero}>
+        <ThemedText style={{ color: theme.heroMuted, fontWeight: 600 }}>
           {t('lesson.number', { n: lesson.position })}
           {lesson.completed ? ` · ${t('lesson.done')}` : ''}
         </ThemedText>
         <ThemedText style={[styles.title, { color: theme.onHero }]}>{lesson.title}</ThemedText>
-      </View>
+      </HeroBlock>
 
       {working && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
@@ -284,8 +284,8 @@ export default function LessonScreen() {
             accessibilityRole="button"
             hitSlop={Spacing.two}
             style={({ pressed }) => (pressed || busy) && styles.dimmed}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              💡 {t('session.teachAgain')}
+            <ThemedText type="small" style={styles.link}>
+              {t('session.teachAgain')}
             </ThemedText>
           </Pressable>
           <Pressable
@@ -294,8 +294,8 @@ export default function LessonScreen() {
             accessibilityRole="button"
             hitSlop={Spacing.two}
             style={({ pressed }) => (pressed || busy) && styles.dimmed}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              ➕ {t('lesson.extra')}
+            <ThemedText type="small" style={styles.link}>
+              {t('lesson.extra')}
             </ThemedText>
           </Pressable>
           <Pressable
@@ -305,8 +305,8 @@ export default function LessonScreen() {
             accessibilityState={{ expanded: regen === 'ask' }}
             hitSlop={Spacing.two}
             style={({ pressed }) => (pressed || busy) && styles.dimmed}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              ↻ {t('lesson.regenerate')}
+            <ThemedText type="small" style={styles.link}>
+              {t('lesson.regenerate')}
             </ThemedText>
           </Pressable>
         </View>
@@ -341,8 +341,9 @@ const styles = StyleSheet.create({
     minHeight: 180,
     justifyContent: 'flex-end',
   },
-  title: { fontSize: 30, lineHeight: 40, fontWeight: 700 },
+  title: { fontSize: 30, lineHeight: 40, fontWeight: 600 },
   center: { textAlign: 'center' },
+  link: { textDecorationLine: 'underline' },
   extras: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -2,11 +2,12 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse } from '@/lib/ai';
 import { LIMITS } from '@/lib/course-content';
@@ -115,8 +116,8 @@ export default function NewCourseScreen() {
       <View style={styles.kinds}>
         {(
           [
-            { value: 'guided', icon: '🧭', title: 'newCourse.guided', text: 'newCourse.guidedText' },
-            { value: 'study', icon: '🎓', title: 'newCourse.study', text: 'newCourse.studyText' },
+            { value: 'guided', icon: 'flag', title: 'newCourse.guided', text: 'newCourse.guidedText' },
+            { value: 'study', icon: 'lesson', title: 'newCourse.study', text: 'newCourse.studyText' },
           ] as const
         ).map((option) => (
           <Pressable
@@ -132,7 +133,7 @@ export default function NewCourseScreen() {
                 borderColor: kind === option.value ? theme.tint : theme.border,
               },
             ]}>
-            <ThemedText style={styles.kindIcon}>{option.icon}</ThemedText>
+            <AppIcon name={option.icon} size={28} />
             <ThemedText type="smallBold">{t(option.title)}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               {t(option.text)}
@@ -216,10 +217,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     borderWidth: 2,
-    borderBottomWidth: 4,
   },
-  kindIcon: { fontSize: 32, lineHeight: 40 },
   center: { textAlign: 'center' },
 });

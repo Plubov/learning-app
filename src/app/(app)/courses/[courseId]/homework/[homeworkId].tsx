@@ -140,14 +140,14 @@ export default function HomeworkResultScreen() {
 
         {result && result.hint !== '' && (
           <ThemedView type="tintSoft" style={styles.box}>
-            <ThemedText style={styles.boxTitle}>💡 {t(graded ? 'homework.howToFix' : 'homework.nextStep')}</ThemedText>
+            <ThemedText style={styles.boxTitle}>{t(graded ? 'homework.howToFix' : 'homework.nextStep')}</ThemedText>
             <ThemedText selectable>{result.hint}</ThemedText>
           </ThemedView>
         )}
 
         {homework.task && (
           <ThemedView type="backgroundElement" style={styles.box}>
-            <ThemedText style={styles.boxTitle}>📋 {t('homework.taskTitle')}</ThemedText>
+            <ThemedText style={styles.boxTitle}>{t('homework.taskTitle')}</ThemedText>
             <ThemedText selectable>{homework.task}</ThemedText>
           </ThemedView>
         )}
@@ -161,7 +161,7 @@ export default function HomeworkResultScreen() {
                 type="backgroundElement"
                 style={[styles.step, { borderLeftColor: step.ok ? theme.success : theme.danger }]}>
                 <ThemedText selectable>
-                  <ThemedText style={{ color: step.ok ? theme.success : theme.danger, fontWeight: 700 }}>
+                  <ThemedText style={{ color: step.ok ? theme.success : theme.danger, fontWeight: 600 }}>
                     {step.ok ? '✓ ' : '✕ '}
                   </ThemedText>
                   {step.text}
@@ -180,7 +180,7 @@ export default function HomeworkResultScreen() {
           <ThemedView type="backgroundElement" style={styles.box}>
             <Pressable onPress={() => setShowRead(!showRead)} accessibilityRole="button">
               <ThemedText style={styles.boxTitle}>
-                👓 {homework.pages === 1 ? t('homework.readOne') : t('homework.readMany', { n: homework.pages })}{' '}
+                {homework.pages === 1 ? t('homework.readOne') : t('homework.readMany', { n: homework.pages })}{' '}
                 {showRead ? '▾' : '▸'}
               </ThemedText>
             </Pressable>
@@ -223,11 +223,11 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   verdict: { alignItems: 'center', padding: Spacing.four, borderRadius: Spacing.four, gap: Spacing.two },
   verdictIcon: { fontSize: 64, lineHeight: 80 },
-  verdictTitle: { fontSize: 26, lineHeight: 34, fontWeight: 700 },
-  score: { fontSize: 40, lineHeight: 48, fontWeight: 700 },
+  verdictTitle: { fontSize: 26, lineHeight: 34, fontWeight: 600 },
+  score: { fontSize: 40, lineHeight: 48, fontWeight: 600 },
   box: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
-  boxTitle: { fontSize: 16, lineHeight: 24, fontWeight: 700 },
+  boxTitle: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
   section: { gap: Spacing.two },
-  sectionTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  sectionTitle: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
   step: { padding: Spacing.three, borderRadius: Spacing.two, borderLeftWidth: 5, gap: Spacing.one },
 });

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
-import { AppIcon } from '@/components/app-icon';
+import { RewardIcon } from '@/components/reward-icon';
 import { BURST_DIRECTIONS, rubyBursts, rubyFlip } from '@/components/session/flair';
 import { EASE_OUT } from '@/constants/motion';
 
@@ -49,7 +49,7 @@ export function RubyBurst({
               animationFillMode: 'forwards',
             },
           ]}>
-          <AppIcon name="ruby" size={Math.round(size / scale)} />
+          <RewardIcon name="ruby" size={Math.round(size / scale)} />
         </Animated.View>
       ))}
     </View>
@@ -70,7 +70,7 @@ export function Ruby3D({ size, playKey = 0, delay = 0 }: { size: number; playKey
           ? undefined
           : { animationName: rubyFlip, animationDuration: 900, animationDelay: delay, animationTimingFunction: easeOut }
       }>
-      <AppIcon name="ruby" size={size} />
+      <RewardIcon name="ruby" size={size} />
     </Animated.View>
   );
 }

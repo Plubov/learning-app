@@ -82,7 +82,6 @@ function MilestoneForm({ milestone }: { milestone: Milestone }) {
       <Button
         title={reached ? `✓ ${t('milestone.reached')}` : t('milestone.notReached')}
         variant="secondary"
-        tone={reached ? 'success' : 'default'}
         onPress={() => setReached(!reached)}
       />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}

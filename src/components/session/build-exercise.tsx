@@ -416,7 +416,7 @@ export function BuildExercise({
 
   return (
     <View ref={exercise} style={styles.exercise}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.instruction}>
+      <ThemedText type="smallBold" themeColor="textSecondary">
         {t('ex.build')}
       </ThemedText>
       <TapText text={prompt} style={styles.prompt} />
@@ -507,7 +507,6 @@ export function BuildExercise({
 
 const styles = StyleSheet.create({
   exercise: { gap: Spacing.three },
-  instruction: { textTransform: 'uppercase', letterSpacing: 0.5 },
   prompt: { fontSize: 22, lineHeight: 32, fontWeight: 600 },
   sentence: {
     flexDirection: 'row',

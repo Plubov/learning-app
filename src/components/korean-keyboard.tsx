@@ -99,7 +99,8 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.one + Spacing.half,
   },
   wide: { flex: 1.5, maxWidth: 78 },
-  space: { flex: 0, width: '60%', maxWidth: 320 },
+  // (`flex: 0` would collapse it to nothing in the browser.)
+  space: { flexGrow: 0, flexBasis: '60%', maxWidth: 320 },
   jamo: { fontSize: 18, lineHeight: 24 },
   hint: { fontSize: 10, lineHeight: 12 },
 });

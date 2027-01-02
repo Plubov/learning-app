@@ -49,7 +49,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
         accessibilityLiveRegion="polite">
         <View style={styles.head}>
           <IconTile
-            label={correct ? '✓' : '✕'}
+            icon={correct ? 'check' : 'close'}
             background={correct ? 'successSoft' : 'dangerSoft'}
             color={correct ? 'success' : 'danger'}
             size={40}
@@ -71,7 +71,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
           </ThemedText>
         )}
         {extra}
-        <Button title={buttonTitle} tone={correct ? 'success' : 'danger'} onPress={onContinue} enterKey />
+        <Button title={buttonTitle} onPress={onContinue} enterKey />
       </View>
     </Animated.View>
   );
@@ -82,5 +82,5 @@ const easeOut = cubicBezier(...EASE_OUT);
 const styles = StyleSheet.create({
   panel: { padding: Spacing.three + Spacing.one, borderRadius: Radius.sheet, gap: Spacing.two },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  title: { flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: 600 },
+  title: { flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: 500 },
 });
