@@ -7,6 +7,7 @@ import { Confetti } from '@/components/session/confetti';
 import { usePop } from '@/components/session/motion';
 import { RoundsDone } from '@/components/session/session-break';
 import { SessionLayout } from '@/components/session/session-layout';
+import { RewardIcon } from '@/components/reward-icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
@@ -57,9 +58,11 @@ export function LongSessionResult({
         sound={sound}
         onToggleSound={toggleSound}
         onClose={onClose}
-        footer={<Button title={t('timer.done')} tone="success" onPress={onClose} enterKey />}>
+        footer={<Button title={t('timer.done')} onPress={onClose} enterKey />}>
         <View style={styles.result}>
-          <Animated.Text style={[styles.trophy, { transform: [{ scale }] }]}>🏆</Animated.Text>
+          <Animated.View style={{ transform: [{ scale }] }}>
+            <RewardIcon name="challenge" size={104} />
+          </Animated.View>
           <ThemedText type="subtitle" style={styles.center}>
             {headline}
           </ThemedText>
@@ -89,6 +92,5 @@ export function LongSessionResult({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   result: { alignItems: 'center', gap: Spacing.three },
-  trophy: { fontSize: 88, lineHeight: 104 },
   center: { textAlign: 'center' },
 });

@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppBackground } from '@/components/app-background';
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -78,7 +77,6 @@ export default function SignInScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <AppBackground />
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.form}>
           <ThemedText type="subtitle">Learning App</ThemedText>

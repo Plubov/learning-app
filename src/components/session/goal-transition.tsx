@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
-import { AppIcon } from '@/components/app-icon';
+import { RewardIcon } from '@/components/reward-icon';
 import { fadeIn, flipUp, scoreFlip, spinDrop } from '@/components/session/flair';
 import { ThemedText } from '@/components/themed-text';
 import { EASE_IN_OUT, EASE_OUT } from '@/constants/motion';
@@ -95,7 +95,7 @@ export function GoalTransition({ onDone }: { onDone: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={t('goal.close', { title: t('goal.reached') })}>
         <Animated.View style={play(spinDrop, 900, 250)}>
-          <AppIcon name="streak" size={120} />
+          <RewardIcon name="streak" size={120} />
         </Animated.View>
         <Animated.View style={play(flipUp, 520, 650)}>
           <ThemedText type="title" style={styles.center}>

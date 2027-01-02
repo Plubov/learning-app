@@ -1,42 +1,27 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
-import { Ruby3D } from '@/components/session/ruby-3d';
-import { StreakIcon } from '@/components/streak-icon';
 import { ProgressBar } from '@/components/progress-bar';
+import { StreakIcon } from '@/components/streak-icon';
 import { ThemedText } from '@/components/themed-text';
 import { TrendChart } from '@/components/trend-chart';
 import { UnfoldCard } from '@/components/unfold-card';
 import { Spacing } from '@/constants/theme';
-import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
-import { loadGoalStatus } from '@/lib/daily-goal';
+import type { GoalStatus } from '@/lib/daily-goal';
 import { useT } from '@/lib/i18n';
 import { goalProgress } from '@/lib/streak';
 
 /**
- * Today's goal as a slim bar, shown at the top of every tab. Either goal
- * (rubies or reviews) keeps the streak, so the bar fills with whichever is
- * further along. Tapping it unfolds the rubies of the last 7 days as a
- * line, with the daily goal as a dashed line and a link to the statistics.
- * Reloads each time its tab comes into view, e.g. after a review session.
+ * Today's goal as a row on Home. Either goal (rubies or reviews) keeps the
+ * streak, so the bar fills with whichever is further along. Tapping it
+ * unfolds the rubies of the last 7 days as a line, with the daily goal as a
+ * dashed line and a link to the statistics.
  */
-export function GoalBar() {
+export function GoalRow({ goal }: { goal: GoalStatus }) {
   const theme = useTheme();
   const { t } = useT();
-  const load = useCallback(
-    () =>
-      loadGoalStatus().then(
-        (data) => ({ data, error: null }),
-        (reason: unknown) => ({ data: null, error: { message: String(reason) } }),
-      ),
-    [],
-  );
-  const { data: goal } = useFocusQuery(load);
-  if (!goal) return null;
-
   const progress = Math.max(
     goalProgress(goal.todayPoints, goal.pointsGoal),
     goalProgress(goal.todayReviews, goal.goal),
@@ -45,28 +30,23 @@ export function GoalBar() {
   return (
     <UnfoldCard
       hint={t('trend.hint')}
-      style={[styles.bar, { backgroundColor: goal.metToday ? theme.successSoft : theme.tintSoft }]}
       header={
-        <View style={styles.headerBody}>
-          <View style={styles.row}>
-            <AppIcon name="goal" size={20} />
-            <View style={[styles.row, styles.grow]}>
-              <Ruby3D size={16} playKey={goal.todayPoints} />
-              <ThemedText type="smallBold" numberOfLines={1}>
-                {t('home.today.points', { done: goal.todayPoints, goal: goal.pointsGoal })}
-              </ThemedText>
-              <AppIcon name="cards" size={16} />
-              <ThemedText type="smallBold" numberOfLines={1} style={styles.shrink}>
-                {t('home.today.reviews', { done: goal.todayReviews, goal: goal.goal })}
-              </ThemedText>
+        <View style={styles.head}>
+          <View style={[styles.row, styles.spread]}>
+            <View style={styles.row}>
+              <ThemedText style={styles.title}>{t('home.goalRow')}</ThemedText>
+              {goal.metToday && <AppIcon name="check" size={18} color={theme.success} />}
             </View>
-            {goal.metToday && (
-              <ThemedText type="smallBold" style={{ color: theme.success }}>
-                ✓
-              </ThemedText>
-            )}
+            <ThemedText style={styles.count}>
+              {goal.todayPoints} / {goal.pointsGoal}
+            </ThemedText>
           </View>
-          <ProgressBar value={progress} kind="goal" />
+          <ProgressBar value={progress} />
+          <ThemedText type="small" themeColor="textSecondary">
+            {t('home.today.points', { done: goal.todayPoints, goal: goal.pointsGoal })}
+            {' · '}
+            {t('home.today.reviews', { done: goal.todayReviews, goal: goal.goal })}
+          </ThemedText>
         </View>
       }>
       <View style={styles.row}>
@@ -99,7 +79,7 @@ export function GoalBar() {
         hitSlop={Spacing.two}
         style={styles.link}>
         <ThemedText type="smallBold" style={{ color: theme.tint }}>
-          {t('trend.allStats')} ›
+          {t('trend.allStats')}
         </ThemedText>
       </Pressable>
     </UnfoldCard>
@@ -107,10 +87,10 @@ export function GoalBar() {
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
-  headerBody: { gap: Spacing.one },
+  head: { gap: Spacing.two },
+  title: { fontWeight: 500 },
+  count: { fontWeight: 500 },
+  spread: { justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  grow: { flex: 1 },
-  shrink: { flexShrink: 1 },
   link: { alignSelf: 'flex-end' },
 });

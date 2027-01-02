@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { css, cubicBezier, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
-import { AppIcon } from '@/components/app-icon';
+import { RewardIcon } from '@/components/reward-icon';
 import { coinToss, flipUp, gainFly, milestoneSpin, rubyFlip, rubySpin, scoreFlip } from '@/components/session/flair';
 import { RubyBurst } from '@/components/session/ruby-3d';
 import { ThemedText } from '@/components/themed-text';
@@ -162,7 +162,7 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
               animationFillMode: 'forwards',
             },
           ]}>
-          <AppIcon name="star" size={22} />
+          <RewardIcon name="star" size={22} />
           <ThemedText type="smallBold" style={{ color: gold }}>
             {t('session.lucky')}
           </ThemedText>
@@ -180,7 +180,7 @@ export function PointsBadge({ points, lucky = null }: { points: number; lucky?: 
                 }
               : undefined
           }>
-          <AppIcon name="ruby" size={18} />
+          <RewardIcon name="ruby" size={18} />
         </Animated.View>
         {/* Small rubies spray out of it: a few for every gain, a shower for a lucky one. */}
         {gain && (
@@ -254,7 +254,7 @@ export function ComboChip({ streak }: { streak: number }) {
               ? { animationName: milestoneSpin, animationDuration: 650, animationTimingFunction: easeOut }
               : { animationName: scoreFlip, animationDuration: 340, animationTimingFunction: easeOut }),
         ]}>
-        {level >= 1 && <AppIcon name="streak" size={16} />}
+        {level >= 1 && <RewardIcon name="streak" size={16} />}
         <ThemedText type="smallBold" style={[styles.tabular, { color }]}>
           {t('session.combo', { n: streak })}
         </ThemedText>

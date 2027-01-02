@@ -121,7 +121,7 @@ export default function CourseSkillsScreen() {
             onPress={() => setRows([...rows, toRow({ id: null, name: '' })])}
           />
           <Button
-            title={`✨ ${t('skills.suggest')}`}
+            title={t('skills.suggest')}
             variant="secondary"
             busy={asking}
             onPress={() => suggest(cleanSkills(rows).map((row) => row.name))}

@@ -160,7 +160,7 @@ export default function DailySessionScreen() {
               </ThemedText>
             )}
             {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
-            <Button title={t('common.continue')} tone="success" onPress={() => router.back()} enterKey />
+            <Button title={t('common.continue')} onPress={() => router.back()} enterKey />
           </>
         }
         onClose={() => router.back()}
@@ -249,9 +249,9 @@ const styles = StyleSheet.create({
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   shrink: { flexShrink: 1 },
   center: { flex: 1, justifyContent: 'center', gap: Spacing.three, paddingVertical: Spacing.four },
-  cheer: { textAlign: 'center', fontWeight: 700, fontSize: 18, lineHeight: 26 },
+  cheer: { textAlign: 'center', fontWeight: 600, fontSize: 18, lineHeight: 26 },
   card: { borderRadius: Radius.sheet, padding: Spacing.four, gap: Spacing.two, alignItems: 'center' },
-  title: { fontSize: 24, lineHeight: 32, fontWeight: 700, textAlign: 'center' },
+  title: { fontSize: 24, lineHeight: 32, fontWeight: 600, textAlign: 'center' },
   note: { textAlign: 'center' },
   buttons: { gap: Spacing.two },
 });

@@ -4,12 +4,12 @@ import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import {
-  Colors,
   FontFamily,
   isHexColor,
   overridesSnippet,
   Radius,
   Spacing,
+  themeColors,
   type ThemeColor,
 } from '@/constants/theme';
 import { useTheme, useTokens } from '@/hooks/use-theme';
@@ -19,22 +19,24 @@ const RADII = Object.keys(Radius) as (keyof typeof Radius)[];
 const COLOR_KEYS: ThemeColor[] = [
   'tint',
   'hero',
+  'heroMuted',
+  'heroChart',
+  'tintSoft',
   'background',
   'backgroundElement',
   'text',
   'textSecondary',
   'success',
   'danger',
-  'flashcards',
 ];
 
 /**
- * Development only (Settings and /dev-preview): try out corner radii, the
- * card shadow and colours while the app runs. The values stay on this
+ * Development only (Settings and /dev-preview): try out corner radii
+ * and colours while the app runs. The values stay on this
  * device; "Send values" shares the changed ones as text, to paste into the
  * Claude app, which writes them into constants/theme.ts.
  *
- * Live: buttons, answer cards, word tiles, white cards and their shadow,
+ * Live: buttons, answer cards, word tiles, cards,
  * the feedback panel, result boxes and every colour. Screens that set their
  * own corner radius keep it until the value is written into the theme.
  * Texts are English only, as this is a tool, not part of the app.
@@ -42,12 +44,11 @@ const COLOR_KEYS: ThemeColor[] = [
 export function DesignPanel() {
   const theme = useTheme();
   const tokens = useTokens();
-  const { overrides, setOverrides, scheme } = useAppearance();
-  const snippet = overridesSnippet(overrides, scheme);
+  const { overrides, setOverrides, scheme, design } = useAppearance();
+  const snippet = overridesSnippet(overrides, scheme, design);
 
   const setRadius = (key: keyof typeof Radius, value: number) =>
     setOverrides({ ...overrides, radius: { ...overrides.radius, [key]: Math.max(0, Math.min(40, value)) } });
-  const setShadow = (value: number) => setOverrides({ ...overrides, shadow: Math.max(0, Math.min(30, value)) });
   const setColor = (key: ThemeColor, value: string) =>
     setOverrides({ ...overrides, colors: { ...overrides.colors, [key]: value } });
 
@@ -62,9 +63,6 @@ export function DesignPanel() {
       {RADII.map((key) => (
         <Stepper key={key} label={key} value={tokens.radius[key]} step={2} onChange={(v) => setRadius(key, v)} />
       ))}
-
-      <ThemedText style={styles.section}>Card shadow</ThemedText>
-      <Stepper label="strength %" value={tokens.shadow} step={1} onChange={setShadow} />
 
       <ThemedText style={styles.section}>Colours ({scheme} mode)</ThemedText>
       {COLOR_KEYS.map((key) => {
@@ -82,7 +80,7 @@ export function DesignPanel() {
               onChangeText={(value) => setColor(key, value)}
               autoCapitalize="none"
               autoCorrect={false}
-              placeholder={Colors[scheme][key]}
+              placeholder={themeColors(scheme, design)[key]}
               accessibilityLabel={`${key} colour`}
               style={[
                 styles.hex,

@@ -1,16 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { AppIcon } from '@/components/app-icon';
+import { ChoiceChips } from '@/components/choice-chips';
 import { PressScale } from '@/components/press-scale';
-import {
-  DARK_TONE_NAMES,
-  DARK_TONES,
-  PASTEL_NAMES,
-  PASTELS,
-  Radius,
-  Spacing,
-  type AppearanceMode,
-} from '@/constants/theme';
+import { ThemedText } from '@/components/themed-text';
+import { DESIGN_NAMES, Spacing, themeColors, type AppearanceMode } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAppearance } from '@/lib/appearance';
 import { useT } from '@/lib/i18n';
@@ -18,132 +12,68 @@ import { useT } from '@/lib/i18n';
 const MODES: AppearanceMode[] = ['system', 'light', 'dark'];
 
 /**
- * Settings → Appearance: light, dark or like the device, and a background
- * colour for each mode (a pastel for light, a dark tone for dark), shown as
- * round swatches.
+ * Settings → Appearance: light, dark or like the device, and the design.
+ * Each design is shown as a small screen in the mode in use: its block of
+ * colour with the button on it, and the page below.
  */
 export function AppearancePicker() {
   const theme = useTheme();
   const { t } = useT();
-  const { mode, setMode, pastel, setPastel, darkTone, setDarkTone, scheme } = useAppearance();
+  const { mode, setMode, design, setDesign, scheme } = useAppearance();
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.chips} accessibilityRole="radiogroup">
-        {MODES.map((option) => {
-          const selected = option === mode;
+      <ChoiceChips options={MODES} value={mode} label={(m) => t(`settings.mode.${m}`)} onChange={setMode} />
+
+      <ThemedText type="small" themeColor="textSecondary">
+        {t('settings.design')}
+      </ThemedText>
+      <View style={styles.designs} accessibilityRole="radiogroup">
+        {DESIGN_NAMES.map((name) => {
+          const selected = name === design;
+          const colors = themeColors(scheme, name);
           return (
             <PressScale
-              key={option}
-              onPress={() => setMode(option)}
+              key={name}
+              onPress={() => setDesign(name)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={[
-                styles.chip,
-                { backgroundColor: selected ? theme.tint : theme.tintSoft },
-              ]}>
-              <ThemedText type="small" style={[styles.chipText, { color: selected ? theme.onTint : theme.tint }]}>
-                {t(`settings.mode.${option}`)}
+              accessibilityLabel={t(`design.${name}`)}
+              style={styles.item}>
+              <View
+                style={[
+                  styles.screen,
+                  { backgroundColor: colors.background, borderColor: selected ? theme.tint : theme.border },
+                ]}>
+                <View style={[styles.block, { backgroundColor: colors.hero }]}>
+                  <View style={[styles.button, { backgroundColor: colors.heroButton }]}>
+                    {selected && <AppIcon name="check" size={14} color={colors.onHeroButton} />}
+                  </View>
+                </View>
+              </View>
+              <ThemedText type="small" themeColor={selected ? 'text' : 'textSecondary'} style={styles.label}>
+                {t(`design.${name}`)}
               </ThemedText>
             </PressScale>
           );
         })}
       </View>
-
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('settings.backgroundLight')}
-      </ThemedText>
-      <Swatches
-        names={PASTEL_NAMES}
-        selected={pastel}
-        onSelect={setPastel}
-        colors={(name) => ({ fill: PASTELS[name].background, dot: PASTELS[name].accent })}
-        label={(name) => t(`pastel.${name}`)}
-        active={scheme === 'light'}
-      />
-
-      <ThemedText type="small" themeColor="textSecondary">
-        {t('settings.backgroundDark')}
-      </ThemedText>
-      <Swatches
-        names={DARK_TONE_NAMES}
-        selected={darkTone}
-        onSelect={setDarkTone}
-        colors={(name) => ({ fill: DARK_TONES[name].background, dot: DARK_TONES[name].accent, ring: DARK_TONES[name].element })}
-        label={(name) => t(`darkTone.${name}`)}
-        active={scheme === 'dark'}
-      />
     </View>
   );
 }
-
-/**
- * Round swatches to pick a background colour: page colour with a dot of the
- * patch colour, like the background itself. The row for the mode not in use
- * is a little paler but can still be chosen.
- */
-function Swatches<Name extends string>({
-  names,
-  selected,
-  onSelect,
-  colors,
-  label,
-  active,
-}: {
-  names: readonly Name[];
-  selected: Name;
-  onSelect: (name: Name) => void;
-  colors: (name: Name) => { fill: string; dot: string; ring?: string };
-  label: (name: Name) => string;
-  active: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.swatches, !active && styles.inactive]} accessibilityRole="radiogroup">
-      {names.map((name) => {
-        const isSelected = name === selected;
-        const { fill, dot, ring } = colors(name);
-        return (
-          <PressScale
-            key={name}
-            onPress={() => onSelect(name)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
-            accessibilityLabel={label(name)}
-            style={[styles.swatchItem]}>
-            <View
-              style={[
-                styles.swatch,
-                { borderColor: isSelected ? theme.tint : theme.border },
-                isSelected && styles.swatchSelected,
-              ]}>
-              <View style={[styles.swatchFill, { backgroundColor: fill }, ring && { borderWidth: 2, borderColor: ring }]}>
-                <View style={[styles.swatchDot, { backgroundColor: dot }]} />
-              </View>
-            </View>
-            <ThemedText type="small" themeColor={isSelected ? 'tint' : 'textSecondary'} style={styles.swatchLabel}>
-              {label(name)}
-            </ThemedText>
-          </PressScale>
-        );
-      })}
-    </View>
-  );
-}
-
-const SWATCH = 48;
 
 const styles = StyleSheet.create({
   wrap: { gap: Spacing.three },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: Radius.control },
-  chipText: { fontWeight: 600 },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
-  swatchItem: { alignItems: 'center', gap: Spacing.one, width: SWATCH + Spacing.three },
-  swatch: { width: SWATCH, height: SWATCH, borderRadius: SWATCH / 2, borderWidth: 2, padding: 3 },
-  swatchSelected: { borderWidth: 3 },
-  swatchFill: { flex: 1, borderRadius: SWATCH / 2, alignItems: 'flex-end', justifyContent: 'flex-end', padding: 4 },
-  swatchDot: { width: 14, height: 14, borderRadius: 7 },
-  swatchLabel: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
-  inactive: { opacity: 0.4 },
+  designs: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  item: { alignItems: 'center', gap: Spacing.one, width: 68 },
+  screen: { width: 64, height: 84, borderRadius: 16, borderWidth: 2, overflow: 'hidden' },
+  block: {
+    height: 52,
+    padding: Spacing.two,
+    justifyContent: 'flex-end',
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
+  },
+  button: { height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
 });

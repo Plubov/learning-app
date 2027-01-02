@@ -186,7 +186,6 @@ export default function LongSessionScreen() {
             {saveError && <ThemedText style={{ color: theme.danger }}>{saveError}</ThemedText>}
             <Button
               title={t('common.continue')}
-              tone="success"
               enterKey
               onPress={() => {
                 // A waiting goal was celebrated at the end of this round.

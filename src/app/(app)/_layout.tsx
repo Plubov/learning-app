@@ -20,7 +20,8 @@ export default function AppLayout() {
   // Titles of dynamic screens (deck, course, lesson, project) are set inside the screens.
   return (
     <FloatingTabBarHost>
-      <Stack>
+      {/* Header bars have no line below them: the page is one white sheet. */}
+      <Stack screenOptions={{ headerShadowVisible: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ title: t('settings.title') }} />
         <Stack.Screen name="review" options={{ title: t('course.flashcards') }} />

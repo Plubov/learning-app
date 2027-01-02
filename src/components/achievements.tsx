@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
+import { RewardIcon } from '@/components/reward-icon';
 import { RubyBurst } from '@/components/session/ruby-3d';
 import { ProgressBar } from '@/components/progress-bar';
 import { Confetti } from '@/components/session/confetti';
@@ -109,11 +110,11 @@ function Celebration({ achievement, onDone }: { achievement: Unlocked; onDone: (
                       animationTimingFunction: 'ease-in-out',
                     }
                   }>
-                  <AppIcon name="challenge" size={112} />
+                  <RewardIcon name="challenge" size={112} />
                 </Animated.View>
               </Animated.View>
             </View>
-            <ThemedText type="smallBold" style={[styles.center, styles.caps, { color: theme.warm }]}>
+            <ThemedText type="smallBold" style={[styles.center, { color: theme.warm }]}>
               {t('achievement.unlocked')}
             </ThemedText>
             <ThemedText type="subtitle" style={styles.center}>
@@ -121,7 +122,7 @@ function Celebration({ achievement, onDone }: { achievement: Unlocked; onDone: (
             </ThemedText>
             <Animated.View style={[styles.reward, play(coinToss, 2700, 1100)]}>
               <View>
-                <AppIcon name="ruby" size={24} />
+                <RewardIcon name="ruby" size={24} />
                 <RubyBurst count={10} size={12} delay={1700} duration={950} scale={0.7} />
               </View>
               <ThemedText style={styles.rewardText}>{t('achievement.reward', { n: achievement.rubies })}</ThemedText>
@@ -161,7 +162,7 @@ export function AchievementGrid({ achievements }: { achievements: Achievement[] 
           const done = a.unlockedAt !== null;
           return (
             <ThemedView key={a.key} type="backgroundElement" style={[styles.badge, !done && styles.locked]}>
-              <AppIcon name={done ? 'challenge' : 'starOutline'} size={36} />
+              <AppIcon name={done ? 'challenge' : 'starOutline'} size={28} />
               <ThemedText type="smallBold" style={styles.center} numberOfLines={2}>
                 {name(a.kind, a.target)}
               </ThemedText>
@@ -210,9 +211,8 @@ const styles = StyleSheet.create({
   medal: { width: 160, height: 160, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 4 },
   center: { textAlign: 'center' },
-  caps: { textTransform: 'uppercase', letterSpacing: 0.6 },
   reward: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, marginTop: Spacing.one },
-  rewardText: { fontSize: 20, lineHeight: 28, fontWeight: 800, fontVariant: ['tabular-nums'] },
+  rewardText: { fontSize: 20, lineHeight: 28, fontWeight: 600, fontVariant: ['tabular-nums'] },
 
   gridBlock: { gap: Spacing.two },
   gridHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

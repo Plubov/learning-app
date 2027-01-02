@@ -1,6 +1,6 @@
 import { Platform, StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
-import { Fonts, fontForWeight, ThemeColor } from '@/constants/theme';
+import { FontFamily, Fonts, fontForWeight, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
@@ -11,22 +11,31 @@ export type ThemedTextProps = TextProps & {
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
 
-  // Links are green unless a colour is given.
+  // Links have the button colour unless a colour is given.
   const color = theme[themeColor ?? (type === 'linkPrimary' ? 'tint' : 'text')];
   const flat = StyleSheet.flatten([{ color }, styles[type], style]);
-  return <Text style={withAppFont(flat ?? {})} {...rest} />;
+  return <Text style={withAppFont(tighten(flat ?? {}))} {...rest} />;
+}
+
+/** Big text is set a little tighter: loose letters look weak at that size. */
+function tighten(style: TextStyle): TextStyle {
+  const size = style.fontSize ?? 16;
+  return size >= 24 && style.letterSpacing === undefined ? { ...style, letterSpacing: size * -0.03 } : style;
 }
 
 /**
- * Sets the Nunito font that matches the style's weight. Phones ignore
- * `fontWeight` for custom fonts, so the weight is dropped there; the web
- * keeps it. Styles that already name a font (code) are left alone.
+ * Sets the Geist font that matches the style's weight. Phones ignore
+ * `fontWeight` for custom fonts, and the web would
+ * thicken an already bold font, so the weight is
+ * dropped or capped. Styles that already name a font (code) are left alone.
  */
 export function withAppFont<T extends TextStyle>(style: T): T {
   if (style.fontFamily) return style;
   const fontFamily = fontForWeight(style.fontWeight);
   return Platform.OS === 'web'
-    ? { ...style, fontFamily }
+    ? // From 600 on the browser would thicken the (already bold) font file; 500
+      // does not, and still makes Korean, drawn in the system font, a bit bolder.
+      { ...style, fontFamily, fontWeight: fontFamily === FontFamily.regular ? 400 : 500 }
     : { ...style, fontFamily, fontWeight: undefined };
 }
 

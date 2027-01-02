@@ -30,12 +30,9 @@ export function ChoiceChips<T extends string | number>({
             accessibilityState={{ selected: chosen }}
             style={[
               styles.chip,
-              {
-                borderColor: chosen ? theme.tint : theme.border,
-                backgroundColor: chosen ? theme.tint : theme.backgroundElement,
-              },
+              { backgroundColor: chosen ? theme.tint : theme.tintSoft },
             ]}>
-            <ThemedText type="smallBold" style={{ color: chosen ? theme.onTint : theme.text }}>
+            <ThemedText style={[styles.label, { color: chosen ? theme.onTint : theme.text }]}>
               {label(option)}
             </ThemedText>
           </PressScale>
@@ -47,12 +44,12 @@ export function ChoiceChips<T extends string | number>({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: 500 },
   chip: {
     minHeight: 44,
     justifyContent: 'center',
     paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.three + Spacing.one,
     borderRadius: 999,
-    borderWidth: 2,
   },
 });

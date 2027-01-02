@@ -364,35 +364,30 @@ app and in browsers without it, answers are typed. A development build
 with a recognition package would bring it to the phone app later.
 
 The app has four tabs at the bottom, from left to right; it opens on Home.
-Swiping left or right on a tab moves to the next one (the header with the
-goal stays in place). All four tabs are drawn and load their data right after
+Swiping left or right on a tab moves to the next one. All four tabs are drawn and load their data right after
 the app opens (top tabs with `lazy` off) (`useFocusQuery` loads when a screen is drawn and again when
 it comes into view), so a swipe shows them ready:
 
 - Stats has the statistics and the daily goals.
-- Home is for getting started quickly. It greets the learner with their
-  total rubies and streak. The main button is the daily session (see
-  "Daily session"), with its length and what is in it; below it, smaller,
-  the flashcards on their own (violet).
+- Home is for getting started quickly. Its block of colour holds the
+  greeting, the total rubies and the streak, and the daily session (see
+  "Daily session"): its length in big numbers, what is in it, and the main
+  button. Below it a plain list: today's goal (rubies and reviews; the bar
+  fills with whichever is further along; tapping it unfolds the rubies of
+  the last 7 days as a line, the streak and a link to Stats), the
+  flashcards on their own, and the challenges closest to done.
 - Courses & decks (labelled "Courses" in the tab bar) shows every course as
-  a big coloured slide with its next lesson (or due review stop), its
+  a big slide in the design's colour with its next lesson (or due review stop), its
   progress and a button that starts it; swiping (or the dots below)
   changes between courses, and tapping a slide opens the course. Below are
   the word decks with their switches.
 - Focus is the study timer (see "Focus timer").
 
-Every tab has the same header: a settings button (gear) at the top left
-that opens the settings, the
-tab's title, and below them today's goal as a slim bar (points and reviews;
-the bar fills with whichever is further along). Tapping the bar unfolds the
-points of the last 7 days as a line, with the daily goal as a dashed line,
-the streak and a link to Stats. The header stays in place while the tab
-scrolls.
+Every tab starts with its title and the settings button at the top right;
+this top scrolls with the page.
 
 The floating tab bar stays on every screen opened from a tab; it is hidden
 only during lessons, reviews and the focus timer.
-
-Flashcards are colour coded violet wherever they are offered.
 
 Every other screen (a course, a lesson, the review session, the timer, the
 settings) opens above the tabs and covers the tab bar.
@@ -743,9 +738,10 @@ Since 2027-01-02 the Focus area works like this: the learner sets a time
 goal for a course or project, opens the Focus tab, presses Continue on one
 of them, and either does a long exercise session or works by themselves.
 
-- Focus tab. Every course and plain project is a coloured card with the time
-  studied today and this week against its goal, and "Continue". Those with a
-  goal come first. Tapping the card opens its page, holding it (right click
+- Focus tab. At the top the study time of the last 7 days, a bar
+  per day. Below, every course and plain project is a row with the time
+  studied against its goal and a round button to continue. Those with a
+  goal come first. Tapping the row opens its page, holding it (right click
   on a computer) its settings. The Today list that was here until 2027-01-02
   was removed; milestones and activities stay on the project's and course's
   own page.

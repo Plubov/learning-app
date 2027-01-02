@@ -2,15 +2,14 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppBackground } from '@/components/app-background';
+import { AppIcon } from '@/components/app-icon';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { PressScale } from '@/components/press-scale';
 import { easeOut } from '@/components/session/motion';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Duration } from '@/constants/motion';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme, useTokens } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 type Props = {
@@ -23,6 +22,8 @@ type Props = {
   onClose: () => void;
   /** Stays at the bottom of the screen: the button or the feedback for the page. */
   footer?: ReactNode;
+  /** The page starts at the top (questions); otherwise it stands in the middle while it is short. */
+  fromTop?: boolean;
   children: ReactNode;
 };
 
@@ -32,9 +33,8 @@ type Props = {
  * action at the bottom edge, where the thumb is. The floating tab bar is
  * hidden meanwhile.
  */
-export function SessionLayout({ progress, sound, onToggleSound, onClose, footer, children }: Props) {
+export function SessionLayout({ progress, sound, onToggleSound, onClose, footer, fromTop, children }: Props) {
   const theme = useTheme();
-  const { cardShadow } = useTokens();
   const { t } = useT();
   useHideTabBar();
   // The bar glides to its new length instead of jumping.
@@ -53,7 +53,6 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
 
   return (
     <ThemedView style={styles.fill}>
-      <AppBackground />
       <SafeAreaView style={styles.fill}>
         <View style={styles.row}>
           <View style={styles.topBar}>
@@ -62,12 +61,10 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
               accessibilityRole="button"
               accessibilityLabel={t('common.close')}
               hitSlop={Spacing.two}
-              style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText style={styles.icon} themeColor="textSecondary">
-                ✕
-              </ThemedText>
+              style={styles.round}>
+              <AppIcon name="close" />
             </PressScale>
-            <View style={[styles.track, { backgroundColor: theme.tintSoft }]}>
+            <View style={[styles.track, { backgroundColor: theme.backgroundSelected }]}>
               <Animated.View style={[styles.bar, { backgroundColor: theme.tint, width }]} />
             </View>
             {sound !== null && (
@@ -77,8 +74,8 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
                 accessibilityState={{ checked: sound }}
                 accessibilityLabel={t('common.sound')}
                 hitSlop={Spacing.two}
-                style={[styles.round, cardShadow, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText style={styles.soundIcon}>{sound ? '🔊' : '🔇'}</ThemedText>
+                style={styles.round}>
+                <AppIcon name={sound ? 'sound' : 'mute'} />
               </PressScale>
             )}
           </View>
@@ -86,7 +83,7 @@ export function SessionLayout({ progress, sound, onToggleSound, onClose, footer,
 
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, fromTop && styles.top]}
           keyboardShouldPersistTaps="handled">
           <View style={styles.content}>{children}</View>
         </ScrollView>
@@ -114,12 +111,10 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  icon: { fontSize: 18, lineHeight: 24 },
-  soundIcon: { fontSize: 18, lineHeight: 24 },
-  track: { flex: 1, height: 10, borderRadius: 5, overflow: 'hidden' },
-  bar: { height: '100%', borderRadius: 5 },
-  // The page is centred in the space between the bars when it is short.
+  track: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: 2 },
   scroll: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: Spacing.three },
+  top: { justifyContent: 'flex-start' },
   content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.three },
   footer: { width: '100%', maxWidth: MaxContentWidth, padding: Spacing.three, gap: Spacing.two },
 });

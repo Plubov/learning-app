@@ -13,7 +13,7 @@ export function ThemedView({ style, lightColor, darkColor, type, ...otherProps }
   const theme = useTheme();
   const { cardShadow } = useTokens();
 
-  // White cards float on a soft shadow instead of having a border.
+  // Cards are set off by a thin line (drawn as a shadow, so it takes no room).
   const shadow = type === 'backgroundElement' ? cardShadow : undefined;
   return <View style={[{ backgroundColor: theme[type ?? 'background'] }, shadow, style]} {...otherProps} />;
 }

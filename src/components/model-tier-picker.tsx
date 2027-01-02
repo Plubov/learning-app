@@ -133,7 +133,7 @@ function cents(usd: number): string {
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.two, marginTop: Spacing.two },
-  title: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
+  title: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

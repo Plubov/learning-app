@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { TapParts, TapText, useGlossActive } from '@/components/session/tap-text';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -38,7 +39,7 @@ export function TeachCard({
   );
   return (
     <>
-      <ThemedText type="smallBold" style={[styles.label, { color: theme.tint }]}>
+      <ThemedText type="smallBold" style={{ color: theme.tint }}>
         {word ? t('flow.new') : t('flow.newIdea')}
       </ThemedText>
       <ThemedView type="backgroundElement" style={styles.card}>
@@ -62,7 +63,7 @@ export function TeachCard({
           (tappable ? (
             // Words can be tapped for their translation, so only the label
             // reads the example (a button must not hold other buttons).
-            <View style={[styles.example, { backgroundColor: theme.background, borderLeftColor: theme.tint }]}>
+            <View style={[styles.example, { backgroundColor: theme.tintSoft }]}>
               <PressScale
                 onPress={onExample}
                 disabled={!onExample}
@@ -70,10 +71,12 @@ export function TeachCard({
                 accessibilityLabel={onExample ? `${t('flow.example')}, ${t('common.readAloud')}` : undefined}
                 hitSlop={Spacing.two}
                 style={[styles.exampleLabel]}>
-                <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
-                  {t('flow.example')}
-                  {onExample ? '  🔊' : ''}
-                </ThemedText>
+                <View style={styles.exampleHead}>
+                  <ThemedText type="smallBold" themeColor="textSecondary">
+                    {t('flow.example')}
+                  </ThemedText>
+                  {onExample && <AppIcon name="sound" size={18} color={theme.textSecondary} />}
+                </View>
               </PressScale>
               <TapText text={unit.example.text} style={styles.exampleText} />
               {unit.example.note !== '' && (
@@ -89,14 +92,15 @@ export function TeachCard({
               style={[
                 styles.example,
                 {
-                  backgroundColor: theme.background,
-                  borderLeftColor: theme.tint,
+                  backgroundColor: theme.tintSoft,
                 },
               ]}>
-              <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
-                {t('flow.example')}
-                {onExample ? '  🔊' : ''}
-              </ThemedText>
+              <View style={styles.exampleHead}>
+                <ThemedText type="smallBold" themeColor="textSecondary">
+                  {t('flow.example')}
+                </ThemedText>
+                {onExample && <AppIcon name="sound" size={18} color={theme.textSecondary} />}
+              </View>
               <ThemedText style={styles.exampleText}>{unit.example.text}</ThemedText>
               {unit.example.note !== '' && (
                 <ThemedText themeColor="textSecondary">{unit.example.note}</ThemedText>
@@ -110,7 +114,7 @@ export function TeachCard({
             accessibilityLabel={t('common.readAloud')}
             hitSlop={Spacing.two}
             style={styles.listen}>
-            <ThemedText style={styles.listenIcon}>🔊</ThemedText>
+            <AppIcon name="sound" size={28} />
           </Pressable>
         )}
       </ThemedView>
@@ -123,7 +127,7 @@ export function PhaseCard({ phase }: { phase: 'practice' | 'test' }) {
   const { t } = useT();
   return (
     <View style={styles.phase}>
-      <ThemedText style={styles.phaseIcon}>{phase === 'practice' ? '🔁' : '🏁'}</ThemedText>
+      <AppIcon name={phase === 'practice' ? 'review' : 'flag'} size={56} />
       <ThemedText style={styles.phaseTitle}>
         {phase === 'practice' ? t('flow.practiceTitle') : t('flow.testTitle')}
       </ThemedText>
@@ -135,44 +139,41 @@ export function PhaseCard({ phase }: { phase: 'practice' | 'test' }) {
 }
 
 const styles = StyleSheet.create({
-  label: { textTransform: 'uppercase', letterSpacing: 0.5 },
   card: {
     padding: Spacing.four,
     borderRadius: Radius.sheet,
     gap: Spacing.three,
     minHeight: 200,
   },
-  term: { fontSize: 40, lineHeight: 52, fontWeight: 700 },
+  term: { fontSize: 52, lineHeight: 66, fontWeight: 600 },
   meaning: { fontSize: 22, lineHeight: 32 },
-  title: { fontSize: 26, lineHeight: 34, fontWeight: 700 },
+  title: { fontSize: 26, lineHeight: 34, fontWeight: 600 },
   line: { fontSize: 18, lineHeight: 27 },
-  target: { fontWeight: 700 },
+  target: { fontWeight: 600 },
   pattern: {
     padding: Spacing.three,
     borderRadius: Radius.control,
     gap: Spacing.half,
   },
-  patternTerm: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
+  patternTerm: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
   example: {
     padding: Spacing.three,
     borderRadius: Radius.control,
-    borderLeftWidth: 4,
     gap: Spacing.one,
   },
-  exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 700 },
+  exampleText: { fontSize: 22, lineHeight: 32, fontWeight: 600 },
+  exampleHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   exampleLabel: { alignSelf: 'flex-start' },
   listen: { alignSelf: 'flex-start' },
-  listenIcon: { fontSize: 24, lineHeight: 32 },
   phase: {
     alignItems: 'center',
     gap: Spacing.three,
     paddingVertical: Spacing.six,
   },
-  phaseIcon: { fontSize: 64, lineHeight: 80 },
   phaseTitle: {
     fontSize: 28,
     lineHeight: 36,
-    fontWeight: 700,
+    fontWeight: 600,
     textAlign: 'center',
   },
   phaseText: { fontSize: 18, lineHeight: 27, textAlign: 'center' },

@@ -1,25 +1,22 @@
 import { StyleSheet, View } from 'react-native';
 
-import { GoalColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * A horizontal bar filled to `value` (0..1): thin and green, or with
- * `kind="goal"` thicker and orange (today's goal at the top of the tabs).
+ * A thin horizontal bar filled to `value` (0..1), black on a light track.
+ * `onHero`: in the colours of a block of colour (see HeroBlock).
  */
-export function ProgressBar({ value, kind = 'plain' }: { value: number; kind?: 'plain' | 'goal' }) {
+export function ProgressBar({ value, onHero }: { value: number; onHero?: boolean }) {
   const theme = useTheme();
   const width = `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%` as const;
-  const goal = kind === 'goal';
   return (
-    <View style={[styles.track, goal && styles.goalTrack, { backgroundColor: theme.backgroundSelected }]}>
-      <View style={[styles.fill, { backgroundColor: goal ? GoalColor : theme.tint, width }]} />
+    <View style={[styles.track, { backgroundColor: onHero ? theme.heroChart : theme.backgroundSelected }]}>
+      <View style={[styles.fill, { backgroundColor: onHero ? theme.onHero : theme.tint, width }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  goalTrack: { height: 10, borderRadius: 5 },
-  fill: { height: '100%', borderRadius: 5 },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 2 },
 });

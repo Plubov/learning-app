@@ -2,13 +2,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse, readMaterial } from '@/lib/ai';
@@ -27,10 +28,10 @@ import type { TextKey } from '@/lib/i18n/en';
 
 const ROLES: SourceRole[] = ['material', 'exercises', 'notes'];
 
-const ROLE_LABELS: Record<SourceRole, { icon: string; label: TextKey }> = {
-  material: { icon: '📘', label: 'mat.role.material' },
-  exercises: { icon: '🧮', label: 'mat.role.exercises' },
-  notes: { icon: '✍️', label: 'mat.role.notes' },
+const ROLE_LABELS: Record<SourceRole, { icon: AppIconName; label: TextKey }> = {
+  material: { icon: 'material', label: 'mat.role.material' },
+  exercises: { icon: 'homework', label: 'mat.role.exercises' },
+  notes: { icon: 'lesson', label: 'mat.role.notes' },
 };
 
 /** Files read at the same time. More would run into the AI service's rate limit. */
@@ -174,15 +175,15 @@ export default function MaterialsScreen() {
 
       <View style={styles.actions}>
         <AddButton
-          icon="📷"
+          icon="camera"
           title={t('mat.scan')}
           disabled={busy}
           onPress={() => add(async () => [await takePhoto()].filter((file) => file !== null))}
         />
-        <AddButton icon="🖼️" title={t('mat.photos')} disabled={busy} onPress={() => add(() => choosePhotos(10))} />
-        <AddButton icon="📄" title={t('mat.pdfs')} disabled={busy} onPress={() => add(chooseDocuments)} />
+        <AddButton icon="photo" title={t('mat.photos')} disabled={busy} onPress={() => add(() => choosePhotos(10))} />
+        <AddButton icon="material" title={t('mat.pdfs')} disabled={busy} onPress={() => add(chooseDocuments)} />
         <AddButton
-          icon="✏️"
+          icon="homework"
           title={t('mat.text')}
           disabled={busy}
           onPress={() => setDraft(draft ? null : { title: '', text: '', role: 'material' })}
@@ -225,7 +226,7 @@ export default function MaterialsScreen() {
                   },
                 ]}>
                 <ThemedText type="small">
-                  {ROLE_LABELS[role].icon} {t(ROLE_LABELS[role].label)}
+                  {t(ROLE_LABELS[role].label)}
                 </ThemedText>
               </Pressable>
             ))}
@@ -335,7 +336,7 @@ function AddButton({
   onPress,
   disabled,
 }: {
-  icon: string;
+  icon: AppIconName;
   title: string;
   onPress: () => void;
   disabled: boolean;
@@ -351,7 +352,7 @@ function AddButton({
         { backgroundColor: theme.backgroundElement, borderColor: theme.tint },
         (pressed || disabled) && styles.dimmed,
       ]}>
-      <ThemedText style={styles.addIcon}>{icon}</ThemedText>
+      <AppIcon name={icon} size={28} />
       <ThemedText type="smallBold">{title}</ThemedText>
     </Pressable>
   );
@@ -396,9 +397,7 @@ function MaterialCard({
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
       <Pressable onPress={onToggle} accessibilityRole="button" style={styles.cardHead}>
-        <ThemedText style={styles.cardIcon}>
-          {read ? (role?.icon ?? '📘') : active ? '📖' : material.legacy ? '⚠️' : '⏳'}
-        </ThemedText>
+        <AppIcon name={read ? (role?.icon ?? 'material') : active ? 'lesson' : 'material'} size={28} />
         <View style={styles.grow}>
           <ThemedText style={styles.cardTitle} numberOfLines={2}>
             {material.title}
@@ -443,15 +442,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one,
     paddingVertical: Spacing.three,
-    borderRadius: Spacing.three,
-    borderWidth: 2,
-    borderBottomWidth: 4,
+    borderRadius: Radius.card,
+    borderWidth: 1,
   },
-  addIcon: { fontSize: 28, lineHeight: 36 },
   note: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   empty: { textAlign: 'center', paddingVertical: Spacing.four },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.three },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  cardIcon: { fontSize: 28, lineHeight: 36 },
-  cardTitle: { fontSize: 16, lineHeight: 24, fontWeight: 700 },
+  cardTitle: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
 });

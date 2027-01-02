@@ -3,8 +3,12 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
-import { CardButton, CardChip, CardProgress, CardText, ColorCard } from '@/components/color-card';
+import { Button } from '@/components/button';
+import { BigNumber, HeroBlock } from '@/components/hero-block';
+import { PressScale } from '@/components/press-scale';
+import { ProgressBar } from '@/components/progress-bar';
 import { useHoldTabSwipe } from '@/components/swipe-lock';
+import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { progressPercent, stepLabel } from '@/lib/course-progress';
@@ -16,10 +20,9 @@ const SLIDE_SHARE = 0.86;
 const GAP = Spacing.three;
 
 /**
- * The courses as big coloured slides, side by side: swipe (or tap the dots
+ * The courses as big slides in the design's colour, side by side: swipe (or tap the dots
  * below) to change between them. The slide in the middle is full size; the
- * ones beside it are a little smaller, tilted and paler, and turn upright
- * as they come in. Each slide shows the course's next lesson (or its due
+ * ones beside it are a little smaller and paler. Each slide shows the course's next lesson (or its due
  * review stop) with a button that starts it; the slide itself opens the
  * course.
  */
@@ -89,25 +92,10 @@ export function CourseCarousel({ courses }: { courses: readonly HomeCourse[] }) 
                     extrapolate: 'clamp',
                   }),
                   transform: [
-                    { perspective: 900 },
                     {
                       scale: x.interpolate({
                         inputRange: range,
-                        outputRange: [0.9, 1, 0.9],
-                        extrapolate: 'clamp',
-                      }),
-                    },
-                    {
-                      rotateY: x.interpolate({
-                        inputRange: range,
-                        outputRange: ['14deg', '0deg', '-14deg'],
-                        extrapolate: 'clamp',
-                      }),
-                    },
-                    {
-                      rotateZ: x.interpolate({
-                        inputRange: range,
-                        outputRange: ['-3deg', '0deg', '3deg'],
+                        outputRange: [0.94, 1, 0.94],
                         extrapolate: 'clamp',
                       }),
                     },
@@ -148,6 +136,7 @@ export function CourseCarousel({ courses }: { courses: readonly HomeCourse[] }) 
 
 /** One course: its next step in big letters, its progress and the button that starts it. */
 function Slide({ course }: { course: HomeCourse }) {
+  const theme = useTheme();
   const { t } = useT();
   const next = course.next;
   const review = course.review;
@@ -164,51 +153,52 @@ function Slide({ course }: { course: HomeCourse }) {
       : next
         ? { label: t(stepLabel(next.step)), href: `/courses/${course.id}/lessons/${next.id}` as const }
         : null;
+  const ink = { color: theme.onHero };
   return (
-    <ColorCard
-      id={course.id}
-      onPress={() => router.push(`/courses/${course.id}`)}
-      accessibilityLabel={`${course.title}: ${headline}`}
-      accessibilityHint={t('home.courseOverview')}
-      style={styles.slide}
-      footer={
-        <CardButton
-          label={start ? `${start.label} ›` : `${t('course.open')} ›`}
-          onPress={() => router.push(start ? start.href : `/courses/${course.id}`)}
-        />
-      }>
-      <View style={styles.labelRow}>
-        {course.priority && <AppIcon name="star" size={18} />}
-        <View style={styles.shrink}>
-          <CardText kind="label" numberOfLines={1}>
+    <HeroBlock style={styles.slide}>
+      <PressScale
+        onPress={() => router.push(`/courses/${course.id}`)}
+        accessibilityRole="button"
+        accessibilityLabel={`${course.title}: ${headline}`}
+        accessibilityHint={t('home.courseOverview')}
+        style={styles.grow}>
+        <View style={styles.labelRow}>
+          {course.priority && <AppIcon name="star" size={16} color={theme.heroMuted} />}
+          <ThemedText numberOfLines={1} style={[styles.shrink, styles.medium, { color: theme.heroMuted }]}>
             {course.title}
-          </CardText>
+          </ThemedText>
         </View>
-      </View>
-      {course.planned && (review || next) && <AppIcon name={review ? 'review' : 'lesson'} size={36} />}
-      <CardText kind="headline" numberOfLines={3}>
-        {headline}
-      </CardText>
-      <View style={styles.grow} />
+        {course.planned && <BigNumber value={String(progressPercent(course.done, course.total))} unit="%" size={72} />}
+        <ThemedText numberOfLines={3} style={[styles.headline, ink]}>
+          {headline}
+        </ThemedText>
+      </PressScale>
       {course.planned && (
-        <>
-          <CardProgress value={course.done / Math.max(1, course.total)} />
-          <View style={styles.chips}>
-            <CardChip label={t('course.percentDone', { n: progressPercent(course.done, course.total) })} />
-            <CardChip label={t('course.lessonsDone', { done: course.done, total: course.total })} />
-          </View>
-        </>
+        <View style={styles.progress}>
+          <ProgressBar value={course.done / Math.max(1, course.total)} onHero />
+          <ThemedText type="small" style={{ color: theme.heroMuted }}>
+            {t('course.lessonsDone', { done: course.done, total: course.total })}
+          </ThemedText>
+        </View>
       )}
-    </ColorCard>
+      <Button
+        title={start ? start.label : t('course.open')}
+        onPress={() => router.push(start ? start.href : `/courses/${course.id}`)}
+        arrow
+        onHero
+      />
+    </HeroBlock>
   );
 }
 
 const styles = StyleSheet.create({
-  slide: { minHeight: 260 },
-  grow: { flexGrow: 1 },
+  slide: { minHeight: 340 },
+  grow: { flexGrow: 1, gap: Spacing.two },
+  medium: { fontWeight: 500 },
+  headline: { fontSize: 24, lineHeight: 30, fontWeight: 500 },
+  progress: { gap: Spacing.two },
   shrink: { flexShrink: 1 },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.two, marginTop: Spacing.three },
   dot: { width: 8, height: 8, borderRadius: 4 },
   dotActive: { width: 22 },

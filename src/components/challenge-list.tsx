@@ -4,11 +4,10 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
-import { IconTile } from '@/components/icon-tile';
+import { ListRows } from '@/components/list-rows';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -94,10 +93,10 @@ export function ChallengeList({ limit, grouped, onCollected, onLoaded }: Props) 
               <ThemedText type="smallBold" themeColor="textSecondary">
                 {period === 'day' ? t('challenge.today') : t('challenge.week')}
               </ThemedText>
-              {shown.filter((c) => c.period === period).map(row)}
+              <ListRows>{shown.filter((c) => c.period === period).map(row)}</ListRows>
             </View>
           ))
-        : shown.map(row)}
+        : <ListRows>{shown.map(row)}</ListRows>}
       {claimError && <ThemedText style={{ color: theme.danger }}>{claimError}</ThemedText>}
       {/* A modal sits above everything, wherever this list is on the page. */}
       <Modal visible={reward !== null} transparent animationType="none" onRequestClose={endReward}>
@@ -129,8 +128,8 @@ export function ChallengeRow({
   const look = lookOf(c);
   const ready = isReady(c);
   return (
-    <ThemedView type="backgroundElement" style={[styles.row, c.claimed && styles.claimed]}>
-      <IconTile icon={look.icon} size={44} background={ready ? 'successSoft' : 'tintSoft'} />
+    <View style={[styles.row, c.claimed && styles.claimed]}>
+      <AppIcon name={look.icon} size={22} />
       <View style={styles.body}>
         <ThemedText style={styles.title} numberOfLines={2}>
           {t(look.title, { n: titleNumber(c) })}
@@ -149,7 +148,6 @@ export function ChallengeRow({
           title={`${t('challenge.collect')} +${c.rubies}`}
           icon="ruby"
           size="small"
-          tone="success"
           onPress={onCollect}
           busy={busy}
         />
@@ -167,21 +165,20 @@ export function ChallengeRow({
           )}
         </View>
       )}
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: Spacing.two },
+  // The first row takes back part of this (see ListRows).
+  list: { gap: Spacing.three },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-    padding: Spacing.three,
-    borderRadius: Radius.card,
   },
   claimed: { opacity: 0.6 },
-  body: { flex: 1, gap: Spacing.one },
-  title: { fontSize: 15, lineHeight: 21, fontWeight: 600 },
+  body: { flex: 1, gap: Spacing.two },
+  title: { fontWeight: 500 },
   reward: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
 });

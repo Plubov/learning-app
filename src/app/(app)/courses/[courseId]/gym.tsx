@@ -64,7 +64,7 @@ export default function GymScreen() {
       resultText={t('gym.text')}
       // Nothing to record: the Gym can be done again at any time.
       onFinished={() => undefined}
-      resultFooter={<Button title={t('common.continue')} tone="success" onPress={() => router.back()} enterKey />}
+      resultFooter={<Button title={t('common.continue')} onPress={() => router.back()} enterKey />}
       onClose={() => router.back()}
     />
   );

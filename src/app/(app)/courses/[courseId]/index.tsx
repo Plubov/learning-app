@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
-import { AppIcon, isAppIcon, type AppIconName } from '@/components/app-icon';
+import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { BigNumber, HeroBlock } from '@/components/hero-block';
+import { ProgressBar } from '@/components/progress-bar';
 import { Button } from '@/components/button';
-import { IconTile } from '@/components/icon-tile';
 import { CourseSkills } from '@/components/course-skills';
 import { CoursePath } from '@/components/course-path';
 import { RemoveButton } from '@/components/remove-button';
@@ -17,7 +18,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
-import { CardShadow, raised, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import { planCourse, suggestActivities } from '@/lib/ai';
@@ -149,7 +150,7 @@ export default function CourseScreen() {
           <>
             <ThemedText themeColor="textSecondary">{t('course.twoSteps')}</ThemedText>
             <ToolCard
-              icon="📚"
+              icon="material"
               title={t('course.addMaterial')}
               subtitle={t('course.addMaterialSub')}
               onPress={() => router.push(`/courses/${courseId}/materials`)}
@@ -207,67 +208,40 @@ export default function CourseScreen() {
       <Stack.Screen options={{ title: course.title ?? t('course.title') }} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
 
-      <View style={[styles.hero, { backgroundColor: theme.hero }, raised(theme.hero)]}>
-        <View style={styles.spread}>
-          <ThemedText
-            style={[styles.heroCount, { color: theme.onHero }]}
-            accessibilityLabel={t('course.progressLabel', { n: percent })}>
-            {percent} %
-          </ThemedText>
-          <ThemedText type="small" style={{ color: theme.onHero }}>
+      <HeroBlock>
+        <View style={styles.progress}>
+          <View accessible accessibilityLabel={t('course.progressLabel', { n: percent })}>
+            <BigNumber value={String(percent)} unit="%" />
+          </View>
+          <ProgressBar value={percent / 100} onHero />
+          <ThemedText type="small" style={{ color: theme.heroMuted }}>
             {course.scheduled ? `${t('course.week', { week, total: totalWeeks })} · ` : ''}
             {t('course.lessonsDone', { done, total: lessons.length })}
+            {course.scheduled && next
+              ? ` · ${behind > 0 ? t('course.behind', { n: behind }) : t('course.onSchedule')}`
+              : ''}
           </ThemedText>
         </View>
-        <View style={styles.heroTrack}>
-          <View style={[styles.heroBar, { width: `${percent}%` }]} />
-        </View>
-        {course.scheduled && next && (
-          <ThemedText type="small" style={{ color: theme.onHero }}>
-            {behind > 0 ? t('course.behind', { n: behind }) : t('course.onSchedule')}
-          </ThemedText>
-        )}
+        <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={3}>
+          {due
+            ? `${t('stop.title')}: ${t('stop.lessons', { n: due.afterPosition })}`
+            : next
+              ? t('common.lessonTitle', { n: next.position, title: next.title })
+              : t('course.allDone')}
+        </ThemedText>
         {due ? (
-          <>
-            <View style={styles.iconRow}>
-              <AppIcon name="review" size={28} />
-              <ThemedText style={[styles.heroNext, styles.grow, { color: theme.onHero }]} numberOfLines={2}>
-                {t('stop.title')}: {t('stop.lessons', { n: due.afterPosition })}
-              </ThemedText>
-            </View>
-            <PressScale
-              accessibilityRole="button"
-              onPress={() => openReview(due.afterId)}
-              style={[
-                styles.heroButton,
-                { backgroundColor: theme.tintSoft },
-              ]}>
-              <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
-                {t('stop.start')} ›
-              </ThemedText>
-            </PressScale>
-          </>
-        ) : next ? (
-          <>
-            <ThemedText style={[styles.heroNext, { color: theme.onHero }]} numberOfLines={2}>
-              {t('common.lessonTitle', { n: next.position, title: next.title })}
-            </ThemedText>
-            <PressScale
-              accessibilityRole="button"
-              onPress={() => openLesson(next.id)}
-              style={[
-                styles.heroButton,
-                { backgroundColor: theme.tintSoft },
-              ]}>
-              <ThemedText style={[styles.heroButtonText, { color: theme.tint }]}>
-                {t(stepLabel(next.learned ? 'practise' : next.started ? 'learn' : 'start'))} ›
-              </ThemedText>
-            </PressScale>
-          </>
+          <Button title={t('stop.start')} onPress={() => openReview(due.afterId)} arrow onHero />
         ) : (
-          <ThemedText style={[styles.heroNext, { color: theme.onHero }]}>{t('course.allDone')}</ThemedText>
+          next && (
+            <Button
+              title={t(stepLabel(next.learned ? 'practise' : next.started ? 'learn' : 'start'))}
+              onPress={() => openLesson(next.id)}
+              arrow
+              onHero
+            />
+          )
         )}
-      </View>
+      </HeroBlock>
 
       {planError && <ThemedText style={{ color: theme.danger }}>{planError}</ThemedText>}
 
@@ -286,7 +260,7 @@ export default function CourseScreen() {
         {deck && (
           <>
             <ToolCard
-              icon="➕"
+              icon="plus"
               title={t(deck.language ? 'course.addWords' : 'course.addFacts')}
               subtitle={t(deck.language ? 'course.addWordsSub' : 'course.addFactsSub')}
               onPress={() => router.push(`/decks/${deck.id}/items/new`)}
@@ -294,7 +268,7 @@ export default function CourseScreen() {
             {/* The weakest items of the whole course, without AI; see gym.ts. */}
             {lessons.some((l) => l.started) && (
               <ToolCard
-                icon="🏋️"
+                icon="gym"
                 title={t('course.gym')}
                 subtitle={t(deck.language ? 'course.gymSub' : 'course.gymSubFacts')}
                 onPress={() => router.push(`/courses/${courseId}/gym`)}
@@ -303,7 +277,7 @@ export default function CourseScreen() {
           </>
         )}
         <ToolCard
-          icon="💬"
+          icon="chat"
           title={t('course.tutor')}
           subtitle={t('course.tutorSub')}
           onPress={() => router.push(`/courses/${courseId}/chat`)}
@@ -311,13 +285,13 @@ export default function CourseScreen() {
         {study && (
           <>
             <ToolCard
-              icon="📚"
+              icon="material"
               title={t('course.material')}
               subtitle={t('course.materialSub')}
               onPress={() => router.push(`/courses/${courseId}/materials`)}
             />
             <ToolCard
-              icon="📝"
+              icon="homework"
               title={t('course.homework')}
               subtitle={t('course.homeworkSub')}
               onPress={() => router.push(`/courses/${courseId}/homework`)}
@@ -382,7 +356,7 @@ export default function CourseScreen() {
               />
               {stageIndex === stageNow && (
                 <SuggestionDraft
-                  label={`✨ ${t('suggest.activities')}`}
+                  label={t('suggest.activities')}
                   suggest={() => suggestActivities(courseId, { stage: stageIndex })}
                   add={async (kept) => {
                     await addActivities(courseId, { stage: stageIndex }, kept, inStage);
@@ -463,8 +437,7 @@ function ToolCard({
   subtitle,
   onPress,
 }: {
-  /** One of the app's icons, or an emoji where none fits. */
-  icon: AppIconName | string;
+  icon: AppIconName;
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -476,10 +449,9 @@ function ToolCard({
       accessibilityRole="button"
       style={[
         styles.tool,
-        CardShadow,
-        { backgroundColor: theme.backgroundElement },
+        { backgroundColor: theme.tintSoft },
       ]}>
-      {isAppIcon(icon) ? <IconTile icon={icon} size={44} /> : <IconTile label={icon} size={44} />}
+      <AppIcon name={icon} />
       <View style={styles.grow}>
         <ThemedText style={styles.toolTitle}>{title}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
@@ -492,22 +464,10 @@ function ToolCard({
 
 const styles = StyleSheet.create({
   own: { gap: Spacing.two, marginTop: Spacing.three, marginBottom: Spacing.two },
-  iconRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
-  spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: Spacing.two },
-  title: { fontSize: 22, lineHeight: 30, fontWeight: 700 },
 
-  hero: { padding: Spacing.four, borderRadius: Radius.sheet, gap: Spacing.two },
-  heroCount: { fontSize: 28, lineHeight: 36, fontWeight: 700 },
-  heroTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.3)', overflow: 'hidden' },
-  heroBar: { height: '100%', borderRadius: 4, backgroundColor: 'rgba(255, 255, 255, 0.95)' },
-  heroNext: { fontSize: 18, lineHeight: 26, fontWeight: 700, marginTop: Spacing.two },
-  heroButton: {
-    borderRadius: Radius.button,
-    paddingVertical: Spacing.three,
-    alignItems: 'center',
-  },
-  heroButtonText: { fontSize: 17, lineHeight: 24, fontWeight: 600 },
+  progress: { gap: Spacing.two },
+  heroNext: { fontSize: 24, lineHeight: 30, fontWeight: 600 },
 
   tools: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   tool: {
@@ -519,6 +479,7 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Radius.card,
   },
+  title: { fontSize: 24, lineHeight: 30, fontWeight: 600 },
   settings: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.two },
   toolTitle: { fontSize: 16, lineHeight: 24, fontWeight: 600 },
 });

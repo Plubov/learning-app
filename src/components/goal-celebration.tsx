@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Vibration, View } from 'react-native';
 import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
-import { AppIcon, type AppIconName } from '@/components/app-icon';
+import type { AppIconName } from '@/components/app-icon';
+import { RewardIcon } from '@/components/reward-icon';
 import { fadeIn, flipUp, flyAway, hover3d, spinDrop, tumbleIn } from '@/components/session/flair';
 import { RubyBurst } from '@/components/session/ruby-3d';
 import { ThemedText } from '@/components/themed-text';
@@ -103,7 +104,7 @@ export function GoalCelebration({ streak, onDone, icon = 'streak', title, detail
                       animationTimingFunction: 'ease-in-out',
                     }
                   }>
-                  <AppIcon name={icon} size={88} />
+                  <RewardIcon name={icon} size={88} />
                 </Animated.View>
               </Animated.View>
               {icon === 'ruby' && (

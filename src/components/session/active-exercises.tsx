@@ -1,3 +1,4 @@
+import { AppIcon } from '@/components/app-icon';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
@@ -35,7 +36,7 @@ type AnswerProps = {
 /** The small line above a task that says what to do. */
 function Instruction({ children }: { children: string }) {
   return (
-    <ThemedText type="smallBold" themeColor="textSecondary" style={styles.instruction}>
+    <ThemedText type="smallBold" themeColor="textSecondary">
       {children}
     </ThemedText>
   );
@@ -269,7 +270,7 @@ export function TalkExercise({
     <View style={styles.exercise}>
       <Instruction>{t('ex.talk')}</Instruction>
       <ThemedText type="small" themeColor="textSecondary">
-        🎭 {scenario}
+        {scenario}
       </ThemedText>
       <View style={styles.bubbleRow}>
         <ThemedView type="backgroundElement" style={styles.bubble}>
@@ -283,7 +284,7 @@ export function TalkExercise({
       <View style={styles.links}>
         <Pressable onPress={onReplay} accessibilityRole="button" hitSlop={Spacing.two}>
           <ThemedText type="small" style={{ color: theme.tint }}>
-            🔊 {t('common.readAloud')}
+            {t('common.readAloud')}
           </ThemedText>
         </Pressable>
         {!showTranslation && (
@@ -300,7 +301,7 @@ export function TalkExercise({
       {free ? (
         <View style={[styles.task, { backgroundColor: theme.tintSoft, borderLeftColor: theme.tint }]}>
           <ThemedText type="smallBold" style={{ color: theme.tint }}>
-            🗣️ {t('talk.free')}
+            {t('talk.free')}
           </ThemedText>
           <ThemedText>{t('talk.freeText')}</ThemedText>
         </View>
@@ -308,7 +309,7 @@ export function TalkExercise({
         hint !== '' && (
           <View style={[styles.task, { backgroundColor: theme.tintSoft, borderLeftColor: theme.tint }]}>
             <ThemedText type="smallBold" style={{ color: theme.tint }}>
-              💡 {t('talk.task')}
+              {t('talk.task')}
             </ThemedText>
             <ThemedText style={styles.taskText}>{hint}</ThemedText>
           </View>
@@ -340,7 +341,7 @@ export function TalkExercise({
           {micAvailable && (
             <Pressable onPress={() => setTyping(false)} accessibilityRole="button" hitSlop={Spacing.two}>
               <ThemedText type="small" style={{ color: theme.tint }}>
-                🎙️ {t('talk.speakInstead')}
+                {t('talk.speakInstead')}
               </ThemedText>
             </Pressable>
           )}
@@ -367,7 +368,7 @@ export function TalkExercise({
                   ],
                 },
               ]}>
-              <ThemedText style={styles.micIcon}>🎙️</ThemedText>
+              <AppIcon name="mic" size={40} color={theme.onTint} />
             </Animated.View>
           </PressScale>
           <ThemedText type="small" themeColor="textSecondary">
@@ -375,7 +376,7 @@ export function TalkExercise({
           </ThemedText>
           <Pressable onPress={() => setTyping(true)} accessibilityRole="button" hitSlop={Spacing.two}>
             <ThemedText type="small" style={{ color: theme.tint }}>
-              ⌨️ {t('talk.typeInstead')}
+              {t('talk.typeInstead')}
             </ThemedText>
           </Pressable>
         </View>
@@ -393,9 +394,8 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
   },
   taskText: { fontSize: 17, lineHeight: 25, fontWeight: 600 },
-  instruction: { textTransform: 'uppercase', letterSpacing: 0.5 },
   prompt: { fontSize: 22, lineHeight: 32, fontWeight: 600 },
-  gap: { textDecorationLine: 'underline', fontWeight: 700 },
+  gap: { textDecorationLine: 'underline', fontWeight: 600 },
   given: { padding: Spacing.three, borderRadius: Radius.card, borderWidth: 2 },
   givenText: { fontSize: 20, lineHeight: 28, fontWeight: 600 },
   bubbleRow: { flexDirection: 'row' },
@@ -420,5 +420,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  micIcon: { fontSize: 38, lineHeight: 48 },
 });

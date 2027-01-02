@@ -5,7 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { CourseCarousel } from '@/components/course-carousel';
+import { ListRows } from '@/components/list-rows';
 import { Screen } from '@/components/screen';
+import { ScreenTop } from '@/components/screen-top';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -65,7 +67,7 @@ export default function CoursesScreen() {
   }
 
   return (
-    <Screen>
+    <Screen top={<ScreenTop title={t('tabs.library')} />}>
       {(error ?? coursesError ?? deckError) && (
         <ThemedText style={{ color: theme.danger }}>{error ?? coursesError ?? deckError}</ThemedText>
       )}
@@ -87,13 +89,11 @@ export default function CoursesScreen() {
             {t('home.noDecks')}
           </ThemedText>
         )}
+        <ListRows>
         {decks?.map((deck) => (
           // The name opens the deck; the two switches beside it are separate
           // buttons: priority (star) and whether it is in the daily reviews.
-          <ThemedView
-            key={deck.id}
-            type="backgroundElement"
-            style={[styles.row, !deck.active && styles.paused]}>
+          <View key={deck.id} style={[styles.row, !deck.active && styles.paused]}>
             <Link href={`/decks/${deck.id}`} asChild>
               <Pressable accessibilityRole="button" style={styles.grow}>
                 <ThemedText style={styles.rowTitle} numberOfLines={1}>
@@ -110,7 +110,7 @@ export default function CoursesScreen() {
               accessibilityState={{ checked: deck.priority }}
               accessibilityLabel={t('deck.priority')}
               hitSlop={Spacing.two}>
-              <AppIcon name={deck.priority ? 'star' : 'starOutline'} size={28} />
+              <AppIcon name={deck.priority ? 'star' : 'starOutline'} size={24} />
             </Pressable>
             <Pressable
               onPress={() => changeDeck(deck.id, { active: !deck.active })}
@@ -118,10 +118,11 @@ export default function CoursesScreen() {
               accessibilityState={{ checked: deck.active }}
               accessibilityLabel={t('deck.active')}
               hitSlop={Spacing.two}>
-              <AppIcon name={deck.active ? 'check' : 'pause'} size={28} />
+              <AppIcon name={deck.active ? 'check' : 'pause'} size={24} />
             </Pressable>
-          </ThemedView>
+          </View>
         ))}
+        </ListRows>
       </Section>
     </Screen>
   );
@@ -137,7 +138,6 @@ function Section({
   href: '/courses/new' | '/decks/new';
   children: ReactNode;
 }) {
-  const theme = useTheme();
   const { t } = useT();
   return (
     <View style={styles.section}>
@@ -145,7 +145,7 @@ function Section({
         <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
         <Link href={href} asChild>
           <Pressable accessibilityRole="button" hitSlop={Spacing.two}>
-            <ThemedText type="smallBold" style={{ color: theme.tint }}>
+            <ThemedText type="small" style={styles.link}>
               {t('common.new')}
             </ThemedText>
           </Pressable>
@@ -160,17 +160,16 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
-  cardTitle: { fontSize: 18, lineHeight: 26, fontWeight: 700 },
-  section: { gap: Spacing.two },
-  sectionTitle: { fontSize: 20, lineHeight: 28, fontWeight: 700 },
+  cardTitle: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
+  link: { textDecorationLine: 'underline' },
+  section: { gap: Spacing.three },
+  sectionTitle: { fontWeight: 500 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
+    gap: Spacing.three,
   },
-  rowTitle: { fontSize: 16, lineHeight: 24, fontWeight: 700, flexShrink: 1 },
+  rowTitle: { fontSize: 16, lineHeight: 24, fontWeight: 500, flexShrink: 1 },
   paused: { opacity: 0.55 },
 });

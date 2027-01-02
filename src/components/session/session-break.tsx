@@ -18,7 +18,7 @@ export const ROUND_ICONS: Record<RoundKind, AppIconName> = {
   cards: 'cards',
   lesson: 'lesson',
   weak: 'challenge',
-  talk: 'wave',
+  talk: 'chat',
   again: 'review',
   test: 'star',
 };
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   centerText: { textAlign: 'center' },
   time: { gap: Spacing.two },
   card: { borderRadius: Radius.sheet, padding: Spacing.four, gap: Spacing.two, alignItems: 'center' },
-  title: { fontSize: 24, lineHeight: 32, fontWeight: 700 },
+  title: { fontSize: 24, lineHeight: 32, fontWeight: 600 },
   rounds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: Spacing.two },
   round: {
     flexDirection: 'row',

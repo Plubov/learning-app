@@ -1,17 +1,16 @@
 // Web only: font variables used by Fonts (constants/theme.ts).
 import '@/global.css';
 
-// Each weight from its own file, so only these four go into the app.
-import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium';
-import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
-import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
-import { Nunito_900Black } from '@expo-google-fonts/nunito/900Black';
-import { useFonts } from '@expo-google-fonts/nunito/useFonts';
+// Each weight from its own file, so only these three go into the app.
+import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
+import { Geist_500Medium } from '@expo-google-fonts/geist/500Medium';
+import { Geist_600SemiBold } from '@expo-google-fonts/geist/600SemiBold';
+import { useFonts } from '@expo-google-fonts/geist/useFonts';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { themeColors, type ColorScheme, type DarkTone, type Pastel } from '@/constants/theme';
+import { FontFamily, themeColors, type ColorScheme, type DesignName } from '@/constants/theme';
 import { AppearanceProvider, useAppearance } from '@/lib/appearance';
 
 import { LanguageProvider } from '@/lib/i18n';
@@ -33,9 +32,9 @@ export default function RootLayout() {
 }
 
 function ThemedRoot() {
-  const { scheme, pastel, darkTone } = useAppearance();
+  const { scheme, design } = useAppearance();
   return (
-    <ThemeProvider value={navigationTheme(scheme, pastel, darkTone)}>
+    <ThemeProvider value={navigationTheme(scheme, design)}>
       <LanguageProvider>
         <SessionProvider>
           <RootNavigator />
@@ -46,12 +45,12 @@ function ThemedRoot() {
 }
 
 /**
- * Colours for the parts drawn by the navigation library (screen headers,
+ * Colours and font for the parts drawn by the navigation library (screen headers,
  * the page behind each screen, the tab bar), taken from the app's theme.
  */
-function navigationTheme(scheme: ColorScheme, pastel: Pastel, darkTone: DarkTone) {
+function navigationTheme(scheme: ColorScheme, design: DesignName) {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const c = themeColors(scheme, pastel, {}, darkTone);
+  const c = themeColors(scheme, design);
   return {
     ...base,
     colors: {
@@ -63,6 +62,12 @@ function navigationTheme(scheme: ColorScheme, pastel: Pastel, darkTone: DarkTone
       border: c.border,
       notification: c.danger,
     },
+    fonts: {
+      ...base.fonts,
+      regular: { fontFamily: FontFamily.regular, fontWeight: '400' as const },
+      medium: { fontFamily: FontFamily.medium, fontWeight: '500' as const },
+      bold: { fontFamily: FontFamily.medium, fontWeight: '500' as const },
+    },
   };
 }
 
@@ -73,10 +78,9 @@ function RootNavigator() {
   // The app's font (see FontFamily in constants/theme.ts). If it fails to
   // load, the app goes on with the system font instead of hanging.
   const [fontsLoaded, fontError] = useFonts({
-    Nunito_500Medium,
-    Nunito_600SemiBold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
+    Geist_400Regular,
+    Geist_500Medium,
+    Geist_600SemiBold,
   });
   const ready = !isLoading && appearanceLoaded && (fontsLoaded || !!fontError);
 

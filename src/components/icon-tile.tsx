@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppIcon, type AppIconName } from '@/components/app-icon';
 import { ThemedText } from '@/components/themed-text';
-import { ICON_COLORS, type ThemeColor } from '@/constants/theme';
+import type { ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -10,13 +10,9 @@ type Props = {
   label?: string;
   /** One of the app's icons, drawn instead of a label. */
   icon?: AppIconName;
-  /**
-   * Background colour; a soft one, e.g. tintSoft or successSoft. 'icon'
-   * takes a see-through shade of the icon's own colour (a blue tile for a
-   * lesson, a sage one for the timer), the same in light and dark mode.
-   */
-  background?: ThemeColor | 'icon';
-  /** Colour of a letter or sign (emoji keep their own colours). */
+  /** Background colour; a soft one, e.g. tintSoft or successSoft. */
+  background?: ThemeColor;
+  /** Colour of the icon, letter or sign (emoji keep their own colours). */
   color?: ThemeColor;
   size?: number;
   /** Round instead of a rounded square. */
@@ -29,9 +25,6 @@ type Props = {
  */
 export function IconTile({ label, icon, background = 'tintSoft', color = 'tint', size = 36, round }: Props) {
   const theme = useTheme();
-  // 2E = 18 % opacity.
-  const tileColor =
-    background !== 'icon' ? theme[background] : icon ? `${ICON_COLORS[icon].vivid}2E` : theme.tintSoft;
   return (
     <View
       style={[
@@ -39,12 +32,12 @@ export function IconTile({ label, icon, background = 'tintSoft', color = 'tint',
         {
           width: size,
           height: size,
-          borderRadius: round ? size / 2 : Math.round(size / 4),
-          backgroundColor: tileColor,
+          borderRadius: round ? size / 2 : Math.round(size / 3.5),
+          backgroundColor: theme[background],
         },
       ]}>
       {icon ? (
-        <AppIcon name={icon} size={Math.round(size * 0.7)} />
+        <AppIcon name={icon} size={Math.round(size * 0.55)} color={theme[color]} />
       ) : (
         <ThemedText
           style={[styles.label, { color: theme[color], fontSize: size * 0.45, lineHeight: size * 0.62 }]}>
