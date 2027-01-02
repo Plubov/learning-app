@@ -10,7 +10,7 @@ import { TabBarSpace } from '@/components/tab-bar-space';
 import { ThemedText } from '@/components/themed-text';
 import { Duration } from '@/constants/motion';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 import type { TextKey } from '@/lib/i18n/en';
 
@@ -128,15 +128,16 @@ export function TabBarView({
   onOpen: (tab: (typeof TABS)[number]) => void;
 }) {
   const theme = useTheme();
+  const { cardShadow } = useTokens();
   const { t } = useT();
   const insets = useSafeAreaInsets();
   return (
     // The outer row centres the bar.
     <View pointerEvents="box-none" style={[styles.place, { bottom: insets.bottom + GAP }]}>
-      <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: theme.bar }]}>
+      <View accessibilityRole="tablist" style={[styles.bar, cardShadow, { backgroundColor: theme.bar }]}>
         {TABS.map((tab) => {
           const open = tab.name === current;
-          const ink = open ? theme.onAccent : theme.onBar;
+          const ink = open ? theme.onBarActive : theme.onBar;
           return (
             <PressScale
               key={tab.name}
@@ -145,7 +146,7 @@ export function TabBarView({
               accessibilityState={{ selected: open }}
               accessibilityLabel={t(tab.label)}
               onPress={() => onOpen(tab)}
-              style={[styles.item, open && [styles.open, { backgroundColor: theme.accent }]]}>
+              style={[styles.item, open && [styles.open, { backgroundColor: theme.barActive }]]}>
               <AppIcon name={tab.name} color={ink} size={22} />
               {open && (
                 <Animated.View entering={FadeIn.duration(Duration.small)}>

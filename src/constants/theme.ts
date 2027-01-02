@@ -3,15 +3,16 @@
  * from here, so changing a value here changes it everywhere.
  *
  * Design language: style "C3" (chosen 2027-01-02, mock-ups in the Claude
- * artifact "Learning app redesign options"): black controls on a white page,
- * one block of colour per screen, big numbers, thin lines instead of
- * shadows, the font Geist. The colour of the block is the learner's choice
- * (DESIGNS). See docs/DESIGN.md.
+ * artifact "Learning app redesign options"): flat round controls, one block
+ * of colour per screen, big numbers, thin lines instead of shadows, the
+ * font Geist. The default design "Original" has the colours of the earlier
+ * style D1 (green, vanilla); others can be chosen (DESIGNS). Flashcards,
+ * goals, courses and icons have colours of their own in every design. See docs/DESIGN.md.
  */
 
 import { Platform } from 'react-native';
 
-/** What is the same in every design. Green and red mean only right and wrong. */
+/** What is the same in every design, unless the design says otherwise (Original does). */
 export const Colors = {
   light: {
     text: '#111312',
@@ -26,8 +27,15 @@ export const Colors = {
     dangerSoft: '#FCEBEA',
     success: '#17633F',
     successSoft: '#E4F3E9',
-    // Only for rewards (combo, achievements).
-    warm: '#B4570F',
+    // Colours with a meaning, the same in every design: flashcards are
+    // violet, today's goal is orange, numbers about memory blue, time warm.
+    warm: '#A84E08',
+    info: '#1A6285',
+    flashcards: '#6B4F9E',
+    onFlashcards: '#FFFFFF',
+    flashcardsSoft: '#E2D8F3',
+    onFlashcardsSoft: '#4B3578',
+    goal: '#F2A21B',
     border: '#C6CBC5',
     // The floating menu bar (the pill on its open tab is `accent`).
     bar: '#111312',
@@ -45,6 +53,12 @@ export const Colors = {
     success: '#86D9A9',
     successSoft: '#14291D',
     warm: '#F2A65A',
+    info: '#7CC6EA',
+    flashcards: '#B9A2E0',
+    onFlashcards: '#0F1412',
+    flashcardsSoft: '#3A2F52',
+    onFlashcardsSoft: '#DCCDF7',
+    goal: '#F2A21B',
     border: '#474B47',
     bar: '#232523',
     onBar: '#CDD1CD',
@@ -60,9 +74,71 @@ export const Colors = {
  *   darkHero / darkMuted   the block in dark mode. The bold designs have
  *                          none: their block stays bright there.
  */
-type Design = { hero: string; muted: string; chart: string; darkHero?: string; darkMuted?: string };
+type Design = {
+  hero: string;
+  muted: string;
+  chart: string;
+  darkHero?: string;
+  darkMuted?: string;
+  /** Colours of its own beyond the block (Original). */
+  light?: Partial<Record<ThemeColor, string>>;
+  dark?: Partial<Record<ThemeColor, string>>;
+};
+
+/** Original's block: the same deep green with white text in both modes. */
+const GREEN_BLOCK = {
+  hero: '#176F49',
+  onHero: '#FFFFFF',
+  heroMuted: '#D9F2E6',
+  heroButton: '#FFFFFF',
+  onHeroButton: '#12583A',
+  heroChart: '#57A883',
+} as const;
 
 export const DESIGNS = {
+  // The colours the app had before the designs (style D1, 2026-12-15):
+  // green buttons on a vanilla page with white cards.
+  original: {
+    hero: GREEN_BLOCK.hero,
+    muted: GREEN_BLOCK.heroMuted,
+    chart: GREEN_BLOCK.heroChart,
+    light: {
+      ...GREEN_BLOCK,
+      text: '#1D2925',
+      textSecondary: '#46534E',
+      background: '#FCF8E8',
+      backgroundElement: '#FFFFFF',
+      backgroundSelected: '#DCE6E0',
+      border: '#D8D5C2',
+      tint: '#1B7A52',
+      accent: '#CDEBDB',
+      onAccent: '#0F4A31',
+      tintSoft: '#E2F4EB',
+      success: '#1F6B3C',
+      successSoft: '#DFF2E5',
+      bar: '#FFFFFF',
+      onBar: '#46534E',
+      barActive: '#1B7A52',
+      onBarActive: '#FFFFFF',
+    },
+    dark: {
+      ...GREEN_BLOCK,
+      text: '#F2F2F2',
+      background: '#131716',
+      backgroundElement: '#222826',
+      backgroundSelected: '#3A4542',
+      border: '#46514D',
+      tint: '#5FD3A0',
+      onTint: '#0F1412',
+      accent: '#24503E',
+      onAccent: '#C4F3DD',
+      tintSoft: '#1C3A2E',
+      bar: '#2A312F',
+      onBar: '#C6CAC6',
+      barActive: '#5FD3A0',
+      onBarActive: '#0F1412',
+    },
+  },
   lime: { hero: '#DDF086', muted: '#36400D', chart: '#B2CB45' },
   sage: { hero: '#CFDEB6', muted: '#39442B', chart: '#A3BA82', darkHero: '#36432A', darkMuted: '#CBDAB6' },
   stone: { hero: '#E6DECD', muted: '#48433A', chart: '#C6BA9F', darkHero: '#3D382D', darkMuted: '#DAD3C4' },
@@ -76,7 +152,7 @@ export const DESIGNS = {
 export type DesignName = keyof typeof DESIGNS;
 export const DESIGN_NAMES = Object.keys(DESIGNS) as DesignName[];
 /** The design until the learner picks another. */
-export const DEFAULT_DESIGN: DesignName = 'lime';
+export const DEFAULT_DESIGN: DesignName = 'original';
 
 /** The colours that come from the design. */
 type DesignColors = {
@@ -97,12 +173,15 @@ type DesignColors = {
   tintSoft: string;
   /** The empty part of progress bars, the bars of past days. */
   backgroundSelected: string;
+  /** The open tab in the menu bar. */
+  barActive: string;
+  onBarActive: string;
 };
 
 function designColors(scheme: ColorScheme, name: DesignName): DesignColors {
   const design: Design = DESIGNS[name];
   const { text: ink, onTint: white } = Colors.light;
-  const accent = { accent: design.hero, onAccent: ink };
+  const accent = { accent: design.hero, onAccent: ink, barActive: design.hero, onBarActive: ink };
   const wash =
     scheme === 'light'
       ? // The bold colours need more white to be a quiet wash.
@@ -138,8 +217,9 @@ function designColors(scheme: ColorScheme, name: DesignName): DesignColors {
   };
 }
 
-/** Whether the block is bright even in dark mode (then the phone's clock on it must be dark). */
+/** Whether the block is bright (then the phone's clock on it must be dark). */
 export function heroIsBright(scheme: ColorScheme, name: DesignName): boolean {
+  if (name === 'original') return false;
   return scheme === 'light' || !('darkHero' in DESIGNS[name]);
 }
 
@@ -165,6 +245,74 @@ export const ICON_COLORS = {
   challenge: { fill: '#F6E2A0', vivid: '#F2B92E', deep: '#8A6A0A' },
   star: { fill: '#FBE7A1', vivid: '#F5C22E', deep: '#A87F0C' },
 } as const;
+
+/** The colours of a block that does not follow the design (see HeroTone). */
+export type HeroColors = Pick<
+  Record<ThemeColor, string>,
+  'hero' | 'onHero' | 'heroMuted' | 'heroButton' | 'onHeroButton' | 'heroChart'
+>;
+
+/**
+ * Courses and projects each have a colour of their own, in every design: a
+ * bright pastel with dark text, the same in light and dark mode. Which one
+ * follows from the id (courseColors), so it stays the same.
+ */
+export const COURSE_COLORS = {
+  pink: { fill: '#F8C8E4', deep: '#E77FBF' },
+  mint: { fill: '#A3E8CD', deep: '#3FBF8E' },
+  sky: { fill: '#B7E3F5', deep: '#4FAFD9' },
+  lilac: { fill: '#D9CFF7', deep: '#8F7BDB' },
+  peach: { fill: '#FBD5B8', deep: '#EE9158' },
+  lemon: { fill: '#F3E6A4', deep: '#D2B12C' },
+} as const;
+
+export type CourseColor = keyof typeof COURSE_COLORS;
+export const COURSE_COLOR_NAMES = Object.keys(COURSE_COLORS) as CourseColor[];
+
+/** The colour for an id: always the same one for the same id. */
+export function courseColorOf(id: string): CourseColor {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return COURSE_COLOR_NAMES[hash % COURSE_COLOR_NAMES.length];
+}
+
+/** A block in a course's colour. */
+export function courseHero(id: string): HeroColors {
+  const { fill, deep } = COURSE_COLORS[courseColorOf(id)];
+  return {
+    hero: fill,
+    onHero: '#17171A',
+    heroMuted: '#3A3A42',
+    heroButton: '#17171A',
+    onHeroButton: '#FFFFFF',
+    heroChart: mixColors(fill, deep, 0.6),
+  };
+}
+
+/** A block for flashcards: violet. */
+export function flashcardHero(scheme: ColorScheme): HeroColors {
+  const c = Colors[scheme];
+  return {
+    hero: c.flashcardsSoft,
+    onHero: c.text,
+    heroMuted: c.onFlashcardsSoft,
+    heroButton: c.flashcards,
+    onHeroButton: c.onFlashcards,
+    heroChart: mixColors(c.flashcardsSoft, c.flashcards, 0.35),
+  };
+}
+
+/** Colours of the icon tiles by what they stand for: a soft fill and the icon on it. */
+export const ICON_TONES = {
+  pink: { light: ['#FBD9E2', '#A81F45'], dark: ['#4A2430', '#F6A3B7'] },
+  orange: { light: ['#FCDDC4', '#A4450F'], dark: ['#4A2E1C', '#FBC9A4'] },
+  violet: { light: ['#E2D8F3', '#553C85'], dark: ['#3A2F52', '#D9CFF7'] },
+  blue: { light: ['#CDEAF7', '#1A6285'], dark: ['#1C3D4C', '#B7E3F5'] },
+  yellow: { light: ['#F8E9AE', '#73590A'], dark: ['#443A17', '#F6E7A6'] },
+  green: { light: ['#BFEEDB', '#17664A'], dark: ['#1B4235', '#A3E8CD'] },
+} as const;
+
+export type IconTone = keyof typeof ICON_TONES;
 
 /** Mixes two "#rrggbb" colours: t = 0 gives a, t = 1 gives b. */
 export function mixColors(a: string, b: string, t: number): string {
@@ -233,7 +381,8 @@ export function themeColors(
   const extra = Object.fromEntries(
     Object.entries(overrides.colors ?? {}).filter(([, value]) => value !== undefined && isHexColor(value)),
   );
-  return { ...Colors[scheme], ...designColors(scheme, design), ...extra };
+  const own: Design = DESIGNS[design];
+  return { ...Colors[scheme], ...designColors(scheme, design), ...own[scheme], ...extra };
 }
 
 export const Fonts = Platform.select({

@@ -576,6 +576,7 @@ export const de: Record<TextKey, string> = {
   'settings.mode.light': 'Hell',
   'settings.mode.dark': 'Dunkel',
   'settings.design': 'Design',
+  'design.original': 'Original',
   'design.lime': 'Limette',
   'design.sage': 'Salbei',
   'design.stone': 'Stein',

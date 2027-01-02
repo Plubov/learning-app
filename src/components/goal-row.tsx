@@ -45,7 +45,7 @@ export function GoalRow({ goal }: { goal: GoalStatus }) {
               {goal.todayPoints} / {goal.pointsGoal}
             </ThemedText>
           </View>
-          <ProgressBar value={progress} />
+          <ProgressBar value={progress} color={theme.goal} />
           <ThemedText type="small" themeColor="textSecondary">
             {t('home.today.points', { done: goal.todayPoints, goal: goal.pointsGoal })}
             {' · '}

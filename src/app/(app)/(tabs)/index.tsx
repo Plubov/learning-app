@@ -9,7 +9,7 @@ import { ChallengeList } from '@/components/challenge-list';
 import { StreakRisk } from '@/components/streak-risk';
 import { DailyHero } from '@/components/daily-hero';
 import { GoalRow } from '@/components/goal-row';
-import { IconTile } from '@/components/icon-tile';
+import { IconTile, useIconTone } from '@/components/icon-tile';
 import { ListRows } from '@/components/list-rows';
 import { Screen } from '@/components/screen';
 import { ScreenTop } from '@/components/screen-top';
@@ -100,6 +100,10 @@ export default function HomeScreen() {
   const plan = today ? (courses ? dailyPlan(courses, dueCount) : coursesError ? dailyPlan([], dueCount) : undefined) : undefined;
   const offline = today?.offline === true || !isOnline();
 
+  const [, rubyInk] = useIconTone('ruby');
+  const [, flameInk] = useIconTone('streak');
+  const [, iceInk] = useIconTone('lesson');
+
   // Daily session and greeting in one block of colour.
   const showPlan = plan !== undefined && (plan !== null || (courses?.length ?? 0) > 0);
   const top = (
@@ -113,23 +117,17 @@ export default function HomeScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t('home.totalPoints', { n: goal.totalPoints })}. ${goal.streak}-day streak, ${t(`streak.look.${goal.look}`)}. ${t('tabs.stats')}`}
-              style={styles.badges}>
-              <View style={styles.badge}>
-                <AppIcon name="ruby" size={18} color={theme.onHero} />
-                <ThemedText style={[styles.badgeText, { color: theme.onHero }]}>{goal.totalPoints}</ThemedText>
-              </View>
-              <View style={styles.badge}>
-                <StreakIcon look={goal.look} size={18} color={theme.onHero} />
-                <ThemedText style={[styles.badgeText, { color: theme.onHero }]}>
-                  {goal.mode === 'weekly' ? t('streak.weeksShort', { n: goal.streak }) : goal.streak}
-                </ThemedText>
-              </View>
+              // One object: a Link's child may not have a list of styles.
+              style={{ ...styles.badges, backgroundColor: theme.backgroundElement }}>
+              <AppIcon name="ruby" size={18} color={rubyInk} />
+              <ThemedText style={styles.badgeText}>{goal.totalPoints}</ThemedText>
+              <StreakIcon look={goal.look} size={18} color={goal.look === 'ice' ? iceInk : flameInk} />
+              <ThemedText style={styles.badgeText}>
+                {goal.mode === 'weekly' ? t('streak.weeksShort', { n: goal.streak }) : goal.streak}
+              </ThemedText>
               {goal.freezes > 0 && goal.look !== 'ice' && (
-                <View style={styles.badge} accessibilityLabel={t('streak.freezes', { n: goal.freezes })}>
-                  <AppIcon name="freeze" size={18} color={theme.onHero} />
-                  {goal.freezes > 1 && (
-                    <ThemedText style={[styles.badgeText, { color: theme.onHero }]}>{goal.freezes}</ThemedText>
-                  )}
+                <View accessibilityLabel={t('streak.freezes', { n: goal.freezes })}>
+                  <AppIcon name="freeze" size={16} color={iceInk} />
                 </View>
               )}
             </Pressable>
@@ -189,7 +187,7 @@ export default function HomeScreen() {
               {canReview && (
                 <Button
                   title={t('home.review.start')}
-                  variant="secondary"
+                  tone="flashcards"
                   size="small"
                   onPress={() => router.push('/review')}
                 />
@@ -208,7 +206,7 @@ export default function HomeScreen() {
                       key={deck.id}
                       accessibilityRole="button"
                       onPress={() => router.push({ pathname: '/review', params: { deckId: deck.id } })}
-                      style={[styles.chip, { backgroundColor: theme.tintSoft }]}>
+                      style={[styles.chip, { backgroundColor: theme.flashcardsSoft }]}>
                       {deck.priority && <AppIcon name="star" size={14} />}
                       <ThemedText type="small" numberOfLines={1} style={styles.shrink}>
                         {deck.name}
@@ -257,8 +255,14 @@ function streakAtRisk(goal: GoalStatus): boolean {
 const styles = StyleSheet.create({
   grow: { flex: 1 },
   shrink: { flexShrink: 1 },
-  badges: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + Spacing.one },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  badges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: Spacing.two + Spacing.one,
+    borderRadius: 999,
+  },
   badgeText: { fontSize: 15, lineHeight: 22, fontWeight: 600 },
   ask: { fontSize: 28, lineHeight: 36, fontWeight: 500 },
 

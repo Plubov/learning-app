@@ -578,6 +578,7 @@ export const en = {
   'settings.mode.light': 'Light',
   'settings.mode.dark': 'Dark',
   'settings.design': 'Design',
+  'design.original': 'Original',
   'design.lime': 'Lime',
   'design.sage': 'Sage',
   'design.stone': 'Stone',

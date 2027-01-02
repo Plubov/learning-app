@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { ActivityList } from '@/components/activity-list';
 import type { AppIconName } from '@/components/app-icon';
 import { BigNumber, HeroBlock } from '@/components/hero-block';
+import { HeroTone } from '@/components/hero-tone';
 import { IconTile } from '@/components/icon-tile';
 import { ProgressBar } from '@/components/progress-bar';
 import { Button } from '@/components/button';
@@ -19,9 +20,9 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { PressScale } from '@/components/press-scale';
-import { Radius, Spacing } from '@/constants/theme';
+import { courseHero, Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
-import { useTheme } from '@/hooks/use-theme';
+import { useTheme, useTokens } from '@/hooks/use-theme';
 import { planCourse, suggestActivities } from '@/lib/ai';
 import { progressPercent, stepLabel } from '@/lib/course-progress';
 import { dueReview, reviewStops } from '@/lib/review-stops';
@@ -39,8 +40,17 @@ import { addActivities, addActivity, loadActivities, updateActivity } from '@/li
  * tools of the course (tutor; material and homework for study courses), and
  * the whole course as a path of stops.
  */
+/** The course page; its block of colour has the course's own colour. */
 export default function CourseScreen() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
+  return (
+    <HeroTone colors={courseHero(courseId)}>
+      <Course courseId={courseId} />
+    </HeroTone>
+  );
+}
+
+function Course({ courseId }: { courseId: string }) {
   const theme = useTheme();
   const { t } = useT();
   const [planning, setPlanning] = useState(false);
@@ -444,13 +454,15 @@ function ToolCard({
   onPress: () => void;
 }) {
   const theme = useTheme();
+  const { cardShadow } = useTokens();
   return (
     <PressScale
       onPress={onPress}
       accessibilityRole="button"
       style={[
         styles.tool,
-        { backgroundColor: theme.tintSoft },
+        { backgroundColor: theme.backgroundElement },
+        cardShadow,
       ]}>
       <IconTile icon={icon} size={44} />
       <View style={styles.grow}>

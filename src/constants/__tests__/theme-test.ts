@@ -1,14 +1,20 @@
 import {
   Colors,
+  COURSE_COLOR_NAMES,
+  courseColorOf,
+  courseHero,
   DEFAULT_DESIGN,
   DESIGN_NAMES,
   DESIGNS,
   designTokens,
+  flashcardHero,
   heroIsBright,
+  ICON_TONES,
   overridesSnippet,
   Radius,
   resolveScheme,
   themeColors,
+  type HeroColors,
   type ThemeColor,
 } from '@/constants/theme';
 
@@ -26,13 +32,17 @@ describe('resolveScheme', () => {
 });
 
 describe('themeColors', () => {
-  it('starts with Lime', () => {
-    expect(DEFAULT_DESIGN).toBe('lime');
-    expect(themeColors('light')).toEqual(themeColors('light', 'lime'));
+  it('starts with Original: green buttons on a vanilla page, its block deep green in both modes', () => {
+    expect(DEFAULT_DESIGN).toBe('original');
+    const light = themeColors('light');
+    expect(light).toEqual(themeColors('light', 'original'));
+    expect(light.tint).toBe('#1B7A52');
+    expect(themeColors('dark').hero).toBe(light.hero);
+    expect(heroIsBright('light', 'original')).toBe(false);
   });
 
-  it('changes only the block of colour and the soft fill, never the black controls', () => {
-    for (const name of DESIGN_NAMES) {
+  it('keeps the black controls and the white page in the single-colour designs', () => {
+    for (const name of DESIGN_NAMES.filter((n) => n !== 'original')) {
       const colors = themeColors('light', name);
       expect(colors.hero).toBe(DESIGNS[name].hero);
       expect(colors.tint).toBe(Colors.light.tint);
@@ -103,6 +113,13 @@ const PAIRS: [ThemeColor, ThemeColor][] = [
   ['danger', 'dangerSoft'],
   ['danger', 'background'],
   ['onBar', 'bar'],
+  ['onBarActive', 'barActive'],
+  ['onFlashcards', 'flashcards'],
+  ['onFlashcardsSoft', 'flashcardsSoft'],
+  ['flashcards', 'backgroundElement'],
+  ['info', 'backgroundElement'],
+  ['tint', 'backgroundElement'],
+  ['success', 'backgroundElement'],
   ['onAccent', 'accent'],
   ['warm', 'backgroundElement'],
 ];
@@ -113,7 +130,6 @@ const STRONG: [ThemeColor, ThemeColor][] = [
   ['textSecondary', 'background'],
   ['textSecondary', 'backgroundElement'],
   ['onAccent', 'accent'],
-  ['onTint', 'tint'],
 ];
 
 describe.each(DESIGN_NAMES)('%s', (name) => {
@@ -122,5 +138,23 @@ describe.each(DESIGN_NAMES)('%s', (name) => {
     const weak = PAIRS.filter(([ink, ground]) => contrast(colors[ink], colors[ground]) < 4.5);
     expect(weak).toEqual([]);
     expect(STRONG.filter(([ink, ground]) => contrast(colors[ink], colors[ground]) < 7)).toEqual([]);
+  });
+});
+
+describe('colours with a meaning', () => {
+  const readable = (c: HeroColors) =>
+    Math.min(contrast(c.onHero, c.hero), contrast(c.heroMuted, c.hero), contrast(c.onHeroButton, c.heroButton));
+
+  it('keeps text on every course colour and on flashcards readable', () => {
+    const ids = Array.from({ length: 60 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
+    expect(new Set(ids.map(courseColorOf)).size).toBe(COURSE_COLOR_NAMES.length);
+    for (const id of ids) expect(readable(courseHero(id))).toBeGreaterThanOrEqual(4.5);
+    for (const scheme of ['light', 'dark'] as const) expect(readable(flashcardHero(scheme))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps icons clear on their tiles', () => {
+    for (const tone of Object.values(ICON_TONES)) {
+      for (const [fill, ink] of [tone.light, tone.dark]) expect(contrast(ink, fill)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

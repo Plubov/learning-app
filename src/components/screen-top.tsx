@@ -38,8 +38,8 @@ export function ScreenTop({
   const ink = filled ? theme.onHero : theme.text;
   return (
     <View style={[styles.block, filled && [styles.filled, { backgroundColor: theme.hero }]]}>
-      {/* The phone's clock and battery: dark on a bright block, also in dark mode. */}
-      {focused && filled && scheme === 'dark' && heroIsBright(scheme, design) && <StatusBar style="dark" />}
+      {/* The phone's clock and battery: dark on a bright block, light on a deep one. */}
+      {focused && filled && <StatusBar style={heroIsBright(scheme, design) ? 'dark' : 'light'} />}
       <View style={styles.inner}>
         <View style={styles.row}>
           <ThemedText

@@ -1,5 +1,10 @@
-import { designTokens, themeColors } from '@/constants/theme';
+import { createContext, useContext } from 'react';
+
+import { designTokens, themeColors, type HeroColors } from '@/constants/theme';
 import { useAppearance } from '@/lib/appearance';
+
+/** Other colours for the blocks of colour, set by HeroTone. */
+export const HeroToneContext = createContext<HeroColors | null>(null);
 
 /**
  * The app's colours: light or dark as chosen in Settings (or as the device
@@ -8,7 +13,8 @@ import { useAppearance } from '@/lib/appearance';
  */
 export function useTheme() {
   const { scheme, design, overrides } = useAppearance();
-  return themeColors(scheme, design, overrides);
+  const tone = useContext(HeroToneContext);
+  return { ...themeColors(scheme, design, overrides), ...tone };
 }
 
 /**

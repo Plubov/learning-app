@@ -3,11 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
-import { IconTile } from '@/components/icon-tile';
+import { useIconTone } from '@/components/icon-tile';
 import { PressScale } from '@/components/press-scale';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/lib/i18n';
 
 /** The flame flickers: a slow sway and swell, over and over. */
@@ -40,7 +39,7 @@ export function StreakRisk({
   daysNeeded?: number;
   now?: Date;
 }) {
-  const theme = useTheme();
+  const [fill, ink] = useIconTone('streak');
   const reduced = useReducedMotion();
   const { t } = useT();
   const router = useRouter();
@@ -51,7 +50,7 @@ export function StreakRisk({
     <PressScale
       onPress={() => router.push('/daily')}
       accessibilityRole="button"
-      style={[styles.banner, { backgroundColor: theme.tintSoft }]}>
+      style={[styles.banner, { backgroundColor: fill }]}>
       <Animated.View
         style={
           reduced
@@ -63,18 +62,18 @@ export function StreakRisk({
                 animationTimingFunction: 'ease-in-out',
               }
         }>
-        <IconTile icon="streak" size={44} />
+        <AppIcon name="streakLit" size={30} color={ink} />
       </Animated.View>
       <View style={styles.text}>
-        <ThemedText style={styles.title}>
+        <ThemedText style={[styles.title, { color: ink }]}>
           {t('streak.risk.title', { n: streak })}
         </ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText type="small">
           {t('streak.risk.left', { p: pointsLeft, h: hours })}
           {freezes > 0 ? ` · ${t('streak.risk.freeze')}` : ''}
         </ThemedText>
       </View>
-      <AppIcon name="arrow" size={20} />
+      <AppIcon name="arrow" size={20} color={ink} />
     </PressScale>
   );
 }

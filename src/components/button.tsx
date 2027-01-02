@@ -11,8 +11,8 @@ type ButtonProps = {
   title: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
-  /** 'danger' is red: deleting something. */
-  tone?: 'default' | 'danger';
+  /** 'danger' is red: deleting something. 'flashcards' is violet, like everything about them. */
+  tone?: 'default' | 'danger' | 'flashcards';
   /** In the colours of a block of colour (see HeroBlock). */
   onHero?: boolean;
   disabled?: boolean;
@@ -60,16 +60,22 @@ export function Button({
   const { radius } = useTokens();
   const primary = variant === 'primary';
   const inactive = disabled || busy;
-  const color = onHero ? theme.heroButton : tone === 'danger' ? theme.danger : theme.tint;
-  // A second-choice button has the design's colour with black text.
-  const soft = tone === 'danger' ? theme.dangerSoft : theme.accent;
-  const ink = primary
-    ? onHero
-      ? theme.onHeroButton
-      : theme.onTint
-    : tone === 'danger'
-      ? theme.danger
-      : theme.onAccent;
+  // [fill, text] of a main and of a second-choice button.
+  const [main, soft] = {
+    default: [
+      [theme.tint, theme.onTint],
+      [theme.accent, theme.onAccent],
+    ],
+    danger: [
+      [theme.danger, theme.onTint],
+      [theme.dangerSoft, theme.danger],
+    ],
+    flashcards: [
+      [theme.flashcards, theme.onFlashcards],
+      [theme.flashcardsSoft, theme.onFlashcardsSoft],
+    ],
+  }[tone];
+  const [fill, ink] = !primary ? soft : onHero ? [theme.heroButton, theme.onHeroButton] : main;
   const iconSize = size === 'normal' ? 20 : size === 'small' ? 18 : 16;
 
   return (
@@ -82,7 +88,7 @@ export function Button({
       style={[
         styles.button,
         { borderRadius: radius.button },
-        primary ? { backgroundColor: color } : { backgroundColor: soft },
+        { backgroundColor: fill },
         (icon || arrow) && styles.withIcon,
         size === 'small' && styles.small,
         size === 'mini' && styles.mini,

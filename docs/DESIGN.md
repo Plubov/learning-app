@@ -2,14 +2,17 @@
 
 ## Style
 
-**Current style: C3** (chosen by Carlos on 2027-01-02 from the mock-ups in
+**Current style: C3 layout with the colours of D1** (chosen by Carlos on 2027-01-02 from the mock-ups in
 the Claude artifact "Learning app redesign options",
-https://claude.ai/artifact/4kURXabmu51vN5tLjx1pgf, rounds 2, 4 and 5). It
+https://claude.ai/artifact/4kURXabmu51vN5tLjx1pgf, rounds 2, 4 and 5). A
+version in one colour plus black was live for a few hours; Carlos found it
+too monotone and asked for the colours from before in the new layout. It
 replaced D1 "Bold, calmer" (2026-12-15), whose raised buttons, rounded
 font, cream page and pastel cards looked like a toy.
 
-- **Black controls on a white page.** Main buttons, progress bars, the
-  menu bar and "my choice" are black (light grey-white in dark mode).
+- **One strong colour for controls**: green in the default design Original,
+  black (light in dark mode) in the eight single-colour designs: main
+  buttons, progress bars, "my choice".
 - **The design's colour for everything second** (Carlos, 2027-01-02: more
   colour, more buttons, more contrast): second-choice buttons, icon tiles,
   the open tab and the − / + buttons are filled with it (`accent`), small
@@ -22,8 +25,13 @@ font, cream page and pastel cards looked like a toy.
 - **Big numbers and words**: "13 min", "50 %", the Korean word of a question.
 - **Lists with thin lines** instead of cards where possible; cards have a
   thin line instead of a shadow.
-- **Green and red mean only right and wrong.** No other colours, except in
-  rewards (rubies, flame, medals), which stay colourful on purpose.
+- **Colours with a meaning, the same in every design**: flashcards and
+  reviews violet, today's goal orange, the streak warning warm orange, each
+  course and project its own pastel (`courseColorOf`, from its id), icon
+  tiles by what they stand for (`ICON_TONES`, `icon-tile.tsx`), numbers on
+  Stats (reviews in the button colour, new words violet, memory and coming
+  up blue, time and learning warm, known green). Right is green, wrong red.
+  Rewards (rubies, flame, medals) are the most colourful.
 
 ## Where the values live
 
@@ -45,8 +53,10 @@ light and dark.
 
 ## Designs
 
-Settings → Appearance: "like the device", light or dark, and one of eight
-designs, each shown as a small screen: **Lime** (the default), Sage, Stone,
+Settings → Appearance: "like the device", light or dark, and one of nine
+designs, each shown as a small screen: **Original** (the default: green
+buttons, a deep green block, a vanilla page with white cards, a white menu
+bar; its own values in `light` and `dark` of its entry), Lime, Sage, Stone,
 Sky, Lilac, Rose, Sun, Coral. A design changes the block of colour and the
 `accent` and its washes; black, white, green and red stay. Lime, Sun and Coral keep their
 bright block in dark mode (with a black button on it); the others have a
@@ -59,6 +69,8 @@ is one more entry in `DESIGNS` plus its name in the four languages.
 - `ScreenTop`: the top of a tab: title, something small on the right, the
   settings button; `filled` makes it the screen's block of colour. Given to
   `Screen` as `top`.
+- `HeroTone`: gives the blocks inside it other colours than the design's (a
+  course's pastel with `courseHero(id)`, flashcards with `flashcardHero`).
 - `HeroBlock`, `BigNumber`: a block of colour inside a page, a large number
   with its unit. `Button onHero`, `ProgressBar onHero` for what stands on it.
 - `PromptBlock`: the question of an exercise in its block; the shorter the
@@ -66,13 +78,13 @@ is one more entry in `DESIGNS` plus its name in the four languages.
   each other (`ChoiceExercise`).
 - `ListRows`: children with a thin line between them.
 - `Button`: main (black), `variant="secondary"` (the design's colour), `tone="danger"`
-  (red, deleting), `arrow` for the button that leads on, `size="small"` or `"mini"`.
+  (red, deleting) or `"flashcards"` (violet), `arrow` for the button that leads on, `size="small"` or `"mini"`.
 - `ChoiceChips`: one of a few.
 
 ## Rules kept from the learning screens
 
-- "Selected" and "correct" must never look alike: a selected answer has a
-  black edge (a word tile is filled black); a right one is green with a
+- "Selected" and "correct" must never look alike: a selected answer is
+  filled with the button colour; a right one is light green with a green edge with a
   tick, a wrong one red with a cross.
 - Dark mode has its own values for every key.
 
@@ -95,7 +107,8 @@ settles on the nearest slide after scrolling, since the web ignores
 ## Icons
 
 `src/components/app-icon.tsx`, `<AppIcon name="lesson" size={24} />`: thin
-line icons on a 24 × 24 grid in the colour of the text beside them, for
+line icons on a 24 × 24 grid in the colour of the text beside them or, on
+an `IconTile`, in the colour of what they stand for, for
 everything in the app. Rewards use `RewardIcon` (`reward-icon.tsx`): ruby,
 flame, medal and star in colour ("soft gradient", `ICON_COLORS`, from
 `docs/design/icon-shapes.html`). No emoji in the app's own texts.
@@ -111,7 +124,7 @@ block of colour.
 
 ## Tab bar
 
-A floating black pill above the bottom edge
+A floating pill (white in Original, black in the other designs) above the bottom edge
 (`src/components/floating-tab-bar.tsx`), drawn over every signed-in screen,
 not only the four tabs. The open tab is a pill in the design's colour with its icon and name;
 the others are icons only (screen readers still read their names). On a

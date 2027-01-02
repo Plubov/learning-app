@@ -13,7 +13,9 @@ import {
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 const MODE_KEY = 'appearance_mode';
-const DESIGN_KEY = 'appearance_design';
+// A new name on 2027-01-02, when Original became the default: an earlier
+// choice among the single-colour designs is not taken over.
+const DESIGN_KEY = 'appearance_design_2';
 const OVERRIDES_KEY = 'design_overrides';
 
 type Appearance = {

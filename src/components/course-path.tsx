@@ -150,6 +150,7 @@ export function CoursePath({
                   key={`review-${stop.afterId}`}
                   {...placement}
                   state={state}
+                  review
                   icon={state === 'done' ? '✓' : '↻'}
                   title={t('stop.title')}
                   status={
@@ -184,6 +185,7 @@ export function CoursePath({
 
 function Stop({
   state,
+  review,
   icon,
   title,
   status,
@@ -195,6 +197,8 @@ function Stop({
   onPress,
 }: {
   state: StopState;
+  /** A review stop: violet, like everything that repeats what was learned. */
+  review?: boolean;
   icon: string;
   title: string;
   status: string;
@@ -210,7 +214,8 @@ function Stop({
   const theme = useTheme();
   const current = state === 'current';
   const size = current ? CURRENT_STOP : STOP;
-  const accent = theme.tint;
+  const accent = review ? theme.flashcards : theme.tint;
+  const accentSoft = review ? theme.flashcardsSoft : theme.tintSoft;
 
   // The current stop breathes, so the eye lands on it first.
   const [pulse] = useState(() => new Animated.Value(0));
@@ -227,9 +232,9 @@ function Stop({
   }, [current, pulse]);
 
   const colors = {
-    done: { backgroundColor: theme.accent, borderColor: theme.accent },
+    done: { backgroundColor: theme.success, borderColor: theme.success },
     current: { backgroundColor: accent, borderColor: accent },
-    open: { backgroundColor: theme.tintSoft, borderColor: accent },
+    open: { backgroundColor: accentSoft, borderColor: accent },
     ahead: { backgroundColor: theme.backgroundElement, borderColor: theme.border },
   }[state];
 
@@ -244,7 +249,7 @@ function Stop({
           style={[
             styles.dot,
             {
-              backgroundColor: state === 'done' ? theme.accent : theme.border,
+              backgroundColor: state === 'done' ? theme.success : theme.border,
               top: ROW / 2 + dot.y * ROW - 4,
               marginLeft: dot.x * STEP - 4,
             },
@@ -274,7 +279,7 @@ function Stop({
         )}
         <View style={[styles.stop, colors, { width: size, height: size, borderRadius: size / 2 }]}>
           <ThemedText
-            style={[current ? styles.stopIconLarge : styles.stopIcon, state === 'done' ? { color: theme.onAccent } : current && { color: theme.onTint }]}
+            style={[current ? styles.stopIconLarge : styles.stopIcon, (state === 'done' || current) && { color: theme.onTint }]}
             themeColor={state === 'ahead' ? 'textSecondary' : 'text'}>
             {icon}
           </ThemedText>
