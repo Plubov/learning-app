@@ -496,11 +496,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
             <PointsBadge points={points} lucky={lucky} />
           </View>
           {autoplay !== null && (
-            <Pressable onPress={toggleAutoplay} accessibilityRole="button" hitSlop={Spacing.two}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t(autoplay ? 'review.autoOn' : 'review.autoOff')}
-              </ThemedText>
-            </Pressable>
+            <Button size="mini" variant="secondary" title={t(autoplay ? 'review.autoOn' : 'review.autoOff')} onPress={toggleAutoplay} />
           )}
         </View>
         {(offline || outbox.waiting > 0 || outbox.rejected > 0) && (

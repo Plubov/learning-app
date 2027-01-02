@@ -489,6 +489,8 @@ export const ko: Record<TextKey, string> = {
   'achievement.focus': '집중 {n}시간',
   'achievement.lucky': '행운의 답 {n}번',
   'goal.streak': '{n}일 연속',
+  'stats.daysRow': '일 연속',
+  'stats.weeksRow': '주 연속',
   'stats.today': '오늘',
   'stats.reviews': '복습',
   'stats.newWords': '새 단어',

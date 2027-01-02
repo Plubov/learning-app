@@ -5,6 +5,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { AppIcon } from '@/components/app-icon';
+import { Button } from '@/components/button';
 import { PressScale } from '@/components/press-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -149,15 +150,14 @@ export function ActivityList({ activities, spentMs, onToggle, onOpen, onStart, o
             autoFocus
           />
         ) : (
-          <Pressable
+          <Button
+            title={t('activity.add')}
+            icon="plus"
+            variant="secondary"
+            size="mini"
+            align="flex-start"
             onPress={() => setAdding(true)}
-            accessibilityRole="button"
-            hitSlop={Spacing.two}
-            style={styles.add}>
-            <ThemedText type="smallBold" style={{ color: theme.tint }}>
-              ＋ {t('activity.add')}
-            </ThemedText>
-          </Pressable>
+          />
         ))}
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
     </View>

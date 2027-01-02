@@ -133,16 +133,8 @@ export function SuggestionDraft({ label, suggest, add }: Props) {
         disabled={kept.length === 0}
       />
       <View style={styles.links}>
-        <Pressable onPress={ask} disabled={loading} accessibilityRole="button" hitSlop={Spacing.two}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {loading ? t('suggest.thinking') : t('suggest.again')}
-          </ThemedText>
-        </Pressable>
-        <Pressable onPress={() => setDraft(null)} accessibilityRole="button" hitSlop={Spacing.two}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t('suggest.discard')}
-          </ThemedText>
-        </Pressable>
+        <Button size="mini" variant="secondary" title={loading ? t('suggest.thinking') : t('suggest.again')} icon="review" onPress={ask} disabled={loading} />
+        <Button size="mini" variant="secondary" title={t('suggest.discard')} onPress={() => setDraft(null)} />
       </View>
     </ThemedView>
   );

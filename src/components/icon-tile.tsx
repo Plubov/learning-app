@@ -10,7 +10,7 @@ type Props = {
   label?: string;
   /** One of the app's icons, drawn instead of a label. */
   icon?: AppIconName;
-  /** Background colour; a soft one, e.g. tintSoft or successSoft. */
+  /** Background colour; the design's colour unless given. */
   background?: ThemeColor;
   /** Colour of the icon, letter or sign (emoji keep their own colours). */
   color?: ThemeColor;
@@ -23,7 +23,7 @@ type Props = {
  * The small coloured square in front of a list row or an answer, as in the
  * design template: a soft background with an icon or letter in the middle.
  */
-export function IconTile({ label, icon, background = 'tintSoft', color = 'tint', size = 36, round }: Props) {
+export function IconTile({ label, icon, background = 'accent', color = 'onAccent', size = 36, round }: Props) {
   const theme = useTheme();
   return (
     <View

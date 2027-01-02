@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AchievementGrid } from '@/components/achievements';
-import { AppIcon, type AppIconName } from '@/components/app-icon';
+import { AppIcon } from '@/components/app-icon';
 import { PressScale } from '@/components/press-scale';
+import { BigNumber } from '@/components/hero-block';
 import { Screen } from '@/components/screen';
 import { ScreenTop } from '@/components/screen-top';
 import { ThemedText } from '@/components/themed-text';
@@ -78,14 +79,14 @@ export default function StatsScreen() {
 
   if (error) {
     return (
-      <Screen top={<ScreenTop title={t('tabs.stats')} />}>
+      <Screen top={<StatsTop status={goalStatus} />} filledTop>
         <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>
       </Screen>
     );
   }
   if (loading || !stats) {
     return (
-      <Screen top={<ScreenTop title={t('tabs.stats')} />}>
+      <Screen top={<StatsTop status={goalStatus} />} filledTop>
         <ThemedText themeColor="textSecondary">{t('common.loading')}</ThemedText>
       </Screen>
     );
@@ -102,12 +103,12 @@ export default function StatsScreen() {
   );
 
   return (
-    <Screen top={<ScreenTop title={t('tabs.stats')} />}>
+    <Screen top={<StatsTop status={goalStatus} />} filledTop>
       {goalStatus && <DailyGoal status={goalStatus} />}
 
       {achievements && achievements.length > 0 && <AchievementGrid achievements={achievements} />}
 
-      <ThemedText type="smallBold">{t('stats.today')}</ThemedText>
+      <ThemedText style={styles.section}>{t('stats.today')}</ThemedText>
       <View style={styles.tiles}>
         <Tile value={today.reviews} label={t('stats.reviews')} />
         <Tile value={today.new_items} label={t('stats.newWords')} />
@@ -119,7 +120,7 @@ export default function StatsScreen() {
         <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} />
       </View>
 
-      <ThemedText type="smallBold">{t('stats.lastDays', { n: CHART_DAYS })}</ThemedText>
+      <ThemedText style={styles.section}>{t('stats.lastDays', { n: CHART_DAYS })}</ThemedText>
       <ThemedView type="backgroundElement" style={styles.chartBox}>
         <View style={[styles.chart, { height: CHART_HEIGHT + 16 }]}>
           {days.map((day, index) => (
@@ -144,14 +145,14 @@ export default function StatsScreen() {
         </ThemedText>
       </ThemedView>
 
-      <ThemedText type="smallBold">{t('stats.words')}</ThemedText>
+      <ThemedText style={styles.section}>{t('stats.words')}</ThemedText>
       <View style={styles.tiles}>
         <Tile value={items.known} label={t('stats.known')} />
         <Tile value={items.learning} label={t('stats.learning')} />
         <Tile value={items.not_started} label={t('stats.notStarted')} />
       </View>
 
-      <ThemedText type="smallBold">{t('stats.comingUp')}</ThemedText>
+      <ThemedText style={styles.section}>{t('stats.comingUp')}</ThemedText>
       <View style={styles.tiles}>
         <Tile value={due.tomorrow} label={t('stats.tomorrow')} />
         <Tile value={due.next_7_days} label={t('stats.next7')} />
@@ -165,8 +166,41 @@ export default function StatsScreen() {
   );
 }
 
+/** The block of colour: the streak in big numbers, then the rubies and the longest streak. */
+function StatsTop({ status }: { status: GoalStatus | null }) {
+  const theme = useTheme();
+  const { t } = useT();
+  const facts = status && [
+    { value: status.todayPoints, label: t('stats.pointsToday') },
+    { value: status.totalPoints, label: t('stats.pointsTotal') },
+    { value: status.longest, label: t('stats.longest') },
+  ];
+  return (
+    <ScreenTop filled title={t('tabs.stats')}>
+      {status && facts && (
+        <>
+          <BigNumber
+            value={String(status.streak)}
+            unit={t(status.mode === 'weekly' ? 'stats.weeksRow' : 'stats.daysRow')}
+          />
+          <View style={styles.facts}>
+            {facts.map((fact) => (
+              <View key={fact.label} style={styles.grow}>
+                <ThemedText style={[styles.fact, { color: theme.onHero }]}>{fact.value}</ThemedText>
+                <ThemedText type="small" style={{ color: theme.heroMuted }}>
+                  {fact.label}
+                </ThemedText>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+    </ScreenTop>
+  );
+}
+
 /**
- * Streak and points tiles, and the − / + controls for the two daily goals:
+ * The − / + controls for the two daily goals:
  * reviews per day and points per day.
  */
 function DailyGoal({ status }: { status: GoalStatus }) {
@@ -218,24 +252,8 @@ function DailyGoal({ status }: { status: GoalStatus }) {
 
   return (
     <>
-      <ThemedText type="smallBold">{t('stats.dailyGoal')}</ThemedText>
-      <View style={styles.tiles}>
-        <Tile
-          icon="streak"
-          value={status.streak}
-          label={
-            status.streak === 0
-              ? t('stats.noStreak')
-              : status.mode === 'weekly'
-                ? t('streak.weeks', { n: status.streak })
-                : t('goal.streak', { n: status.streak })
-          }
-        />
-        <Tile value={status.longest} label={t('stats.longest')} />
-        <Tile icon="ruby" value={status.todayPoints} label={t('stats.pointsToday')} />
-        <Tile icon="ruby" value={status.totalPoints} label={t('stats.pointsTotal')} />
-      </View>
-      <ThemedView type="backgroundElement" style={styles.goalRow}>
+      <ThemedText style={styles.section}>{t('stats.dailyGoal')}</ThemedText>
+      <ThemedView type="tintSoft" style={styles.goalRow}>
         <StepButton
           label="−"
           onPress={() => changePoints(-POINTS_STEP)}
@@ -253,7 +271,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
           disabled={pointsGoal >= MAX_DAILY_POINTS}
         />
       </ThemedView>
-      <ThemedView type="backgroundElement" style={styles.goalRow}>
+      <ThemedView type="tintSoft" style={styles.goalRow}>
         <StepButton label="−" onPress={() => change(-GOAL_STEP)} disabled={goal <= MIN_DAILY_GOAL} />
         <View style={styles.goalText}>
           <ThemedText style={styles.tileValue}>{goal}</ThemedText>
@@ -267,7 +285,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
         {t('stats.goalExplain')}
       </ThemedText>
 
-      <ThemedText type="smallBold">{t('streak.kind')}</ThemedText>
+      <ThemedText style={styles.section}>{t('streak.kind')}</ThemedText>
       <View style={styles.modeRow}>
         {(['daily', 'weekly'] as const).map((option) => (
           <PressScale
@@ -287,7 +305,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
         ))}
       </View>
       {mode === 'weekly' && (
-        <ThemedView type="backgroundElement" style={styles.goalRow}>
+        <ThemedView type="tintSoft" style={styles.goalRow}>
           <StepButton
             label="−"
             onPress={() => changeStreak('weekly', weeklyDays - 1)}
@@ -327,8 +345,8 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
       accessibilityRole="button"
       accessibilityLabel={t(props.label === '+' ? 'stats.raise' : 'stats.lower')}
       small
-      style={[styles.step, { borderColor: theme.border }, props.disabled && styles.dimmed]}>
-      <ThemedText style={styles.stepLabel}>{props.label}</ThemedText>
+      style={[styles.step, { backgroundColor: theme.accent }, props.disabled && styles.dimmed]}>
+      <ThemedText style={[styles.stepLabel, { color: theme.onAccent }]}>{props.label}</ThemedText>
     </PressScale>
   );
 }
@@ -337,16 +355,13 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
 function Tile({
   value,
   label,
-  icon,
-}: {
+  }: {
   value: number | string;
   label: string;
-  icon?: AppIconName;
 }) {
   return (
-    <ThemedView type="backgroundElement" style={styles.tile}>
+    <ThemedView type="tintSoft" style={styles.tile}>
       <View style={styles.tileRow}>
-        {icon && <AppIcon name={icon} size={20} />}
         <ThemedText style={styles.tileValue}>{value}</ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
@@ -357,6 +372,9 @@ function Tile({
 }
 
 const styles = StyleSheet.create({
+  section: { fontSize: 20, lineHeight: 26, fontWeight: 600, marginTop: Spacing.two },
+  facts: { flexDirection: 'row', gap: Spacing.three },
+  fact: { fontSize: 24, lineHeight: 30, fontWeight: 600 },
   modeRow: { flexDirection: 'row', gap: Spacing.two },
   mode: {
     flex: 1,
@@ -395,7 +413,6 @@ const styles = StyleSheet.create({
   step: {
     width: 48,
     height: 48,
-    borderWidth: 1,
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',

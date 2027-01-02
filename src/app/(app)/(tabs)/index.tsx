@@ -9,6 +9,7 @@ import { ChallengeList } from '@/components/challenge-list';
 import { StreakRisk } from '@/components/streak-risk';
 import { DailyHero } from '@/components/daily-hero';
 import { GoalRow } from '@/components/goal-row';
+import { IconTile } from '@/components/icon-tile';
 import { ListRows } from '@/components/list-rows';
 import { Screen } from '@/components/screen';
 import { ScreenTop } from '@/components/screen-top';
@@ -178,6 +179,7 @@ export default function HomeScreen() {
           {goal && <GoalRow goal={goal} />}
           <View style={styles.rowBlock}>
             <View style={styles.cardHead}>
+              <IconTile icon="cards" size={40} />
               <View style={styles.grow}>
                 <ThemedText style={styles.cardTitle}>{t('home.review.title')}</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
@@ -218,14 +220,13 @@ export default function HomeScreen() {
             )}
           </View>
           <View style={styles.sectionHead}>
-            <ThemedText style={[styles.cardTitle, styles.grow]}>{t('challenge.title')}</ThemedText>
-            <Link href="/challenges" asChild>
-              <Pressable accessibilityRole="link" hitSlop={Spacing.two}>
-                <ThemedText type="small" style={styles.link}>
-                  {t('challenge.all')}
-                </ThemedText>
-              </Pressable>
-            </Link>
+            <ThemedText style={[styles.sectionTitle, styles.grow]}>{t('challenge.title')}</ThemedText>
+            <Button
+              title={t('challenge.all')}
+              variant="secondary"
+              size="mini"
+              onPress={() => router.push('/challenges')}
+            />
           </View>
         </ListRows>
         <ChallengeList limit={3} onCollected={reloadGoal} />
@@ -258,17 +259,17 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + Spacing.one },
   badge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
-  badgeText: { fontSize: 15, lineHeight: 22, fontWeight: 500 },
+  badgeText: { fontSize: 15, lineHeight: 22, fontWeight: 600 },
   ask: { fontSize: 28, lineHeight: 36, fontWeight: 500 },
 
   // The list stands a little further in than cards do, like the block above.
   list: { paddingHorizontal: Spacing.two, paddingTop: Spacing.three, gap: Spacing.three },
   rowBlock: { gap: Spacing.three },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  link: { textDecorationLine: 'underline' },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 600 },
   card: { padding: Spacing.three, borderRadius: Radius.card, gap: Spacing.three },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  cardTitle: { fontWeight: 500 },
+  cardTitle: { fontWeight: 600 },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {

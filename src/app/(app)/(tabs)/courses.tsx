@@ -109,16 +109,24 @@ export default function CoursesScreen() {
               accessibilityRole="switch"
               accessibilityState={{ checked: deck.priority }}
               accessibilityLabel={t('deck.priority')}
-              hitSlop={Spacing.two}>
-              <AppIcon name={deck.priority ? 'star' : 'starOutline'} size={24} />
+              style={[styles.switch, { backgroundColor: deck.priority ? theme.accent : theme.tintSoft }]}>
+              <AppIcon
+                name={deck.priority ? 'star' : 'starOutline'}
+                size={20}
+                color={deck.priority ? theme.onAccent : theme.text}
+              />
             </Pressable>
             <Pressable
               onPress={() => changeDeck(deck.id, { active: !deck.active })}
               accessibilityRole="switch"
               accessibilityState={{ checked: deck.active }}
               accessibilityLabel={t('deck.active')}
-              hitSlop={Spacing.two}>
-              <AppIcon name={deck.active ? 'check' : 'pause'} size={24} />
+              style={[styles.switch, { backgroundColor: deck.active ? theme.accent : theme.tintSoft }]}>
+              <AppIcon
+                name={deck.active ? 'check' : 'pause'}
+                size={20}
+                color={deck.active ? theme.onAccent : theme.text}
+              />
             </Pressable>
           </View>
         ))}
@@ -143,13 +151,7 @@ function Section({
     <View style={styles.section}>
       <View style={styles.spread}>
         <ThemedText style={styles.sectionTitle}>{title}</ThemedText>
-        <Link href={href} asChild>
-          <Pressable accessibilityRole="button" hitSlop={Spacing.two}>
-            <ThemedText type="small" style={styles.link}>
-              {t('common.new')}
-            </ThemedText>
-          </Pressable>
-        </Link>
+        <Button title={t('common.new')} icon="plus" variant="secondary" size="mini" onPress={() => router.push(href)} />
       </View>
       {children}
     </View>
@@ -161,15 +163,15 @@ const styles = StyleSheet.create({
   spread: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Spacing.two },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   cardTitle: { fontSize: 18, lineHeight: 26, fontWeight: 600 },
-  link: { textDecorationLine: 'underline' },
   section: { gap: Spacing.three },
-  sectionTitle: { fontWeight: 500 },
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: 600 },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: Spacing.two,
   },
-  rowTitle: { fontSize: 16, lineHeight: 24, fontWeight: 500, flexShrink: 1 },
+  rowTitle: { fontSize: 16, lineHeight: 24, fontWeight: 600, flexShrink: 1 },
+  switch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   paused: { opacity: 0.55 },
 });

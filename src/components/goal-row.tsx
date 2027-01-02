@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
+import { IconTile } from '@/components/icon-tile';
 import { ProgressBar } from '@/components/progress-bar';
 import { StreakIcon } from '@/components/streak-icon';
+import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { TrendChart } from '@/components/trend-chart';
 import { UnfoldCard } from '@/components/unfold-card';
@@ -31,7 +33,9 @@ export function GoalRow({ goal }: { goal: GoalStatus }) {
     <UnfoldCard
       hint={t('trend.hint')}
       header={
-        <View style={styles.head}>
+        <View style={styles.withIcon}>
+          <IconTile icon="goal" size={40} />
+          <View style={styles.head}>
           <View style={[styles.row, styles.spread]}>
             <View style={styles.row}>
               <ThemedText style={styles.title}>{t('home.goalRow')}</ThemedText>
@@ -47,6 +51,7 @@ export function GoalRow({ goal }: { goal: GoalStatus }) {
             {' · '}
             {t('home.today.reviews', { done: goal.todayReviews, goal: goal.goal })}
           </ThemedText>
+          </View>
         </View>
       }>
       <View style={styles.row}>
@@ -73,23 +78,16 @@ export function GoalRow({ goal }: { goal: GoalStatus }) {
       <ThemedText type="small" themeColor="textSecondary">
         {t('home.today.hint')}
       </ThemedText>
-      <Pressable
-        onPress={() => router.navigate('/stats')}
-        accessibilityRole="link"
-        hitSlop={Spacing.two}
-        style={styles.link}>
-        <ThemedText type="smallBold" style={{ color: theme.tint }}>
-          {t('trend.allStats')}
-        </ThemedText>
-      </Pressable>
+      <Button size="mini" align="flex-end" variant="secondary" title={t('trend.allStats')} onPress={() => router.navigate('/stats')} />
     </UnfoldCard>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { gap: Spacing.two },
-  title: { fontWeight: 500 },
-  count: { fontWeight: 500 },
+  withIcon: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  head: { flex: 1, gap: Spacing.two },
+  title: { fontWeight: 600 },
+  count: { fontWeight: 600 },
   spread: { justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   link: { alignSelf: 'flex-end' },

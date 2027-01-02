@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
@@ -121,11 +121,7 @@ export default function SignUpScreen() {
           ) : (
             <>
               <Button title={t('signIn.create')} onPress={signUp} disabled={!filled || busy} busy={busy} />
-              <Pressable onPress={back} accessibilityRole="button" hitSlop={Spacing.two} style={styles.link}>
-                <ThemedText type="small" style={{ color: theme.tint }}>
-                  {t('signUp.haveAccount')}
-                </ThemedText>
-              </Pressable>
+              <Button size="mini" align="center" variant="secondary" title={t('signUp.haveAccount')} onPress={back} />
             </>
           )}
         </View>

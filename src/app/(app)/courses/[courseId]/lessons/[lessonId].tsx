@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { HeroBlock } from '@/components/hero-block';
@@ -278,37 +278,9 @@ export default function LessonScreen() {
 
       {lesson.started && (
         <View style={styles.extras}>
-          <Pressable
-            onPress={() => open(lesson, 'teach')}
-            disabled={busy}
-            accessibilityRole="button"
-            hitSlop={Spacing.two}
-            style={({ pressed }) => (pressed || busy) && styles.dimmed}>
-            <ThemedText type="small" style={styles.link}>
-              {t('session.teachAgain')}
-            </ThemedText>
-          </Pressable>
-          <Pressable
-            onPress={() => extra(lesson)}
-            disabled={busy}
-            accessibilityRole="button"
-            hitSlop={Spacing.two}
-            style={({ pressed }) => (pressed || busy) && styles.dimmed}>
-            <ThemedText type="small" style={styles.link}>
-              {t('lesson.extra')}
-            </ThemedText>
-          </Pressable>
-          <Pressable
-            onPress={() => setRegen(regen === 'ask' ? null : 'ask')}
-            disabled={busy}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: regen === 'ask' }}
-            hitSlop={Spacing.two}
-            style={({ pressed }) => (pressed || busy) && styles.dimmed}>
-            <ThemedText type="small" style={styles.link}>
-              {t('lesson.regenerate')}
-            </ThemedText>
-          </Pressable>
+          <Button size="mini" variant="secondary" title={t('session.teachAgain')} icon="lesson" onPress={() => open(lesson, 'teach')} disabled={busy} />
+          <Button size="mini" variant="secondary" title={t('lesson.extra')} icon="plus" onPress={() => extra(lesson)} disabled={busy} />
+          <Button size="mini" variant="secondary" title={t('lesson.regenerate')} icon="review" onPress={() => setRegen(regen === 'ask' ? null : 'ask')} disabled={busy} expanded={regen === 'ask'} />
         </View>
       )}
       {regen === 'ask' && !busy && (

@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 
+import { AppIcon } from '@/components/app-icon';
 import { ProjectRoadmap, type RoadmapActions } from '@/components/project-roadmap';
 import { TimeBanner } from '@/components/time-banner';
 import { TimeGoalCard } from '@/components/time-goal-card';
@@ -114,7 +115,7 @@ export default function ProjectScreen() {
               accessibilityRole="button"
               accessibilityLabel={t('project.settings')}
               hitSlop={Spacing.three}>
-              <ThemedText style={styles.gear}>⚙︎</ThemedText>
+              <AppIcon name="settings" />
             </Pressable>
           ),
         }}
@@ -136,7 +137,3 @@ export default function ProjectScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  gear: { fontSize: 22, lineHeight: 28, paddingHorizontal: Spacing.two },
-});

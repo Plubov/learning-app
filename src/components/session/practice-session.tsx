@@ -584,11 +584,7 @@ export function PracticeSession({
     !inTest &&
     teachFor?.(exercise.itemId) !== undefined;
   const teachLink = canTeach && (
-    <PressScale onPress={teachAgain} accessibilityRole="button" hitSlop={Spacing.two} style={styles.smallLink}>
-      <ThemedText type="small" style={{ color: theme.tint }}>
-        {t('session.teachAgain')}
-      </ThemedText>
-    </PressScale>
+    <Button size="mini" align="center" variant="secondary" title={t('session.teachAgain')} icon="lesson" onPress={teachAgain} />
   );
 
   // Lesson pages go back one page, as long as the page before is not an exercise.
@@ -632,15 +628,7 @@ export function PracticeSession({
             (overrulable || (!verdict.correct && teachLink)) && (
               <View style={styles.links}>
                 {overrulable && (
-                  <PressScale
-                    onPress={overrule}
-                    accessibilityRole="button"
-                    hitSlop={Spacing.two}
-                    style={styles.smallLink}>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('feedback.iWasRight')}
-                    </ThemedText>
-                  </PressScale>
+                  <Button size="mini" align="center" variant="secondary" title={t('feedback.iWasRight')} onPress={overrule} />
                 )}
                 {!verdict.correct && teachLink}
               </View>

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 
 import { AppIcon } from '@/components/app-icon';
+import { IconTile } from '@/components/icon-tile';
 import { PressScale } from '@/components/press-scale';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -62,7 +63,7 @@ export function StreakRisk({
                 animationTimingFunction: 'ease-in-out',
               }
         }>
-        <AppIcon name="streak" size={28} />
+        <IconTile icon="streak" size={44} />
       </Animated.View>
       <View style={styles.text}>
         <ThemedText style={styles.title}>
@@ -87,5 +88,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
   },
   text: { flex: 1, gap: 2 },
-  title: { fontSize: 16, lineHeight: 22, fontWeight: 500 },
+  title: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
 });

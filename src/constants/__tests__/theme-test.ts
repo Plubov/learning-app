@@ -103,8 +103,17 @@ const PAIRS: [ThemeColor, ThemeColor][] = [
   ['danger', 'dangerSoft'],
   ['danger', 'background'],
   ['onBar', 'bar'],
-  ['onBarActive', 'barActive'],
+  ['onAccent', 'accent'],
   ['warm', 'backgroundElement'],
+];
+
+/** Everyday text, also the secondary one, is held to the strict level. */
+const STRONG: [ThemeColor, ThemeColor][] = [
+  ['text', 'background'],
+  ['textSecondary', 'background'],
+  ['textSecondary', 'backgroundElement'],
+  ['onAccent', 'accent'],
+  ['onTint', 'tint'],
 ];
 
 describe.each(DESIGN_NAMES)('%s', (name) => {
@@ -112,5 +121,6 @@ describe.each(DESIGN_NAMES)('%s', (name) => {
     const colors = themeColors(scheme, name);
     const weak = PAIRS.filter(([ink, ground]) => contrast(colors[ink], colors[ground]) < 4.5);
     expect(weak).toEqual([]);
+    expect(STRONG.filter(([ink, ground]) => contrast(colors[ink], colors[ground]) < 7)).toEqual([]);
   });
 });

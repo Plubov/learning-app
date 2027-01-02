@@ -491,6 +491,8 @@ export const en = {
   'achievement.focus': '{n} hours of focus',
   'achievement.lucky': '{n} lucky answers',
   'goal.streak': '{n}-day streak',
+  'stats.daysRow': 'days in a row',
+  'stats.weeksRow': 'weeks in a row',
   'stats.today': 'Today',
   'stats.reviews': 'reviews',
   'stats.newWords': 'new words',

@@ -1,6 +1,6 @@
 import { AppIcon } from '@/components/app-icon';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { KoreanTextField } from '@/components/korean-text-field';
@@ -282,20 +282,9 @@ export function TalkExercise({
         </ThemedView>
       </View>
       <View style={styles.links}>
-        <Pressable onPress={onReplay} accessibilityRole="button" hitSlop={Spacing.two}>
-          <ThemedText type="small" style={{ color: theme.tint }}>
-            {t('common.readAloud')}
-          </ThemedText>
-        </Pressable>
+        <Button size="mini" variant="secondary" title={t('common.readAloud')} icon="sound" onPress={onReplay} />
         {!showTranslation && (
-          <Pressable
-            onPress={() => setShowTranslation(true)}
-            accessibilityRole="button"
-            hitSlop={Spacing.two}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              {t('talk.translate')}
-            </ThemedText>
-          </Pressable>
+          <Button size="mini" variant="secondary" title={t('talk.translate')} onPress={() => setShowTranslation(true)} />
         )}
       </View>
       {free ? (
@@ -339,11 +328,7 @@ export function TalkExercise({
             onSubmit={(typed) => judge([typed], false)}
           />
           {micAvailable && (
-            <Pressable onPress={() => setTyping(false)} accessibilityRole="button" hitSlop={Spacing.two}>
-              <ThemedText type="small" style={{ color: theme.tint }}>
-                {t('talk.speakInstead')}
-              </ThemedText>
-            </Pressable>
+            <Button size="mini" align="center" variant="secondary" title={t('talk.speakInstead')} icon="mic" onPress={() => setTyping(false)} />
           )}
         </>
       ) : (
@@ -374,11 +359,7 @@ export function TalkExercise({
           <ThemedText type="small" themeColor="textSecondary">
             {isListening ? t('talk.listening') : t('talk.speak')}
           </ThemedText>
-          <Pressable onPress={() => setTyping(true)} accessibilityRole="button" hitSlop={Spacing.two}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              {t('talk.typeInstead')}
-            </ThemedText>
-          </Pressable>
+          <Button size="mini" align="center" variant="secondary" title={t('talk.typeInstead')} onPress={() => setTyping(true)} />
         </View>
       )}
     </View>

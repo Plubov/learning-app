@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ActivityList } from '@/components/activity-list';
-import { AppIcon, type AppIconName } from '@/components/app-icon';
+import type { AppIconName } from '@/components/app-icon';
 import { BigNumber, HeroBlock } from '@/components/hero-block';
+import { IconTile } from '@/components/icon-tile';
 import { ProgressBar } from '@/components/progress-bar';
 import { Button } from '@/components/button';
 import { CourseSkills } from '@/components/course-skills';
@@ -451,7 +452,7 @@ function ToolCard({
         styles.tool,
         { backgroundColor: theme.tintSoft },
       ]}>
-      <AppIcon name={icon} />
+      <IconTile icon={icon} size={44} />
       <View style={styles.grow}>
         <ThemedText style={styles.toolTitle}>{title}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>

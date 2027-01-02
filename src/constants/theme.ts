@@ -18,9 +18,7 @@ export const Colors = {
     background: '#FFFFFF',
     // Cards: the same white, set off by a thin line (cardShadow).
     backgroundElement: '#FFFFFF',
-    // The empty part of progress bars, a selected row.
-    backgroundSelected: '#E1E3E0',
-    textSecondary: '#626664',
+    textSecondary: '#474C49',
     // Main buttons, progress, links.
     tint: '#111312',
     onTint: '#FFFFFF',
@@ -30,19 +28,16 @@ export const Colors = {
     successSoft: '#E4F3E9',
     // Only for rewards (combo, achievements).
     warm: '#B4570F',
-    border: '#DEE1DD',
-    // The floating menu bar, and the pill on its open tab.
+    border: '#C6CBC5',
+    // The floating menu bar (the pill on its open tab is `accent`).
     bar: '#111312',
-    onBar: '#C9CCC9',
-    barActive: '#FFFFFF',
-    onBarActive: '#111312',
+    onBar: '#DADDDA',
   },
   dark: {
     text: '#F1F2F0',
     background: '#0E0F0E',
     backgroundElement: '#1A1C1A',
-    backgroundSelected: '#343734',
-    textSecondary: '#A4A8A4',
+    textSecondary: '#C6CAC6',
     tint: '#F4F4F1',
     onTint: '#111312',
     danger: '#F08A84',
@@ -50,34 +45,32 @@ export const Colors = {
     success: '#86D9A9',
     successSoft: '#14291D',
     warm: '#F2A65A',
-    border: '#2F322F',
+    border: '#474B47',
     bar: '#232523',
-    onBar: '#B0B4B0',
-    barActive: '#F4F4F1',
-    onBarActive: '#111312',
+    onBar: '#CDD1CD',
   },
 } as const;
 
 /**
  * The designs to choose from (Settings → Appearance); each has a light and
  * a dark version.
- *   hero / muted           the block of colour, and secondary text on it
- *   soft                   second-choice buttons and small panels (light mode)
- *   chart                  the bars of past days on the block
+ *   hero / muted           the block of colour, and secondary text on it;
+ *                          second-choice buttons have the block's colour too
+ *   chart                  a stronger shade: the bars of past days
  *   darkHero / darkMuted   the block in dark mode. The bold designs have
  *                          none: their block stays bright there.
  */
-type Design = { hero: string; muted: string; soft: string; chart: string; darkHero?: string; darkMuted?: string };
+type Design = { hero: string; muted: string; chart: string; darkHero?: string; darkMuted?: string };
 
 export const DESIGNS = {
-  lime: { hero: '#DDF086', muted: '#4C5A12', soft: '#F0F3E4', chart: '#B5CC4E' },
-  sage: { hero: '#DCE4D0', muted: '#525D42', soft: '#EDF1E6', chart: '#BBC8A8', darkHero: '#242B1C', darkMuted: '#A9B894' },
-  stone: { hero: '#EBE8E1', muted: '#5F5B52', soft: '#F3F1EC', chart: '#D2CDC1', darkHero: '#26241F', darkMuted: '#B8B2A5' },
-  sky: { hero: '#CBE0F1', muted: '#3F5B70', soft: '#E9F2F9', chart: '#9FC3DF', darkHero: '#182833', darkMuted: '#93B7D1' },
-  lilac: { hero: '#DBD2F5', muted: '#5A4C80', soft: '#F1EDFB', chart: '#BBABE6', darkHero: '#272138', darkMuted: '#B5A6DE' },
-  rose: { hero: '#F3D0CA', muted: '#7A4840', soft: '#FBEEEB', chart: '#E0A79D', darkHero: '#352220', darkMuted: '#D9A299' },
-  sun: { hero: '#FFDB66', muted: '#69500A', soft: '#F8F1DC', chart: '#E3B62F' },
-  coral: { hero: '#F0735C', muted: '#47130A', soft: '#FBE9E5', chart: '#CF503A' },
+  lime: { hero: '#DDF086', muted: '#36400D', chart: '#B2CB45' },
+  sage: { hero: '#CFDEB6', muted: '#39442B', chart: '#A3BA82', darkHero: '#36432A', darkMuted: '#CBDAB6' },
+  stone: { hero: '#E6DECD', muted: '#48433A', chart: '#C6BA9F', darkHero: '#3D382D', darkMuted: '#DAD3C4' },
+  sky: { hero: '#B3D8F6', muted: '#253F53', chart: '#7DB4DF', darkHero: '#1D3F57', darkMuted: '#B8D6EC' },
+  lilac: { hero: '#CFC1F8', muted: '#3F325F', chart: '#A48DE6', darkHero: '#3B2F60', darkMuted: '#D2C7F2' },
+  rose: { hero: '#F7C0B6', muted: '#5C2E27', chart: '#E08F80', darkHero: '#56302A', darkMuted: '#F0C6BE' },
+  sun: { hero: '#FFD84F', muted: '#4D3A04', chart: '#DEAC1B' },
+  coral: { hero: '#FF8068', muted: '#390D05', chart: '#CB4A33' },
 } as const satisfies Record<string, Design>;
 
 export type DesignName = keyof typeof DESIGNS;
@@ -97,32 +90,51 @@ type DesignColors = {
   onHeroButton: string;
   /** Quiet shapes on it: chart bars, the empty part of a progress bar. */
   heroChart: string;
-  /** Second-choice buttons, chips and small panels. */
+  /** The design's bright colour, in both modes: second-choice buttons, icon tiles, the open tab. */
+  accent: string;
+  onAccent: string;
+  /** A light wash of it: chips, small panels. */
   tintSoft: string;
+  /** The empty part of progress bars, the bars of past days. */
+  backgroundSelected: string;
 };
 
 function designColors(scheme: ColorScheme, name: DesignName): DesignColors {
   const design: Design = DESIGNS[name];
   const { text: ink, onTint: white } = Colors.light;
+  const accent = { accent: design.hero, onAccent: ink };
+  const wash =
+    scheme === 'light'
+      ? // The bold colours need more white to be a quiet wash.
+        {
+          tintSoft: mixColors(design.hero, white, design.darkHero ? 0.55 : 0.65),
+          backgroundSelected: mixColors(design.chart, white, 0.4),
+        }
+      : {
+          tintSoft: mixColors(Colors.dark.backgroundElement, design.hero, 0.16),
+          backgroundSelected: mixColors(Colors.dark.backgroundElement, design.hero, 0.28),
+        };
   if (scheme === 'light' || !design.darkHero || !design.darkMuted) {
     return {
+      ...accent,
+      ...wash,
       hero: design.hero,
       onHero: ink,
       heroMuted: design.muted,
       heroButton: ink,
       onHeroButton: white,
       heroChart: design.chart,
-      tintSoft: scheme === 'light' ? design.soft : '#232523',
     };
   }
   return {
+    ...accent,
+    ...wash,
     hero: design.darkHero,
     onHero: Colors.dark.tint,
     heroMuted: design.darkMuted,
     heroButton: Colors.dark.tint,
     onHeroButton: Colors.dark.onTint,
-    heroChart: mixColors(design.darkHero, design.darkMuted, 0.45),
-    tintSoft: '#232523',
+    heroChart: mixColors(design.darkHero, design.darkMuted, 0.4),
   };
 }
 
@@ -253,23 +265,23 @@ export const Fonts = Platform.select({
  * Geist (a clean, modern typeface) in three weights, loaded in the root
  * layout. On phones a custom font ignores `fontWeight`, so each weight is
  * its own font; ThemedText picks the right one from the weight. The look is
- * light: headings and buttons are Medium, only 700 and more is SemiBold.
+ * clear: headings and buttons are SemiBold, labels and big numbers Medium.
  * Geist has no Hangul: Korean text falls back to the system font for those
  * letters.
  */
 export const FontFamily = {
   /** Body text and text fields (weights up to 400). */
   regular: 'Geist_400Regular',
-  /** 500 and 600: headings, buttons, labels. */
+  /** 500: labels, very large numbers. */
   medium: 'Geist_500Medium',
-  /** 700 and more. */
+  /** 600 and more: headings, buttons. */
   bold: 'Geist_600SemiBold',
 } as const;
 
 /** The Geist font that matches a CSS-style font weight. */
 export function fontForWeight(weight: string | number | undefined): string {
   const n = weight === 'bold' ? 700 : weight === 'normal' || weight === undefined ? 400 : Number(weight);
-  if (n >= 700) return FontFamily.bold;
+  if (n >= 600) return FontFamily.bold;
   if (n >= 500) return FontFamily.medium;
   return FontFamily.regular;
 }
