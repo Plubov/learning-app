@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Vibration, View } from 'react-native';
+import { Animated, StyleSheet, Vibration, View } from 'react-native';
 
 import type { AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
@@ -292,15 +292,7 @@ export default function TimerScreen() {
             </ThemedText>
             <Button title={t('timer.awayYes')} onPress={() => timer.answer(true)} />
             <Button title={t('timer.awayNo')} variant="secondary" onPress={() => timer.answer(false)} />
-            <Pressable
-              onPress={() => timer.answer(true, true)}
-              accessibilityRole="button"
-              hitSlop={Spacing.two}
-              style={styles.dontAsk}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('timer.awayDontAsk')}
-              </ThemedText>
-            </Pressable>
+            <Button size="mini" align="center" variant="secondary" title={t('timer.awayDontAsk')} onPress={() => timer.answer(true, true)} />
           </ThemedView>
         )}
 

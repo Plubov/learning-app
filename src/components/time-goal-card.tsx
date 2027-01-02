@@ -3,7 +3,6 @@ import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
-import { PressScale } from '@/components/press-scale';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -39,17 +38,15 @@ export function TimeGoalView({ project }: { project: FocusProject }) {
   const targets = goalTargets(goal, project.weekMs - project.todayMs, toIsoDate(new Date()));
   return (
     <ThemedView type="backgroundElement" style={styles.card}>
-      <PressScale
-        accessibilityRole="button"
-        onPress={() => router.push(`/projects/${project.id}/settings`)}
-        style={styles.head}>
-        <ThemedText style={[styles.title, styles.grow]}>
-          {goal ? goalText(goal, t) : t('focus.noGoal')}
-        </ThemedText>
-        <ThemedText type="small" style={styles.link}>
-          {t(goal ? 'focus.changeGoal' : 'focus.setGoal')}
-        </ThemedText>
-      </PressScale>
+      <View style={styles.head}>
+        <ThemedText style={[styles.title, styles.grow]}>{goal ? goalText(goal, t) : t('focus.noGoal')}</ThemedText>
+        <Button
+          title={t(goal ? 'focus.changeGoal' : 'focus.setGoal')}
+          variant="secondary"
+          size="mini"
+          onPress={() => router.push(`/projects/${project.id}/settings`)}
+        />
+      </View>
       <View style={styles.today}>
         <ThemedText type="small" themeColor="textSecondary">
           {targets.todayMs
@@ -65,6 +62,7 @@ export function TimeGoalView({ project }: { project: FocusProject }) {
         <Button
           title={t('focus.continue')}
           variant="secondary"
+          arrow
           onPress={() => router.push(`/continue/${project.id}`)}
         />
       )}
@@ -84,6 +82,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   grow: { flex: 1 },
   title: { fontWeight: 600 },
-  link: { textDecorationLine: 'underline' },
   today: { gap: Spacing.two },
 });

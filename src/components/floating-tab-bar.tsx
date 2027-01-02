@@ -116,8 +116,8 @@ function FloatingTabBar() {
 }
 
 /**
- * The bar as drawn: a black pill with thin icons. The open tab is a light
- * pill with its name; without one (Settings) nothing is highlighted.
+ * The bar as drawn: a black pill with thin icons. The open tab is a pill
+ * in the design's colour with its name; without one (Settings) nothing is highlighted.
  * Exported for the design preview.
  */
 export function TabBarView({
@@ -136,7 +136,7 @@ export function TabBarView({
       <View accessibilityRole="tablist" style={[styles.bar, { backgroundColor: theme.bar }]}>
         {TABS.map((tab) => {
           const open = tab.name === current;
-          const ink = open ? theme.onBarActive : theme.onBar;
+          const ink = open ? theme.onAccent : theme.onBar;
           return (
             <PressScale
               key={tab.name}
@@ -145,7 +145,7 @@ export function TabBarView({
               accessibilityState={{ selected: open }}
               accessibilityLabel={t(tab.label)}
               onPress={() => onOpen(tab)}
-              style={[styles.item, open && [styles.open, { backgroundColor: theme.barActive }]]}>
+              style={[styles.item, open && [styles.open, { backgroundColor: theme.accent }]]}>
               <AppIcon name={tab.name} color={ink} size={22} />
               {open && (
                 <Animated.View entering={FadeIn.duration(Duration.small)}>
@@ -183,5 +183,5 @@ const styles = StyleSheet.create({
     borderRadius: BAR_HEIGHT / 2,
   },
   open: { paddingHorizontal: 18 },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+  label: { fontSize: 14, lineHeight: 20, fontWeight: 600 },
 });

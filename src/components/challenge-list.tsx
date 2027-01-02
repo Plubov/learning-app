@@ -4,6 +4,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
+import { IconTile } from '@/components/icon-tile';
 import { ListRows } from '@/components/list-rows';
 import { ProgressBar } from '@/components/progress-bar';
 import { ThemedText } from '@/components/themed-text';
@@ -129,9 +130,9 @@ export function ChallengeRow({
   const ready = isReady(c);
   return (
     <View style={[styles.row, c.claimed && styles.claimed]}>
-      <AppIcon name={look.icon} size={22} />
+      <IconTile icon={look.icon} size={40} />
       <View style={styles.body}>
-        <ThemedText style={styles.title} numberOfLines={2}>
+        <ThemedText style={styles.title} numberOfLines={3}>
           {t(look.title, { n: titleNumber(c) })}
         </ThemedText>
         {!c.claimed && (
@@ -147,7 +148,7 @@ export function ChallengeRow({
         <Button
           title={`${t('challenge.collect')} +${c.rubies}`}
           icon="ruby"
-          size="small"
+          size="mini"
           onPress={onCollect}
           busy={busy}
         />
@@ -179,6 +180,6 @@ const styles = StyleSheet.create({
   },
   claimed: { opacity: 0.6 },
   body: { flex: 1, gap: Spacing.two },
-  title: { fontWeight: 500 },
+  title: { fontWeight: 600 },
   reward: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
 });

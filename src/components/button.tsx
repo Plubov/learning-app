@@ -18,8 +18,15 @@ type ButtonProps = {
   disabled?: boolean;
   /** Shows a spinner instead of the title and blocks presses. */
   busy?: boolean;
-  /** 'small': a compact button beside other content (e.g. in a list row). */
-  size?: 'normal' | 'small';
+  /**
+   * 'small': a compact button beside other content (e.g. in a list row);
+   * 'mini': for the many small actions that would otherwise be text links.
+   */
+  size?: 'normal' | 'small' | 'mini';
+  /** Keeps the button as wide as its text inside a column, at this side. */
+  align?: 'flex-start' | 'center' | 'flex-end';
+  /** For a button that opens something below it: whether that is open. */
+  expanded?: boolean;
   /** One of the app's icons, in front of the title. */
   icon?: AppIconName;
   /** An arrow after the title: the button that leads on to a session or page. */
@@ -46,43 +53,57 @@ export function Button({
   arrow,
   onHero,
   enterKey,
+  expanded,
+  align,
 }: ButtonProps) {
   const theme = useTheme();
   const { radius } = useTokens();
   const primary = variant === 'primary';
   const inactive = disabled || busy;
   const color = onHero ? theme.heroButton : tone === 'danger' ? theme.danger : theme.tint;
-  const soft = tone === 'danger' ? theme.dangerSoft : theme.tintSoft;
-  // A second-choice button is a soft fill with the text in the button's colour.
-  const ink = primary ? (onHero ? theme.onHeroButton : theme.onTint) : color;
+  // A second-choice button has the design's colour with black text.
+  const soft = tone === 'danger' ? theme.dangerSoft : theme.accent;
+  const ink = primary
+    ? onHero
+      ? theme.onHeroButton
+      : theme.onTint
+    : tone === 'danger'
+      ? theme.danger
+      : theme.onAccent;
+  const iconSize = size === 'normal' ? 20 : size === 'small' ? 18 : 16;
 
   return (
     <PressScale
       onPress={onPress}
       disabled={inactive}
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!inactive, expanded }}
+      hitSlop={size === 'mini' ? Spacing.one : undefined}
       style={[
         styles.button,
         { borderRadius: radius.button },
         primary ? { backgroundColor: color } : { backgroundColor: soft },
         (icon || arrow) && styles.withIcon,
         size === 'small' && styles.small,
+        size === 'mini' && styles.mini,
+        align && { alignSelf: align },
         inactive && styles.dimmed,
       ]}>
       {busy ? (
         <ActivityIndicator color={ink} />
       ) : (
         <>
-          {icon && <AppIcon name={icon} size={size === 'small' ? 18 : 20} color={ink} />}
+          {icon && <AppIcon name={icon} size={iconSize} color={ink} />}
           <ThemedText
             style={[
               styles.text,
               size === 'small' && styles.smallText,
+              size === 'mini' && styles.miniText,
               { color: ink },
             ]}>
             {title}
           </ThemedText>
-          {arrow && <AppIcon name="arrow" size={size === 'small' ? 18 : 20} color={ink} />}
+          {arrow && <AppIcon name="arrow" size={iconSize} color={ink} />}
         </>
       )}
       {enterKey && <EnterKey onPress={onPress} enabled={!inactive} />}
@@ -99,9 +120,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  text: { fontSize: 16, lineHeight: 24, fontWeight: 500, textAlign: 'center', flexShrink: 1 },
+  text: { fontSize: 16, lineHeight: 24, fontWeight: 600, textAlign: 'center', flexShrink: 1 },
   small: { minHeight: 44, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three },
   smallText: { fontSize: 15, lineHeight: 20 },
+  mini: { minHeight: 38, paddingVertical: Spacing.one, paddingHorizontal: Spacing.three - 2 },
+  miniText: { fontSize: 14, lineHeight: 20 },
   withIcon: { flexDirection: 'row', gap: Spacing.two },
   dimmed: { opacity: 0.5 },
 });

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type TextInputInstance } from 'react-native';
+import { Platform, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { KoreanKeyboard } from '@/components/korean-keyboard';
 import { TextField, type TextFieldProps } from '@/components/text-field';
+import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import {
@@ -73,17 +74,10 @@ export function KoreanTextField({ value, onChangeText, ...rest }: Props) {
             ? t('kbd.koreanKeys', { key: layout === 'qwertz' ? 'z' : 'y', jamo: jamoForKey('y') ?? '' })
             : t('kbd.latinKeys')}
         </ThemedText>
-        <Pressable
-          onPress={() => {
+        <Button size="mini" variant="secondary" title={korean ? '한 → A' : 'A → 한'} onPress={() => {
             setKorean(!korean);
             inputRef.current?.focus();
-          }}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: korean }}
-          accessibilityLabel={t('kbd.koreanTyping')}
-          hitSlop={Spacing.two}>
-          <ThemedText type="smallBold">{korean ? '한 → A' : 'A → 한'}</ThemedText>
-        </Pressable>
+          }} />
       </View>
       {korean && (
         <>
@@ -93,16 +87,7 @@ export function KoreanTextField({ value, onChangeText, ...rest }: Props) {
             onBackspace={() => typeOnScreen(deleteJamo(value))}
             onSpace={() => typeOnScreen(`${value} `)}
           />
-          <Pressable
-            onPress={nextLayout}
-            accessibilityRole="button"
-            accessibilityLabel={t('kbd.layout', { name: t(`kbd.${layout}`) })}
-            hitSlop={Spacing.two}
-            style={styles.layoutButton}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('kbd.layout', { name: t(`kbd.${layout}`) })}
-            </ThemedText>
-          </Pressable>
+          <Button size="mini" variant="secondary" title={t('kbd.layout', { name: t(`kbd.${layout}`) })} onPress={nextLayout} />
         </>
       )}
     </View>

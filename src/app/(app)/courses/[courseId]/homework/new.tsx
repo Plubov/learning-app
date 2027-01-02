@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
@@ -212,11 +212,7 @@ function Thumbnail({
         </ThemedText>
       )}
       {onRemove && (
-        <Pressable onPress={onRemove} accessibilityRole="button" hitSlop={Spacing.two}>
-          <ThemedText type="small" themeColor="textSecondary" style={[styles.center, styles.underlined]}>
-            {t('homework.remove')}
-          </ThemedText>
-        </Pressable>
+        <Button size="mini" align="center" variant="secondary" title={t('homework.remove')} onPress={onRemove} />
       )}
     </View>
   );

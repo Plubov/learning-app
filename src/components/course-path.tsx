@@ -227,12 +227,11 @@ function Stop({
   }, [current, pulse]);
 
   const colors = {
-    done: { backgroundColor: theme.tint, borderColor: theme.tint },
+    done: { backgroundColor: theme.accent, borderColor: theme.accent },
     current: { backgroundColor: accent, borderColor: accent },
     open: { backgroundColor: theme.tintSoft, borderColor: accent },
     ahead: { backgroundColor: theme.backgroundElement, borderColor: theme.border },
   }[state];
-  const onColor = state === 'done' || current;
 
   // The label goes on the side with more room.
   const labelOnRight = offset <= 0;
@@ -245,7 +244,7 @@ function Stop({
           style={[
             styles.dot,
             {
-              backgroundColor: state === 'done' ? theme.tint : theme.border,
+              backgroundColor: state === 'done' ? theme.accent : theme.border,
               top: ROW / 2 + dot.y * ROW - 4,
               marginLeft: dot.x * STEP - 4,
             },
@@ -275,7 +274,7 @@ function Stop({
         )}
         <View style={[styles.stop, colors, { width: size, height: size, borderRadius: size / 2 }]}>
           <ThemedText
-            style={[current ? styles.stopIconLarge : styles.stopIcon, onColor && { color: theme.onTint }]}
+            style={[current ? styles.stopIconLarge : styles.stopIcon, state === 'done' ? { color: theme.onAccent } : current && { color: theme.onTint }]}
             themeColor={state === 'ahead' ? 'textSecondary' : 'text'}>
             {icon}
           </ThemedText>

@@ -30,7 +30,7 @@ export function DailyHero({ plan }: { plan: DailyPlan | null }) {
   return (
     <>
       <View style={styles.text}>
-        <ThemedText style={{ color: theme.heroMuted, fontWeight: 500 }}>{t('daily.title')}</ThemedText>
+        <ThemedText style={{ color: theme.heroMuted, fontWeight: 600 }}>{t('daily.title')}</ThemedText>
         <BigNumber value={String(plan.minutes)} unit={t('daily.minUnit')} size={104} />
         <ThemedText style={[styles.what, { color: theme.onHero }]} numberOfLines={3}>
           {cards && next ? t('daily.then', { cards, next }) : (next ?? cards)}

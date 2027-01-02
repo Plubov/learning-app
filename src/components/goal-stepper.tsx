@@ -80,10 +80,10 @@ function StepButton(props: {
       accessibilityLabel={props.accessibilityLabel}
       style={({ pressed }) => [
         styles.step,
-        { borderColor: theme.border },
+        { backgroundColor: theme.accent },
         (props.disabled || pressed) && styles.dimmed,
       ]}>
-      <ThemedText style={styles.stepLabel}>{props.label}</ThemedText>
+      <ThemedText style={[styles.stepLabel, { color: theme.onAccent }]}>{props.label}</ThemedText>
     </Pressable>
   );
 }
@@ -102,7 +102,6 @@ const styles = StyleSheet.create({
   step: {
     width: 48,
     height: 48,
-    borderWidth: 1,
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',

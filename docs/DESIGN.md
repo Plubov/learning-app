@@ -10,6 +10,12 @@ font, cream page and pastel cards looked like a toy.
 
 - **Black controls on a white page.** Main buttons, progress bars, the
   menu bar and "my choice" are black (light grey-white in dark mode).
+- **The design's colour for everything second** (Carlos, 2027-01-02: more
+  colour, more buttons, more contrast): second-choice buttons, icon tiles,
+  the open tab and the − / + buttons are filled with it (`accent`), small
+  panels and chips with a light wash of it (`tintSoft`).
+- **Actions are buttons, not text links**: small ones are `Button
+  size="mini"`.
 - **One block of colour per screen**, for what matters most: the daily
   session, the study time, a course's progress, the question. Its colour is
   the learner's choice (see "Designs").
@@ -27,21 +33,22 @@ or font themselves; they read `useTheme()` and the constants there.
 | Value | In the code | Note |
 |---|---|---|
 | Same in every design | `Colors.light`, `Colors.dark` | text, page, buttons, lines, right and wrong, the menu bar |
-| From the design | `DESIGNS`, `designColors()` | `hero` (the block), `onHero`, `heroMuted`, `heroButton`, `heroChart`, `tintSoft` |
-| Font | `FontFamily` | Geist Regular / Medium / SemiBold for weights up to 400 / 500-600 / 700+; headings and buttons are Medium; Korean letters fall back to the system font; from size 24 letters are set 3 % tighter (`ThemedText`) |
+| From the design | `DESIGNS`, `designColors()` | `hero` (the block), `onHero`, `heroMuted`, `heroButton`, `heroChart`, `accent` (the bright colour in both modes), `onAccent`, `tintSoft`, `backgroundSelected` (empty part of bars) |
+| Font | `FontFamily` | Geist Regular / Medium / SemiBold for weights up to 400 / 500 / 600+; headings and buttons are SemiBold, very large numbers Medium; Korean letters fall back to the system font; from size 24 letters are set 3 % tighter (`ThemedText`) |
 | Radius | `Radius` | control 14, button 28 (fully round), card 20, sheet 30 (blocks of colour) |
 | Line around cards | `cardLine()` | a shadow without blur, so it takes no room |
 
 The test `src/constants/__tests__/theme-test.ts` checks that every text
-colour has a contrast of at least 4.5:1 on what it stands on, in all
-designs, light and dark.
+colour has a contrast of at least 4.5:1 on what it stands on, and everyday
+text (also the secondary one) and button text at least 7:1, in all designs,
+light and dark.
 
 ## Designs
 
 Settings → Appearance: "like the device", light or dark, and one of eight
 designs, each shown as a small screen: **Lime** (the default), Sage, Stone,
-Sky, Lilac, Rose, Sun, Coral. A design changes only the block of colour and
-the soft fill of second-choice buttons. Lime, Sun and Coral keep their
+Sky, Lilac, Rose, Sun, Coral. A design changes the block of colour and the
+`accent` and its washes; black, white, green and red stay. Lime, Sun and Coral keep their
 bright block in dark mode (with a black button on it); the others have a
 dark one. The choice is stored on the device only
 (`src/lib/appearance.tsx`), so phone and computer can differ. A new design
@@ -58,8 +65,8 @@ is one more entry in `DESIGNS` plus its name in the four languages.
   text, the larger. Four short answers stand two by two, longer ones below
   each other (`ChoiceExercise`).
 - `ListRows`: children with a thin line between them.
-- `Button`: main (black), `variant="secondary"` (soft fill), `tone="danger"`
-  (red, deleting), `arrow` for the button that leads on, `size="small"`.
+- `Button`: main (black), `variant="secondary"` (the design's colour), `tone="danger"`
+  (red, deleting), `arrow` for the button that leads on, `size="small"` or `"mini"`.
 - `ChoiceChips`: one of a few.
 
 ## Rules kept from the learning screens
@@ -106,7 +113,7 @@ block of colour.
 
 A floating black pill above the bottom edge
 (`src/components/floating-tab-bar.tsx`), drawn over every signed-in screen,
-not only the four tabs. The open tab is a white pill with its icon and name;
+not only the four tabs. The open tab is a pill in the design's colour with its icon and name;
 the others are icons only (screen readers still read their names). On a
 screen opened from a tab that tab stays open; on Settings none is.
 

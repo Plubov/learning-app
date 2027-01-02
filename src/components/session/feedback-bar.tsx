@@ -32,7 +32,7 @@ type Props = {
  */
 export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, onContinue, extra }: Props) {
   const theme = useTheme();
-  const { radius, cardShadow } = useTokens();
+  const { radius } = useTokens();
   const { t } = useT();
   const reduced = useReducedMotion();
   const color = correct ? theme.success : theme.danger;
@@ -45,13 +45,13 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
         animationFillMode: 'both',
       }}>
       <View
-        style={[styles.panel, cardShadow, { backgroundColor: theme.backgroundElement, borderRadius: radius.sheet }]}
+        style={[styles.panel, { backgroundColor: correct ? theme.successSoft : theme.dangerSoft, borderRadius: radius.sheet }]}
         accessibilityLiveRegion="polite">
         <View style={styles.head}>
           <IconTile
             icon={correct ? 'check' : 'close'}
-            background={correct ? 'successSoft' : 'dangerSoft'}
-            color={correct ? 'success' : 'danger'}
+            background={correct ? 'success' : 'danger'}
+            color="onTint"
             size={40}
             round
           />
@@ -66,7 +66,7 @@ export function FeedbackBar({ correct, title, answer, explanation, buttonTitle, 
           </ThemedText>
         )}
         {explanation !== undefined && explanation !== '' && (
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText type="small">
             {explanation}
           </ThemedText>
         )}

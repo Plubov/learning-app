@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { SkillRadar } from '@/components/skill-radar';
@@ -8,7 +8,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
-import { useTheme } from '@/hooks/use-theme';
 import { sortSkills } from '@/lib/ai';
 import { loadCourseSkills } from '@/lib/courses';
 import { useT } from '@/lib/i18n';
@@ -25,7 +24,6 @@ const MAX_ROUNDS = 6;
  * once per number of waiting items, so a failure is not repeated endlessly.
  */
 export function CourseSkills({ courseId }: { courseId: string }) {
-  const theme = useTheme();
   const { t } = useT();
   const [reload, setReload] = useState(0);
   const load = useCallback(
@@ -93,26 +91,15 @@ export function CourseSkills({ courseId }: { courseId: string }) {
     <View style={styles.block}>
       <View style={styles.head}>
         <ThemedText style={styles.title}>{t('skills.title')}</ThemedText>
-        <Pressable onPress={edit} accessibilityRole="button" hitSlop={Spacing.two}>
-          <ThemedText type="smallBold" style={{ color: theme.tint }}>
-            {t('skills.edit')}
-          </ThemedText>
-        </Pressable>
+        <Button size="mini" variant="secondary" title={t('skills.edit')} onPress={edit} />
       </View>
       <SkillRadar values={data.values} />
       {unsorted > 0 &&
         (failed ? (
-          <Pressable
-            onPress={() => {
+          <Button size="mini" align="flex-start" variant="secondary" title={t('skills.sortFailed', { n: unsorted })} icon="review" onPress={() => {
               setFailed(false);
               void sort();
-            }}
-            accessibilityRole="button"
-            hitSlop={Spacing.two}>
-            <ThemedText type="small" style={{ color: theme.tint }}>
-              {t('skills.sortFailed', { n: unsorted })}
-            </ThemedText>
-          </Pressable>
+            }} />
         ) : (
           <ThemedText type="small" themeColor="textSecondary">
             {t('skills.sorting', { n: unsorted })}

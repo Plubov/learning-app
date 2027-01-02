@@ -489,6 +489,8 @@ export const de: Record<TextKey, string> = {
   'achievement.focus': '{n} Stunden Fokus',
   'achievement.lucky': '{n} Glückstreffer',
   'goal.streak': '{n} Tage in Folge',
+  'stats.daysRow': 'Tage in Folge',
+  'stats.weeksRow': 'Wochen in Folge',
   'stats.today': 'Heute',
   'stats.reviews': 'Wiederholungen',
   'stats.newWords': 'neue Wörter',

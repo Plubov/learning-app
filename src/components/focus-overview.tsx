@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
@@ -169,8 +169,8 @@ function ProjectRow({ project, first }: { project: FocusProject; first: boolean 
           onPress={() => router.push(plain ? `/timer/${project.id}` : `/continue/${project.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`${t('focus.continue')}: ${project.title}`}
-          style={[styles.go, { backgroundColor: first ? theme.tint : theme.tintSoft }]}>
-          <AppIcon name="arrow" color={first ? theme.onTint : theme.tint} />
+          style={[styles.go, { backgroundColor: first ? theme.tint : theme.accent }]}>
+          <AppIcon name="arrow" color={first ? theme.onTint : theme.onAccent} />
         </PressScale>
       </View>
       {goal !== null && <ProgressBar value={share(done, goal)} />}
@@ -180,11 +180,7 @@ function ProjectRow({ project, first }: { project: FocusProject; first: boolean 
         </ThemedText>
       )}
       {project.goal === null && (
-        <Pressable accessibilityRole="link" hitSlop={Spacing.two} onPress={openSettings} style={styles.setGoal}>
-          <ThemedText type="small" style={styles.link}>
-            {t('focus.setGoal')}
-          </ThemedText>
-        </Pressable>
+        <Button size="mini" align="flex-start" variant="secondary" title={t('focus.setGoal')} onPress={openSettings} />
       )}
     </View>
   );
@@ -202,13 +198,11 @@ const styles = StyleSheet.create({
   project: { gap: Spacing.two + Spacing.one },
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   grow: { flex: 1, gap: Spacing.one },
-  title: { fontWeight: 500 },
+  title: { fontWeight: 600 },
   time: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: Spacing.two },
   done: { fontSize: 34, lineHeight: 42, fontWeight: 500 },
   unit: { fontSize: 15 },
   go: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  setGoal: { alignSelf: 'flex-start' },
-  link: { textDecorationLine: 'underline' },
   emptyTitle: { fontSize: 24, lineHeight: 30, fontWeight: 500 },
   center: { textAlign: 'center' },
 });
