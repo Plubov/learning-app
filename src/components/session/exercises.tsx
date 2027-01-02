@@ -62,7 +62,7 @@ export function ChoiceExercise({
       <Instruction>{instruction}</Instruction>
       {prompt !== undefined && <TapText text={prompt} style={styles.prompt} />}
       {/* Shown only after answering: before, it would give the answer away. */}
-      {given !== null && translation && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
+      {given !== null && !!translation && <ThemedText themeColor="textSecondary">{translation}</ThemedText>}
       {onListen && (
         <PressScale
           onPress={onListen}
