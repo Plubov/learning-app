@@ -129,6 +129,9 @@ A floating pill (white in Original, black in the other designs) above the bottom
 not only the four tabs. The open tab is a pill in the design's colour with its icon and name;
 the others are icons only (screen readers still read their names). On a
 screen opened from a tab that tab stays open; on Settings none is.
+While swiping, the pill slides and the names fold in and out with the pages
+(`TabPositionBridge` passes on the pager's position), so the bar does not wait
+for the address, which changes only once the page has come to rest.
 
 The bar is drawn by the signed-in layout (`(app)/_layout.tsx`); tapping a tab
 on a screen opened from one closes that screen and opens the tab. It is

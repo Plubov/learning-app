@@ -2,6 +2,7 @@ import { TopTabs } from 'expo-router/js-top-tabs';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { TabPositionBridge } from '@/components/floating-tab-bar';
 import { SwipeLock } from '@/components/swipe-lock';
 
 /**
@@ -34,7 +35,8 @@ export default function TabsLayout() {
         {/* The bar itself is drawn by FloatingTabBarHost in (app)/_layout.tsx,
             so it also stays on the screens opened from a tab. */}
         <TopTabs
-          tabBar={() => null}
+          // Their own bar stays hidden; its position moves the floating bar.
+          tabBar={({ position, state }) => <TabPositionBridge position={position} index={state.index} />}
           // All four tabs are drawn (and load their data) right after the app
           // opens, so a swipe never shows an empty or loading page. With
           // `lazy` on, Expo Router draws a tab only once it is visited, and
