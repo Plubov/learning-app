@@ -81,6 +81,10 @@ begin
   if n <> 0 then raise exception 'FAIL: B can see the focus time of A'; end if;
   select count(*) into n from public.focus_totals('UTC', current_date);
   if n <> 0 then raise exception 'FAIL: focus_totals shows B the time of A'; end if;
+  select count(*) into n from public.study_days('UTC', current_date - 7);
+  if n <> 0 then raise exception 'FAIL: study_days shows B the time of A'; end if;
+  select count(*) into n from public.ai_usage_summary(now() - interval '1 day');
+  if n <> 0 then raise exception 'FAIL: ai_usage_summary shows B the AI calls of A'; end if;
 
   -- user_id is filled in automatically; rows in the name of A are refused.
   insert into public.courses (goal) values ('Understand Newtonian mechanics')
@@ -269,6 +273,24 @@ begin
          where course_id = c) <> 60000 then
     raise exception 'FAIL: focus_totals counts the time wrongly';
   end if;
+  -- study_days adds the answers' time to the timer's, except for answers
+  -- given while the timer ran (all answers of this test are given "now").
+  select coalesce(sum(duration_ms), 0) into n from public.review_events where lesson_id = l1;
+  if n = 0 or (select sum(ms) from public.study_days('Europe/Berlin', current_date - 7) where course_id = c) <> 60000 + n then
+    raise exception 'FAIL: study_days does not add timer and answer time';
+  end if;
+  insert into public.focus_time (course_id, started_at, ended_at) values (c, now() - interval '30 seconds', now());
+  if (select sum(ms) from public.study_days('Europe/Berlin', current_date - 7) where course_id = c) <> 90000
+     or (select timer_ms + lesson_ms + review_ms from public.course_time(c)) <> 90000 then
+    raise exception 'FAIL: time was counted twice while the timer ran';
+  end if;
+  -- A time goal is per day or per week, not both.
+  update public.courses set daily_minutes = 45 where id = c;
+  begin
+    update public.courses set weekly_minutes = 300 where id = c;
+    raise exception 'FAIL: a course has a daily and a weekly goal';
+  exception when check_violation then null;
+  end;
   begin
     insert into public.focus_time (course_id, started_at, ended_at)
     values (current_setting('test.course_a')::uuid, now() - interval '1 minute', now());
@@ -299,7 +321,7 @@ begin
   -- Deleting the project deletes its time.
   delete from public.courses where id = owner;
   select count(*) into n from public.focus_time;
-  if n <> 1 then raise exception 'FAIL: deleting a project left % rows of focus time', n - 1; end if;
+  if n <> 2 then raise exception 'FAIL: deleting a project left % rows of focus time, expected 2', n; end if;
 
   -- Chat messages can be added but not edited.
   insert into public.course_messages (course_id, role, content) values (c, 'user', 'original');
@@ -332,6 +354,16 @@ begin
   begin
     perform public.focus_totals('UTC', current_date);
     raise exception 'FAIL: anon can call focus_totals';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.study_days('UTC', current_date);
+    raise exception 'FAIL: anon can call study_days';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.ai_usage_summary(now());
+    raise exception 'FAIL: anon can call ai_usage_summary';
   exception when insufficient_privilege then null;
   end;
   begin
