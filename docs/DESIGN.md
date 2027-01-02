@@ -30,7 +30,9 @@ font, cream page and pastel cards looked like a toy.
   course and project its own pastel (`courseColorOf`, from its id), icon
   tiles by what they stand for (`ICON_TONES`, `icon-tile.tsx`), numbers on
   Stats (reviews in the button colour, new words violet, memory and coming
-  up blue, time and learning warm, known green). Right is green, wrong red.
+  up blue, time and learning warm, known green). Right is green, wrong red, in lessons and on flashcards (a typed card
+  turns from violet to green or red, `answerHero`); the rating buttons are red, orange,
+  green and blue from Again to Easy (`RATING_TONES`).
   Rewards (rubies, flame, medals) are the most colourful.
 
 ## Where the values live

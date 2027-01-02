@@ -1,4 +1,5 @@
 import {
+  answerHero,
   Colors,
   COURSE_COLOR_NAMES,
   courseColorOf,
@@ -12,6 +13,7 @@ import {
   ICON_TONES,
   overridesSnippet,
   Radius,
+  RATING_TONES,
   resolveScheme,
   themeColors,
   type HeroColors,
@@ -150,6 +152,16 @@ describe('colours with a meaning', () => {
     expect(new Set(ids.map(courseColorOf)).size).toBe(COURSE_COLOR_NAMES.length);
     for (const id of ids) expect(readable(courseHero(id))).toBeGreaterThanOrEqual(4.5);
     for (const scheme of ['light', 'dark'] as const) expect(readable(flashcardHero(scheme))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(DESIGN_NAMES)('keeps checked flashcards and the rating buttons readable (%s)', (name) => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const colors = themeColors(scheme, name);
+      for (const correct of [true, false]) expect(readable(answerHero(colors, correct))).toBeGreaterThanOrEqual(4.5);
+      for (const tone of Object.values(RATING_TONES)) {
+        expect(contrast(tone[scheme][0], tone[scheme][1])).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 
   it('keeps icons clear on their tiles', () => {
