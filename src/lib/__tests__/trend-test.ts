@@ -1,4 +1,4 @@
-import { chartPoints, chartY, focusByDay, lastDays, smoothPath, valuesByDay } from '@/lib/trend';
+import { chartPoints, chartY, lastDays, smoothPath, valuesByDay } from '@/lib/trend';
 
 describe('lastDays', () => {
   it('gives 7 dates ending today, oldest first', () => {
@@ -27,20 +27,6 @@ describe('valuesByDay', () => {
       { date: '2026-11-01', n: 99 },
     ];
     expect(valuesByDay(rows, ['2026-12-09', '2026-12-10', '2026-12-11'], (r) => r.n)).toEqual([0, 4, 3]);
-  });
-});
-
-describe('focusByDay', () => {
-  it('counts each stretch on the local day it started', () => {
-    const start = new Date(2026, 11, 10, 9, 0); // 10 Dec, 9:00 local time
-    const end = new Date(2026, 11, 10, 9, 30);
-    const late = new Date(2026, 11, 10, 23, 50);
-    const afterMidnight = new Date(2026, 11, 11, 0, 20);
-    const stretches = [
-      { started_at: start.toISOString(), ended_at: end.toISOString() },
-      { started_at: late.toISOString(), ended_at: afterMidnight.toISOString() },
-    ];
-    expect(focusByDay(stretches, ['2026-12-10', '2026-12-11'])).toEqual([60 * 60_000, 0]);
   });
 });
 

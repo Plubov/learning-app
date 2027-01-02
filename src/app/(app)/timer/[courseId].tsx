@@ -5,7 +5,7 @@ import { Animated, Pressable, StyleSheet, Vibration, View } from 'react-native';
 import type { AppIconName } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
-import { ProgressBar } from '@/components/progress-bar';
+import { GoalTotals } from '@/components/goal-totals';
 import { OptionCard } from '@/components/session/option-card';
 import { Confetti } from '@/components/session/confetti';
 import { usePop } from '@/components/session/motion';
@@ -16,7 +16,7 @@ import { Spacing } from '@/constants/theme';
 import { useFocusTimer } from '@/hooks/use-focus-timer';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme } from '@/hooks/use-theme';
-import { formatClock, formatDuration, milestonePassed, reached, share, todayGoalMs } from '@/lib/focus';
+import { formatClock, formatDuration, goalTargets, milestonePassed, reached, share } from '@/lib/focus';
 import { loadFocusProject, type FocusProject } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
 import {
@@ -35,8 +35,8 @@ const MINUTE = 60_000;
 type Celebration = { icon: AppIconName; title: string; detail: string; big: boolean };
 
 /**
- * The running focus timer for one course or project, as a full-screen
- * session. It counts up from zero and pauses whenever the learner leaves
+ * The running focus timer for one course or project ("Work by myself" after
+ * Continue), as a full-screen session. It counts up from zero and pauses whenever the learner leaves
  * this screen or the app (see useFocusTimer). Reaching today's goal, the
  * week's goal and every 25 minutes of a session are celebrated; "Finish"
  * ends with a short summary.
@@ -104,10 +104,8 @@ export default function TimerScreen() {
   const baseWeek = project?.weekMs ?? 0;
   const todayMs = baseToday + timer.sessionMs;
   const weekMs = baseWeek + timer.sessionMs;
-  const goalToday = project
-    ? todayGoalMs(project.weeklyMinutes, baseWeek - baseToday, toIsoDate(new Date()))
-    : null;
-  const weekGoal = project?.weeklyMinutes == null ? null : project.weeklyMinutes * MINUTE;
+  const targets = goalTargets(project?.goal ?? null, baseWeek - baseToday, toIsoDate(new Date()));
+  const { todayMs: goalToday, weekMs: weekGoal } = targets;
 
   // Celebrations: compare with the values at the previous tick.
   const previous = useRef<{ session: number; today: number; week: number } | null>(null);
@@ -206,22 +204,7 @@ export default function TimerScreen() {
   }
 
   const progress = goalToday ? share(todayMs, goalToday) : share(weekMs, weekGoal);
-  const totals = (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="smallBold">
-        {goalToday
-          ? t('focus.today', { done: formatDuration(todayMs), goal: formatDuration(goalToday) })
-          : t('focus.todayDone', { done: formatDuration(todayMs) })}
-      </ThemedText>
-      {goalToday ? <ProgressBar value={share(todayMs, goalToday)} /> : null}
-      <ThemedText type="small" themeColor="textSecondary">
-        {weekGoal !== null
-          ? t('focus.week', { done: formatDuration(weekMs), goal: formatDuration(weekGoal) })
-          : t('focus.weekDone', { done: formatDuration(weekMs) })}
-      </ThemedText>
-      {weekGoal !== null && <ProgressBar value={share(weekMs, weekGoal)} />}
-    </ThemedView>
-  );
+  const totals = <GoalTotals todayMs={todayMs} weekMs={weekMs} targets={targets} />;
 
   if (timer.stopped) {
     return (

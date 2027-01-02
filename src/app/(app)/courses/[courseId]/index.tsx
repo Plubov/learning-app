@@ -12,6 +12,7 @@ import { RemoveButton } from '@/components/remove-button';
 import { Screen } from '@/components/screen';
 import { SuggestionDraft } from '@/components/suggestion-draft';
 import { TimeBanner } from '@/components/time-banner';
+import { TimeGoalCard } from '@/components/time-goal-card';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -270,6 +271,7 @@ export default function CourseScreen() {
 
       {planError && <ThemedText style={{ color: theme.danger }}>{planError}</ThemedText>}
 
+      <TimeGoalCard courseId={courseId} />
       {time && <TimeBanner time={time} course />}
 
       <View style={styles.tools}>

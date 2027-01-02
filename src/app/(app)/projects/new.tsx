@@ -9,12 +9,13 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 import { isValidDate } from '@/lib/exam';
+import { GOAL_STEPS, type TimeGoal } from '@/lib/focus';
 import { createProject } from '@/lib/focus-data';
 import { useT } from '@/lib/i18n';
 
 /**
  * A new plain project: a name and a goal, optionally why and by when, and a
- * weekly goal for the timer. The roadmap is made on the project's page,
+ * time goal per day or week. The roadmap is made on the project's page,
  * which opens next.
  */
 export default function NewProjectScreen() {
@@ -24,7 +25,7 @@ export default function NewProjectScreen() {
   const [goal, setGoal] = useState('');
   const [why, setWhy] = useState('');
   const [date, setDate] = useState('');
-  const [minutes, setMinutes] = useState<number | null>(300);
+  const [timeGoal, setTimeGoal] = useState<TimeGoal | null>({ per: 'week', minutes: GOAL_STEPS.week.first });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = name.trim() !== '' && goal.trim() !== '' && (date.trim() === '' || isValidDate(date.trim()));
@@ -33,7 +34,7 @@ export default function NewProjectScreen() {
     setBusy(true);
     setError(null);
     try {
-      const id = await createProject({ name, goal, why, targetDate: date, weeklyMinutes: minutes });
+      const id = await createProject({ name, goal, why, targetDate: date, timeGoal });
       router.replace(`/projects/${id}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -53,8 +54,8 @@ export default function NewProjectScreen() {
         autoFocus
       />
       <GoalFields goal={goal} why={why} date={date} onGoal={setGoal} onWhy={setWhy} onDate={setDate} />
-      <ThemedText type="smallBold">{t('project.weeklyGoal')}</ThemedText>
-      <GoalStepper minutes={minutes} onChange={setMinutes} />
+      <ThemedText type="smallBold">{t('project.timeGoal')}</ThemedText>
+      <GoalStepper goal={timeGoal} onChange={setTimeGoal} />
       {error && <ThemedText style={{ color: theme.danger }}>{error}</ThemedText>}
       <Button title={t('project.create')} onPress={create} disabled={!ready} busy={busy} />
     </Screen>

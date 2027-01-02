@@ -326,6 +326,7 @@ export type Database = {
           area: string | null
           content_lang: string | null
           created_at: string
+          daily_minutes: number | null
           deck_id: string | null
           focus_links: NonNullable<Json>
           goal: string
@@ -354,6 +355,7 @@ export type Database = {
           area?: string | null
           content_lang?: string | null
           created_at?: string
+          daily_minutes?: number | null
           deck_id?: string | null
           focus_links?: NonNullable<Json>
           goal: string
@@ -381,6 +383,7 @@ export type Database = {
           area?: string | null
           content_lang?: string | null
           created_at?: string
+          daily_minutes?: number | null
           deck_id?: string | null
           focus_links?: NonNullable<Json>
           goal?: string
@@ -1117,6 +1120,19 @@ export type Database = {
         Args: { p_achievement: string; p_rubies: number }
         Returns: boolean
       }
+      ai_usage_summary: {
+        Args: { p_since: string }
+        Returns: {
+          calls: number
+          cost: number
+          failed: number
+          last_error: string
+          last_error_at: string
+          model: string
+          task: string
+          unpriced: number
+        }[]
+      }
       area_stats: {
         Args: { p_since: string }
         Returns: {
@@ -1250,6 +1266,14 @@ export type Database = {
       save_lesson_content: {
         Args: { p_explanation: Json; p_items: Json; p_lesson_id: string }
         Returns: undefined
+      }
+      study_days: {
+        Args: { p_from: string; p_time_zone: string }
+        Returns: {
+          course_id: string
+          local_date: string
+          ms: number
+        }[]
       }
       unlock_achievements: {
         Args: Record<PropertyKey, never>

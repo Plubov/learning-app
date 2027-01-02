@@ -151,7 +151,7 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | goal | text | what the learner typed (max 2000 characters); for a plain project its goal, empty for projects from before 2026-12-14 (until then it held the name, which is in `title`) |
 | why | text null | plain projects: why the goal matters (max 500 characters) |
 | target_date | date null | plain projects: when the goal should be reached |
-| lesson_planned_for | date null | learning courses: the next lesson is on the Today list of this day (device date) |
+| lesson_planned_for | date null | no longer used since 2027-01-02 (the Today list was removed); learning courses: the next lesson is on the Today list of this day (device date) |
 | level | text null | what they already know |
 | weeks | int null | wanted duration; null = the planner decides |
 | minutes_per_day | int | default 20 |
@@ -164,7 +164,8 @@ A goal turned into a plan. See "Courses" in SPEC.md.
 | plan_model | text null | model that wrote the current plan |
 | content_lang | text null | language of the course's texts ('en', 'de', 'es', 'ko'); set from the app language by the first AI request (normally the plan) and then kept, so switching the app language does not mix languages in one course |
 | area | text null | no longer used since 2026-12-29 (areas of life were removed from the app) |
-| weekly_minutes | int null | focus timer: minutes per week the learner wants to work on it (15 to 10080); null = no goal |
+| weekly_minutes | int null | time goal: minutes per week the learner wants to work on it (15 to 10080) |
+| daily_minutes | int null | time goal: minutes per day (5 to 1440). At most one of the two is set; both null = no goal |
 | focus_links | jsonb | no longer used since 2026-12-14 (the timer no longer pauses when the learner leaves); was the allowed links, `[{"label", "url"}]` |
 | removed_at | timestamptz null | set when the learner removes the course; see "decks". Plain projects are deleted for real (they have no learning record) |
 
@@ -209,11 +210,11 @@ and with their milestone.
 | title | text | 1 to 200 characters |
 | estimate_minutes | int null | 15 to 480 |
 | done_at | timestamptz null | null = open |
-| planned_for | date null | on the Today list of this day (device date) |
+| planned_for | date null | no longer used since 2027-01-02 (the Today list was removed); on the Today list of this day (device date) |
 
 ### focus_time (append-only)
 One stretch of uninterrupted work on a course or project, measured by the
-focus timer: `course_id`, `activity_id` or `milestone_id` (never both;
+focus timer or spent in a long exercise session: `course_id`, `activity_id` or `milestone_id` (never both;
 both null = the project as a whole), `started_at`, `ended_at` (device
 time, at most 6 hours apart), `device_id`. Deleting an activity or
 milestone sets its column to null; that is the only change ever made to a
@@ -223,16 +224,21 @@ while it counts, so closing the app loses at most a minute. Read and insert
 only, like `review_events`; rows disappear only with their project (cascade)
 or the account.
 
-`focus_totals(time_zone, today)` returns per course the time this week
-(Monday to `today`) and today, counted in the device's time zone. Today's
-goal is not stored: it is computed in the app (`src/lib/focus.ts`) as what
-was open of the weekly goal at the start of today, divided by the days left
-in the week.
+`study_days(time_zone, from)` returns all study time per course and day
+(`course_id`, `local_date`, `ms`) since `from`, in the device's time zone:
+`focus_time` plus the answer time of `review_events` (at most 5 minutes per
+answer), leaving out answers given during a stretch of `focus_time` of the
+same course, whose time is counted already. Today's share of a weekly goal
+is not stored: it is computed in the app (`src/lib/focus.ts`) as what was
+open of the weekly goal at the start of today, divided by the days left in
+the week. `focus_totals(time_zone, today)`, timer time only, is no longer
+called by the app since 2027-01-02.
 
 `course_time(course_id)` returns all time ever spent on one project or
 course: `timer_ms` (focus time), `lesson_ms` (`review_events.duration_ms`
 of its lessons' answers) and `review_ms` (of flashcard reviews of its
-deck), each answer counted at most 5 minutes. It runs with the caller's
+deck), each answer counted at most 5 minutes and left out while the timer
+ran on the course. It runs with the caller's
 row level security, so another user's course gives zeros.
 
 No longer called by the app since 2026-12-29 (areas of life were removed):
@@ -514,6 +520,10 @@ service's code and message, "timeout", "cut off", or the validation reason,
 which may quote a term; null when it worked). No prompt or response text. A
 call whose answer failed validation is logged with `ok` false. Written only by the Edge Function with the service
 role; the owner can read it. It also backs the daily limit per user.
+
+`ai_usage_summary(since)` adds the caller's calls up per model and task
+(calls, failed, cost, calls without a known price, the latest failure's
+reason) for the cost overview in Settings (`src/lib/ai-costs.ts`).
 
 ## Profile
 

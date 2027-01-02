@@ -15,92 +15,17 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useSoundSetting } from '@/hooks/use-sound-setting';
 import { useTheme, useTokens } from '@/hooks/use-theme';
-import {
-  loadHomeCourses,
-  loadLessonDetail,
-  loadReviewData,
-  markLessonCompleted,
-  type CourseStep,
-  markReviewDone,
-} from '@/lib/courses';
-import { dailyPlan, type DailyPart, type DailyPlan } from '@/lib/daily-session';
+import { loadHomeCourses, type CourseStep } from '@/lib/courses';
+import { dailyPlan, type DailyPlan } from '@/lib/daily-session';
 import { useT } from '@/lib/i18n';
-import type { FlowPage, TeachUnit } from '@/lib/lesson-flow';
-import { buildLessonRun, lessonLang, reviewStopRun, startMode, teachUnits } from '@/lib/lesson-run';
+import { loadLessonPart, NOTHING, type LessonPart } from '@/lib/lesson-part';
 import { withTimeout } from '@/lib/network';
 import { loadSessionCardsOrKept } from '@/lib/session-cards';
-import { ensureLessonPrepared, preloadLessonAfter } from '@/lib/lesson-preload';
-
-/** The lesson part, ready to run. */
-type LessonPart = {
-  pages: FlowPage[];
-  lessonOf: (itemId: string) => string | null | undefined;
-  lang: string | null;
-  targetLang: string | null;
-  calm: boolean;
-  /** For tapping a word for its translation. */
-  courseId: string;
-  teachFor?: (itemId: string) => TeachUnit | undefined;
-  /** Records that the lesson (or review stop) was finished; a lesson gives the course's progress step. */
-  finish: () => Promise<CourseStep | void>;
-};
 
 type PartState =
   { status: 'loading' } | { status: 'ready'; part: LessonPart } | { status: 'failed'; message: string };
 
 type Phase = 'cards' | 'between' | 'lesson';
-
-/** The error when the lesson part has nothing to run (shown translated). */
-const NOTHING = 'nothing-to-run';
-
-/**
- * Loads the lesson part; the first time a lesson is opened its content is
- * written by AI first (prepareLesson), which takes a while, so this starts
- * as soon as the session opens and runs during the flashcards.
- */
-async function loadPart(part: DailyPart): Promise<LessonPart> {
-  if (part.kind === 'stop') {
-    const data = await loadReviewData(part.courseId, part.afterId);
-    const run = reviewStopRun(data);
-    if (run.pages.length === 0) throw new Error(NOTHING);
-    return {
-      pages: run.pages,
-      lessonOf: (itemId) => run.lessonOf.get(itemId),
-      lang: data.lang,
-      targetLang: data.targetLang,
-      calm: data.study,
-      courseId: part.courseId,
-      finish: () => markReviewDone(part.afterId),
-    };
-  }
-  let lesson = await loadLessonDetail(part.lessonId);
-  if (!lesson.started) {
-    // Waits for a preload that is already writing it.
-    await ensureLessonPrepared(lesson.id);
-    lesson = await loadLessonDetail(lesson.id);
-  }
-  // The course's next lesson is written meanwhile, for the next session.
-  preloadLessonAfter(part.courseId, lesson.position);
-  const explanation = lesson.explanation;
-  // An older lesson without practice written yet has nothing to run here;
-  // its own screen asks AI for exercises.
-  if (!explanation) throw new Error(NOTHING);
-  const source = { ...lesson, explanation };
-  const pages = buildLessonRun(source, startMode(lesson));
-  if (pages.length === 0) throw new Error(NOTHING);
-  const taught = teachUnits(source);
-  const lessonId = lesson.id;
-  return {
-    pages,
-    lessonOf: () => lessonId,
-    lang: lessonLang(explanation),
-    targetLang: lesson.targetLang,
-    calm: lesson.study,
-    courseId: part.courseId,
-    teachFor: (itemId) => taught.get(itemId),
-    finish: () => markLessonCompleted(lessonId),
-  };
-}
 
 /** How long the plan may take on a weak connection before the flashcards start from the phone. */
 const PLAN_MS = 12000;
@@ -145,7 +70,9 @@ export default function DailySessionScreen() {
   useEffect(() => {
     if (!lessonPart) return;
     let active = true;
-    loadPart(lessonPart).then(
+    // Starts as soon as the session opens, so a lesson still to be written by
+    // AI is ready after the flashcards.
+    loadLessonPart(lessonPart).then(
       (ready) => active && setPart({ status: 'ready', part: ready }),
       (reason: unknown) =>
         active &&

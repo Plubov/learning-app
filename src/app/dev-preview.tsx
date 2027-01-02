@@ -12,7 +12,13 @@ import { CoursePath } from '@/components/course-path';
 import { TimeBanner } from '@/components/time-banner';
 import { ModelTierPicker } from '@/components/model-tier-picker';
 import { ProjectRoadmap } from '@/components/project-roadmap';
-import { TodayCard } from '@/components/today-card';
+import { ContinueChoices } from '@/components/continue-choices';
+import { CostOverview } from '@/components/cost-overview';
+import { FocusOverview } from '@/components/focus-overview';
+import { GoalStepper } from '@/components/goal-stepper';
+import { LongSessionResult } from '@/components/session/long-session-result';
+import { SessionBreak } from '@/components/session/session-break';
+import { TimeGoalView } from '@/components/time-goal-card';
 import { Screen } from '@/components/screen';
 import { ProgressBar } from '@/components/progress-bar';
 import { FeedbackBar } from '@/components/session/feedback-bar';
@@ -51,8 +57,9 @@ import type { CourseLesson, HomeCourse } from '@/lib/courses';
 import { sampleGlosses, SAMPLE_LESSON } from '@/lib/sample-lesson';
 import { sessionSentences } from '@/lib/glosses';
 import { toIsoDate } from '@/lib/streak';
-import { formatClock } from '@/lib/focus';
-import type { TodayEntry } from '@/lib/today';
+import { formatClock, type TimeGoal } from '@/lib/focus';
+import type { FocusProject } from '@/lib/focus-data';
+import type { RoundKind } from '@/lib/long-session';
 import { lastDays } from '@/lib/trend';
 import { activitiesIn, currentStage, type Activity } from '@/lib/roadmap';
 import { reviewStops } from '@/lib/review-stops';
@@ -286,55 +293,123 @@ function SampleCourse({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Courses and projects as the Focus tab shows them. */
+const SAMPLE_FOCUS: FocusProject[] = [
+  {
+    id: 'sample-korean',
+    title: 'Korean for everyday life',
+    kind: 'guided',
+    planned: true,
+    goal: { per: 'day', minutes: 45 },
+    todayMs: 20 * 60_000,
+    weekMs: 150 * 60_000,
+  },
+  {
+    id: 'sample-thesis-2',
+    title: 'Thesis',
+    kind: 'project',
+    planned: false,
+    goal: { per: 'week', minutes: 600 },
+    todayMs: 0,
+    weekMs: 610 * 60_000,
+  },
+  {
+    id: 'sample-physics-1',
+    title: 'Physics: mechanics',
+    kind: 'study',
+    planned: true,
+    goal: null,
+    todayMs: 0,
+    weekMs: 0,
+  },
+];
+
+/** The new Focus area: the tab, the choice after Continue, the goal card and control. */
+function SampleFocus({ onClose }: { onClose: () => void }) {
+  const [goal, setGoal] = useState<TimeGoal | null>({ per: 'day', minutes: 45 });
+  const noop = () => {};
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <FocusOverview
+        projects={SAMPLE_FOCUS}
+        week={{ days: lastDays(toIsoDate(new Date())), ms: [30, 0, 45, 60, 20, 90, 20].map((n) => n * 60_000) }}
+      />
+      <ThemedText type="subtitle">After Continue</ThemedText>
+      <ContinueChoices project={SAMPLE_FOCUS[0]} onExercises={noop} onAlone={noop} />
+      <ThemedText type="subtitle">On the course page</ThemedText>
+      <TimeGoalView project={SAMPLE_FOCUS[0]} />
+      <TimeGoalView project={SAMPLE_FOCUS[2]} />
+      <ThemedText type="subtitle">In the settings</ThemedText>
+      <GoalStepper goal={goal} onChange={setGoal} />
+    </Screen>
+  );
+}
+
+/** The pages between the rounds of a long session, and its end. */
+function SampleLongSession({ onClose }: { onClose: () => void }) {
+  const [done, setDone] = useState<RoundKind[]>([]);
+  const order: RoundKind[] = ['cards', 'lesson', 'weak', 'talk', 'test'];
+  if (done.includes('test')) {
+    return (
+      <LongSessionResult
+        project={SAMPLE_FOCUS[0]}
+        sessionMs={47 * 60_000}
+        done={done}
+        saveError={null}
+        onClose={onClose}
+      />
+    );
+  }
+  const kind = order[done.length];
+  return (
+    <SessionBreak
+      minutes={45}
+      elapsedMs={done.length * 10 * 60_000}
+      done={done}
+      next={{ kind, title: kind === 'lesson' ? 'Ordering coffee' : null }}
+      error={null}
+      onStart={() => setDone([...done, kind])}
+      onRetry={() => {}}
+      onEnd={() => setDone([...done, 'test'])}
+      onClose={onClose}
+    />
+  );
+}
+
+/** The AI cost overview with made-up calls. */
+function SampleCosts({ onClose }: { onClose: () => void }) {
+  const row = (model: string, task: string, calls: number, cost: number, failed = 0, unpriced = 0) => ({
+    model,
+    task,
+    calls,
+    failed,
+    cost,
+    unpriced,
+    lastError: failed > 0 ? 'invalid: units[2].exercises is missing' : null,
+    lastErrorAt: failed > 0 ? '2027-01-01T10:00:00Z' : null,
+  });
+  return (
+    <Screen>
+      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
+      <CostOverview
+        rows={[
+          row('standard-plan-model', 'plan_course', 13, 2.87),
+          row('standard-light-model', 'prepare_lesson', 20, 0.07),
+          row('standard-light-model', 'gloss_sentences', 42, 0.03),
+          row('cheap-model', 'preload_lesson', 12, 0.013, 5),
+          row('free-model', 'chat', 3, 0, 1, 3),
+        ]}
+      />
+    </Screen>
+  );
+}
+
 /**
  * The focus timer's counting with a made-up project: saving fails (no
  * sign-in), but leaving the tab and the "Were you working?" question can be
  * tried here.
  */
-/** The Today card with a sample plan, and the card without a plan below it. */
-const SAMPLE_TODAY: TodayEntry[] = [
-  {
-    kind: 'activity',
-    id: 't1',
-    courseId: 'p',
-    project: 'Thesis',
-    title: 'Summarise the five most cited papers',
-    done: false,
-    plannedFor: '',
-  },
-  {
-    kind: 'lesson',
-    id: 'k',
-    courseId: 'k',
-    project: 'Korean',
-    lessonId: 'l4',
-    title: 'Hello',
-    done: false,
-    plannedFor: '',
-  },
-  {
-    kind: 'activity',
-    id: 't2',
-    courseId: 'p',
-    project: 'Thesis',
-    title: 'Ask the supervisor for feedback',
-    done: true,
-    plannedFor: '',
-  },
-];
-
-function SampleToday({ onClose }: { onClose: () => void }) {
-  const noop = () => {};
-  const actions = { toggle: async () => {}, start: noop, plan: noop, carryOver: async () => {} };
-  return (
-    <Screen>
-      <Button title="Back to the preview" variant="secondary" onPress={onClose} />
-      <TodayCard list={SAMPLE_TODAY} leftOver={[]} actions={actions} />
-      <TodayCard list={[]} leftOver={SAMPLE_TODAY.slice(0, 2)} actions={actions} />
-    </Screen>
-  );
-}
-
 function SampleTimer({ onClose }: { onClose: () => void }) {
   const timer = useFocusTimer('sample-timer', true);
   return (
@@ -597,7 +672,9 @@ function Preview() {
   const [project, setProject] = useState(false);
   const [course, setCourse] = useState(false);
   const [sampleTimer, setSampleTimer] = useState(false);
-  const [sampleToday, setSampleToday] = useState(false);
+  const [sampleFocus, setSampleFocus] = useState(false);
+  const [sampleLong, setSampleLong] = useState(false);
+  const [sampleCosts, setSampleCosts] = useState(false);
   const [sampleModels, setSampleModels] = useState(false);
   const [sampleGoal, setSampleGoal] = useState(false);
   const [sampleRuby, setSampleRuby] = useState(0); // a new number plays the ruby reward again
@@ -611,7 +688,9 @@ function Preview() {
   if (project) return <SampleProject onClose={() => setProject(false)} />;
   if (course) return <SampleCourse onClose={() => setCourse(false)} />;
   if (sampleTimer) return <SampleTimer onClose={() => setSampleTimer(false)} />;
-  if (sampleToday) return <SampleToday onClose={() => setSampleToday(false)} />;
+  if (sampleFocus) return <SampleFocus onClose={() => setSampleFocus(false)} />;
+  if (sampleLong) return <SampleLongSession onClose={() => setSampleLong(false)} />;
+  if (sampleCosts) return <SampleCosts onClose={() => setSampleCosts(false)} />;
   if (sampleModels) return <SampleModels onClose={() => setSampleModels(false)} />;
   if (sampleGoal) return <GoalTransition onDone={() => setSampleGoal(false)} />;
   if (sampleTabs) return <SampleTabs onClose={() => setSampleTabs(false)} />;
@@ -640,7 +719,9 @@ function Preview() {
       <Button title="Sample project" variant="secondary" onPress={() => setProject(true)} />
       <Button title="Sample course path" variant="secondary" onPress={() => setCourse(true)} />
       <Button title="Sample timer" variant="secondary" onPress={() => setSampleTimer(true)} />
-      <Button title="Sample today" variant="secondary" onPress={() => setSampleToday(true)} />
+      <Button title="Sample focus" variant="secondary" onPress={() => setSampleFocus(true)} />
+      <Button title="Sample long session" variant="secondary" onPress={() => setSampleLong(true)} />
+      <Button title="Sample AI costs" variant="secondary" onPress={() => setSampleCosts(true)} />
       <Button title="Sample AI models" variant="secondary" onPress={() => setSampleModels(true)} />
       <Button title="Sample daily goal page" variant="secondary" onPress={() => setSampleGoal(true)} />
       <Button title="Sample ruby reward" variant="secondary" onPress={() => {

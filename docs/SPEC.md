@@ -679,8 +679,8 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   editing, ▶ starts the timer on it. In a project it belongs to a
   milestone, in a course to a stage.
 - Timer and activities. Timer time is booked on an activity: the one whose
-  ▶ was pressed, or, when the timer is started from the Focus card or
-  "Work now", the one picked first from the open activities in roadmap
+  ▶ was pressed, or, when the timer is started with Continue, "Work
+  by myself" or "Work now", the one picked first from the open activities in roadmap
   order ("Just the project" books it on the project as a whole; without
   open activities the timer starts at once). A milestone with no
   activities yet can be worked on itself: its ▶ "Work on this milestone"
@@ -693,22 +693,10 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   a path. The current milestone (the first not reached) is open and shows
   its activities with "+ Add activity"; the others are folded and open on
   tap; reached ones show a tick. "+ Add milestone" ends the path (at most
-  7). Weekly goal, name and deleting are in the settings
+  7). Time goal, name and deleting are in the settings
   (⚙ on the page, or holding the card as before).
 - Course page: the course's own activities appear in the current stage of
   the path, with "+ Add activity".
-
-- Today list, at the top of the Focus tab: up to 5 things to get done
-  today, activities of any project or course and the next lesson of a
-  course. "Plan today" opens a list of every project and course with its
-  next lesson and open activities in roadmap order; the learner picks up
-  to 5. On the card, activities are ticked off with their circle, a
-  lesson ticks itself once a lesson of that course is finished on or
-  after the planned day; ▶ starts the timer on an activity, or opens the
-  lesson itself (lesson time is counted on its own). "1 of 3 done", and
-  "All done for today!" at the end. Without a plan for today, entries
-  that stayed open on one of the last 7 days can be carried over with one
-  button.
 
 - AI suggestions, always a draft: nothing is saved until the learner
   adds it. Each suggestion has a tick box (all ticked at first) and an
@@ -730,7 +718,8 @@ Focus tab has a goal, a roadmap to it and a list of concrete activities.
   project it is the focus timer time; for a course also the answer time
   of its lessons and flashcards, and tapping shows the three parts. Answer
   time runs from showing a question to answering it (reading a lesson's
-  explanation is not in it), at most 5 minutes per answer.
+  explanation is not in it), at most 5 minutes per answer; answers given
+  while the timer ran are in the timer's time only.
 
 ## Areas of a course
 
@@ -748,29 +737,70 @@ axis shows how well the area's items are known on average (the same
 proficiency as in lessons and the Gym), 0 to 100 %; "–" without items.
 Without a connection the chart is left out.
 
-## Focus timer
+## Focus
 
-The "Focus" tab tracks
-the time the learner works on their courses and on plain projects.
+Since 2027-01-02 the Focus area works like this: the learner sets a time
+goal for a course or project, opens the Focus tab, presses Continue on one
+of them, and either does a long exercise session or works by themselves.
 
-- Projects. Every course is also a project for the timer. A plain project
-  ("Work", "Thesis") is created in the Focus tab with a name and a goal
-  (see "Focus: projects"); it has no lessons or cards and does not appear
-  in the Courses tab. A plain project can be renamed and deleted (with its
-  time). Every course and project is a coloured card with ▶ to start the
-  timer; tapping the card opens its page (a course opens the course
-  screen), holding it (right click on a computer) opens its settings,
-  where a plain project can be deleted. Learning courses are removed in
-  the Courses tab.
-- Last 7 days. A banner at the top shows the focus time of the last 7 days
+- Focus tab. Every course and plain project is a coloured card with the time
+  studied today and this week against its goal, and "Continue". Those with a
+  goal come first. Tapping the card opens its page, holding it (right click
+  on a computer) its settings. The Today list that was here until 2027-01-02
+  was removed; milestones and activities stay on the project's and course's
+  own page.
+- Projects. A plain project ("Work", "Thesis") is created in the Focus tab
+  with a name and a goal (see "Focus: projects"); it has no lessons or cards
+  and does not appear in the Courses tab. It can be renamed and deleted
+  (with its time) in its settings. Learning courses are removed in the
+  Courses tab.
+- Time goal. Per day (15-minute steps) or per week (30-minute steps), or
+  none; never both. Set on the course's or project's page ("🎯 45 min a day ·
+  Change"), in its settings, or when a project is created. With a weekly
+  goal, today's share is what was still open of the week at the start of
+  today, divided by the days left (today included). Weeks start on Monday.
+  The screens show what was achieved ("Today 40 min of 1 h"), never what is
+  still missing.
+- What counts. All study time of the course: the timer, long sessions, the
+  daily session, lessons, the Gym and flashcards. Answers count with their
+  answer time (from showing the question to answering, at most 5 minutes);
+  an answer given while the timer or a long session ran is not counted a
+  second time (`study_days`).
+- Last 7 days. A banner at the top shows the study time of the last 7 days
   (a rolling week, unlike the Monday-to-Sunday goals) and today's; tapping
   it unfolds the trend as a line chart.
-- Goals. Each course or project can have a weekly goal (30-minute steps).
-  Today's goal follows from it: what was still open of the week at the start
-  of today, divided by the days left (today included). Weeks start on
-  Monday. The screens show what was achieved against the goals ("Today
-  40 min of 1 h", "This week 3 h 10 of 7 h"), never what is still missing.
-- Timer. "Work now" opens a full-screen session that counts up. It keeps
+- Continue (`continue/[courseId]`). For a course: "Long exercise session"
+  with its length, or "Work by myself" (the timer). A project starts the
+  timer at once.
+
+### Long exercise session
+
+25, 45 or 60 minutes on one course (`src/lib/long-session.ts` decides what
+comes next, `long-session-data.ts` loads it, screen
+`long-session/[courseId]`). It runs in rounds of a few minutes:
+
+- flashcards (at most 20 per round), the next lesson or the review stop that
+  is due (one new lesson in 25 minutes, at most two in a longer session),
+  weak spots (like the Gym, other items each round while there are some),
+  conversations from finished lessons, and an earlier lesson practised
+  again (the one known least).
+- The kind done least often so far comes next, never the same twice in a row
+  while there is another.
+- After every round comes a short break page: time so far, rounds done, what
+  comes next, and "End the session here".
+- With less than 5 minutes left the final test comes: 10 questions, first
+  about what the session practised. Then the summary with the time, the
+  rounds and the course's goal.
+
+Everything is made from what is already written. AI is only asked when the
+next lesson is not written yet; it is written during the round before, and
+if that fails the session goes on without it. Answers are recorded as
+everywhere else. The time is saved as focus time; time away from the app for
+more than two minutes does not count, without asking.
+
+### Focus timer
+
+- Timer. "Work by myself" (or Continue on a project) opens a full-screen session that counts up. It keeps
   counting while the learner is away (another tab or app in front, the
   phone on standby): neither browsers nor phones tell standby apart from
   another app, nor which site or app was opened, so nothing like Instagram
@@ -787,9 +817,6 @@ the time the learner works on their courses and on plain projects.
   2026-12-14.
 - Celebrations. Every 25 minutes of a session (small), and when today's or
   the week's goal is reached (big, with confetti and sound).
-
-Time from lessons, practice and reviews inside the app is not counted by
-the timer; only time with the timer running counts.
 
 ## Language
 

@@ -8,7 +8,9 @@ import {
   reached,
   share,
   splitStretch,
+  goalTargets,
   stepGoal,
+  switchGoal,
   todayGoalMs,
   weekStart,
 } from '../focus';
@@ -96,11 +98,40 @@ describe('formatting', () => {
 });
 
 describe('goal steps', () => {
-  test('30-minute steps, below the first step means no goal', () => {
-    expect(stepGoal(null, 1)).toBe(30);
-    expect(stepGoal(30, -1)).toBeNull();
-    expect(stepGoal(420, 1)).toBe(450);
-    expect(stepGoal(4800, 1)).toBe(4800);
+  test('steps of 30 minutes a week and 15 a day, within the limits', () => {
+    expect(stepGoal({ per: 'week', minutes: 420 }, 1).minutes).toBe(450);
+    expect(stepGoal({ per: 'week', minutes: 30 }, -1).minutes).toBe(30);
+    expect(stepGoal({ per: 'week', minutes: 4800 }, 1).minutes).toBe(4800);
+    expect(stepGoal({ per: 'day', minutes: 45 }, 1).minutes).toBe(60);
+    expect(stepGoal({ per: 'day', minutes: 15 }, -1).minutes).toBe(15);
+  });
+
+  test('switching between day and week keeps about the same amount', () => {
+    expect(switchGoal(null, 'day')).toEqual({ per: 'day', minutes: 45 });
+    expect(switchGoal({ per: 'day', minutes: 45 }, 'week')).toEqual({ per: 'week', minutes: 330 });
+    expect(switchGoal({ per: 'week', minutes: 300 }, 'day')).toEqual({ per: 'day', minutes: 45 });
+    expect(switchGoal({ per: 'week', minutes: 30 }, 'day')).toEqual({ per: 'day', minutes: 15 });
+    expect(switchGoal({ per: 'day', minutes: 45 }, 'none')).toBeNull();
+  });
+});
+
+describe('goalTargets', () => {
+  test('a daily goal is the same every day', () => {
+    expect(goalTargets({ per: 'day', minutes: 45 }, 500 * MIN, '2026-11-20')).toEqual({
+      todayMs: 45 * MIN,
+      weekMs: null,
+    });
+  });
+
+  test('a weekly goal gives today its share', () => {
+    expect(goalTargets({ per: 'week', minutes: 420 }, 120 * MIN, '2026-11-20')).toEqual({
+      todayMs: 100 * MIN,
+      weekMs: 420 * MIN,
+    });
+  });
+
+  test('no goal, no targets', () => {
+    expect(goalTargets(null, 0, '2026-11-20')).toEqual({ todayMs: null, weekMs: null });
   });
 });
 
