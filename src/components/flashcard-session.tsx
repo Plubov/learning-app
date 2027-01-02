@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { HeroBlock } from '@/components/hero-block';
+import { HeroTone } from '@/components/hero-tone';
 import { useHideTabBar } from '@/components/floating-tab-bar';
 import { GoalTransition } from '@/components/session/goal-transition';
 import { PointsBadge, type Lucky } from '@/components/session/rewards';
@@ -16,10 +17,11 @@ import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { PressScale } from '@/components/press-scale';
-import { Radius, Spacing } from '@/constants/theme';
+import { flashcardHero, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
 import { examSettings } from '@/lib/exam';
+import { useAppearance } from '@/lib/appearance';
 import { useT } from '@/lib/i18n';
 import type { TextKey } from '@/lib/i18n/en';
 import { isDueInSession, withoutListening } from '@/lib/review-session';
@@ -107,7 +109,16 @@ type Props = {
  * rated Again / Hard / Good / Easy and scheduled with FSRS (record_review).
  * Used by the review screen (/review) and by the daily session.
  */
-export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
+export function FlashcardSession(props: Props) {
+  const { scheme } = useAppearance();
+  return (
+    <HeroTone colors={flashcardHero(scheme)}>
+      <Session {...props} />
+    </HeroTone>
+  );
+}
+
+function Session({ deckId, limit, onDone, label }: Props) {
   const theme = useTheme();
   const { t } = useT();
   // A review is a session: no tab bar to lead away from it.
@@ -583,6 +594,7 @@ export function FlashcardSession({ deckId, limit, onDone, label }: Props) {
         )}
         {!revealed && (
           <Button
+            tone="flashcards"
             title={typesAnswer ? t('common.check') : t('review.showAnswer')}
             onPress={() => reveal()}
           />

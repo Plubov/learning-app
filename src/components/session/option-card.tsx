@@ -46,15 +46,15 @@ export function OptionCard({ label, state, onPress, disabled, compact, tall, lif
   const line = [{ borderColor: 'transparent', backgroundColor: theme.backgroundElement }, cardShadow];
   const colors = {
     idle: compact ? { borderColor: theme.tintSoft, backgroundColor: theme.tintSoft } : line,
-    // "My choice" is black (a word tile is filled): it never looks like "right", which is green.
-    selected: { borderColor: theme.tint, backgroundColor: compact ? theme.tint : theme.tintSoft },
+    // "My choice" is filled: it never looks like "right", which is light with a green edge.
+    selected: { borderColor: theme.tint, backgroundColor: theme.tint },
     correct: { borderColor: theme.success, backgroundColor: theme.successSoft },
     wrong: { borderColor: theme.danger, backgroundColor: theme.dangerSoft },
     done: line,
   }[state];
   const ink = {
     idle: theme.text,
-    selected: compact ? theme.onTint : theme.text,
+    selected: theme.onTint,
     correct: theme.success,
     wrong: theme.danger,
     done: theme.text,

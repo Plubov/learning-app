@@ -9,7 +9,7 @@ import { Screen } from '@/components/screen';
 import { ScreenTop } from '@/components/screen-top';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -110,14 +110,15 @@ export default function StatsScreen() {
 
       <ThemedText style={styles.section}>{t('stats.today')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={today.reviews} label={t('stats.reviews')} />
-        <Tile value={today.new_items} label={t('stats.newWords')} />
+        <Tile value={today.reviews} label={t('stats.reviews')} color="tint" />
+        <Tile value={today.new_items} label={t('stats.newWords')} color="flashcards" />
         <Tile
           value={todayRemembered === null ? '–' : `${todayRemembered}%`}
           label={t('stats.remembered')}
+          color="info"
          
         />
-        <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} />
+        <Tile value={formatDuration(today.duration_ms)} label={t('stats.studied')} color="warm" />
       </View>
 
       <ThemedText style={styles.section}>{t('stats.lastDays', { n: CHART_DAYS })}</ThemedText>
@@ -127,7 +128,7 @@ export default function StatsScreen() {
             <View key={day.date} style={styles.column}>
               {day.reviews > 0 && <ThemedText style={styles.barValue}>{day.reviews}</ThemedText>}
               <View
-                style={[styles.bar, { height: heights[index], backgroundColor: index === days.length - 1 ? theme.tint : theme.backgroundSelected }]}
+                style={[styles.bar, { height: heights[index], backgroundColor: index === days.length - 1 ? theme.tint : theme.accent }]}
               />
             </View>
           ))}
@@ -147,15 +148,15 @@ export default function StatsScreen() {
 
       <ThemedText style={styles.section}>{t('stats.words')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={items.known} label={t('stats.known')} />
-        <Tile value={items.learning} label={t('stats.learning')} />
+        <Tile value={items.known} label={t('stats.known')} color="success" />
+        <Tile value={items.learning} label={t('stats.learning')} color="warm" />
         <Tile value={items.not_started} label={t('stats.notStarted')} />
       </View>
 
       <ThemedText style={styles.section}>{t('stats.comingUp')}</ThemedText>
       <View style={styles.tiles}>
-        <Tile value={due.tomorrow} label={t('stats.tomorrow')} />
-        <Tile value={due.next_7_days} label={t('stats.next7')} />
+        <Tile value={due.tomorrow} label={t('stats.tomorrow')} color="info" />
+        <Tile value={due.next_7_days} label={t('stats.next7')} color="info" />
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -253,7 +254,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
   return (
     <>
       <ThemedText style={styles.section}>{t('stats.dailyGoal')}</ThemedText>
-      <ThemedView type="tintSoft" style={styles.goalRow}>
+      <ThemedView type="backgroundElement" style={styles.goalRow}>
         <StepButton
           label="−"
           onPress={() => changePoints(-POINTS_STEP)}
@@ -271,7 +272,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
           disabled={pointsGoal >= MAX_DAILY_POINTS}
         />
       </ThemedView>
-      <ThemedView type="tintSoft" style={styles.goalRow}>
+      <ThemedView type="backgroundElement" style={styles.goalRow}>
         <StepButton label="−" onPress={() => change(-GOAL_STEP)} disabled={goal <= MIN_DAILY_GOAL} />
         <View style={styles.goalText}>
           <ThemedText style={styles.tileValue}>{goal}</ThemedText>
@@ -305,7 +306,7 @@ function DailyGoal({ status }: { status: GoalStatus }) {
         ))}
       </View>
       {mode === 'weekly' && (
-        <ThemedView type="tintSoft" style={styles.goalRow}>
+        <ThemedView type="backgroundElement" style={styles.goalRow}>
           <StepButton
             label="−"
             onPress={() => changeStreak('weekly', weeklyDays - 1)}
@@ -351,18 +352,20 @@ function StepButton(props: { label: string; onPress: () => void; disabled: boole
   );
 }
 
-/** A number with its label. */
+/** A number with its label; `color` says what kind of number it is. */
 function Tile({
   value,
   label,
+  color = 'text',
   }: {
   value: number | string;
   label: string;
+  color?: ThemeColor;
 }) {
   return (
-    <ThemedView type="tintSoft" style={styles.tile}>
+    <ThemedView type="backgroundElement" style={styles.tile}>
       <View style={styles.tileRow}>
-        <ThemedText style={styles.tileValue}>{value}</ThemedText>
+        <ThemedText themeColor={color} style={styles.tileValue}>{value}</ThemedText>
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {label}

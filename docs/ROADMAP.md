@@ -111,7 +111,7 @@ Project:
       homework results in the knowledge model
 - [ ] Video courses (transcript first)
 - [x] Usage and cost overview from ai_usage (Settings → AI costs)
-- [x] Design pass: new look for the whole app (style C3, eight designs to
+- [x] Design pass: new look for the whole app (style C3, nine designs to
       choose from; see DESIGN.md, 2027-01-02)
 
 ## M4 Knowledge model and exercises

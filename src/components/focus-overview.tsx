@@ -8,7 +8,7 @@ import { PressScale } from '@/components/press-scale';
 import { ProgressBar } from '@/components/progress-bar';
 import { ScreenTop } from '@/components/screen-top';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { COURSE_COLORS, courseColorOf, courseHero, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDuration, goalTargets, share } from '@/lib/focus';
 import type { FocusProject, StudyWeek } from '@/lib/focus-data';
@@ -74,8 +74,8 @@ export function FocusOverview({ projects }: { projects: FocusProject[] }) {
     <View style={styles.list}>
       {projects.length > 0 ? (
         <ListRows>
-          {projects.map((project, i) => (
-            <ProjectRow key={project.id} project={project} first={i === 0} />
+          {projects.map((project) => (
+            <ProjectRow key={project.id} project={project} />
           ))}
         </ListRows>
       ) : (
@@ -96,12 +96,12 @@ export function FocusOverview({ projects }: { projects: FocusProject[] }) {
 
 /**
  * A course or project: its time against its goal in big numbers and the
- * round button to continue (black for the first, the one worked on most).
+ * round button to continue, in its own colour.
  * The row itself opens its page; holding it, its goal and settings.
  */
-function ProjectRow({ project, first }: { project: FocusProject; first: boolean }) {
+function ProjectRow({ project }: { project: FocusProject }) {
+  const color = COURSE_COLORS[courseColorOf(project.id)];
   const { t } = useT();
-  const theme = useTheme();
   const plain = project.kind === 'project';
   const targets = goalTargets(project.goal, project.weekMs - project.todayMs, toIsoDate(new Date()));
   const weekMet = targets.weekMs !== null && project.weekMs >= targets.weekMs;
@@ -169,11 +169,11 @@ function ProjectRow({ project, first }: { project: FocusProject; first: boolean 
           onPress={() => router.push(plain ? `/timer/${project.id}` : `/continue/${project.id}`)}
           accessibilityRole="button"
           accessibilityLabel={`${t('focus.continue')}: ${project.title}`}
-          style={[styles.go, { backgroundColor: first ? theme.tint : theme.accent }]}>
-          <AppIcon name="arrow" color={first ? theme.onTint : theme.onAccent} />
+          style={[styles.go, { backgroundColor: color.fill }]}>
+          <AppIcon name="arrow" color={courseHero(project.id).onHero} />
         </PressScale>
       </View>
-      {goal !== null && <ProgressBar value={share(done, goal)} />}
+      {goal !== null && <ProgressBar value={share(done, goal)} color={color.deep} />}
       {note && (
         <ThemedText type="small" themeColor="textSecondary">
           {note}

@@ -5,11 +5,12 @@ import { Animated, Platform, Pressable, ScrollView, StyleSheet, View } from 'rea
 import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { BigNumber, HeroBlock } from '@/components/hero-block';
+import { HeroTone } from '@/components/hero-tone';
 import { PressScale } from '@/components/press-scale';
 import { ProgressBar } from '@/components/progress-bar';
 import { useHoldTabSwipe } from '@/components/swipe-lock';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { courseHero, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { progressPercent, stepLabel } from '@/lib/course-progress';
 import type { HomeCourse } from '@/lib/courses';
@@ -20,7 +21,7 @@ const SLIDE_SHARE = 0.86;
 const GAP = Spacing.three;
 
 /**
- * The courses as big slides in the design's colour, side by side: swipe (or tap the dots
+ * The courses as big slides each in its course's colour, side by side: swipe (or tap the dots
  * below) to change between them. The slide in the middle is full size; the
  * ones beside it are a little smaller and paler. Each slide shows the course's next lesson (or its due
  * review stop) with a button that starts it; the slide itself opens the
@@ -103,7 +104,9 @@ export function CourseCarousel({ courses }: { courses: readonly HomeCourse[] }) 
                 };
             return (
               <Animated.View key={course.id} style={[{ width: slide }, motion]}>
-                <Slide course={course} />
+                <HeroTone colors={courseHero(course.id)}>
+                  <Slide course={course} />
+                </HeroTone>
               </Animated.View>
             );
           })}

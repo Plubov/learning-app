@@ -162,13 +162,13 @@ export function AchievementGrid({ achievements }: { achievements: Achievement[] 
           const done = a.unlockedAt !== null;
           return (
             <ThemedView key={a.key} type="backgroundElement" style={[styles.badge, !done && styles.locked]}>
-              <AppIcon name={done ? 'challenge' : 'starOutline'} size={28} />
+              {done ? <RewardIcon name="challenge" size={32} /> : <AppIcon name="starOutline" size={28} />}
               <ThemedText type="smallBold" style={styles.center} numberOfLines={2}>
                 {name(a.kind, a.target)}
               </ThemedText>
               {done ? (
                 <View style={styles.badgeReward}>
-                  <AppIcon name="ruby" size={14} />
+                  <RewardIcon name="ruby" size={14} />
                   <ThemedText type="small" themeColor="textSecondary">
                     {a.rubies}
                   </ThemedText>

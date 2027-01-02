@@ -377,7 +377,7 @@ it comes into view), so a swipe shows them ready:
   the last 7 days as a line, the streak and a link to Stats), the
   flashcards on their own, and the challenges closest to done.
 - Courses & decks (labelled "Courses" in the tab bar) shows every course as
-  a big slide in the design's colour with its next lesson (or due review stop), its
+  a big slide in the course's colour with its next lesson (or due review stop), its
   progress and a button that starts it; swiping (or the dots below)
   changes between courses, and tapping a slide opens the course. Below are
   the word decks with their switches.

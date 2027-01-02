@@ -576,6 +576,7 @@ export const ko: Record<TextKey, string> = {
   'settings.mode.light': '라이트',
   'settings.mode.dark': '다크',
   'settings.design': '디자인',
+  'design.original': '오리지널',
   'design.lime': '라임',
   'design.sage': '세이지',
   'design.stone': '스톤',

@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
-import { AppIcon } from '@/components/app-icon';
 import { Button } from '@/components/button';
 import { GoalCelebration } from '@/components/goal-celebration';
 import { IconTile } from '@/components/icon-tile';
 import { ListRows } from '@/components/list-rows';
 import { ProgressBar } from '@/components/progress-bar';
+import { RewardIcon } from '@/components/reward-icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useFocusQuery } from '@/hooks/use-focus-query';
@@ -160,7 +160,7 @@ export function ChallengeRow({
             </ThemedText>
           ) : (
             <>
-              <AppIcon name="ruby" size={18} />
+              <RewardIcon name="ruby" size={18} />
               <ThemedText type="smallBold">+{c.rubies}</ThemedText>
             </>
           )}
