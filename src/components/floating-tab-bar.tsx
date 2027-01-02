@@ -71,6 +71,11 @@ function isTabPage(pathname: string): boolean {
  */
 const PagesPosition = createContext<SharedValue<number> | null>(null);
 
+/** The pages' position, for parts that need to know which page is in view. */
+export function usePagesPosition() {
+  return useContext(PagesPosition);
+}
+
 /**
  * Put into the tab navigator's `tabBar` (which is otherwise hidden): hands
  * the pages' position to the floating bar. Shows nothing.

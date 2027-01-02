@@ -1,9 +1,10 @@
 import { TopTabs } from 'expo-router/js-top-tabs';
-import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { TabPositionBridge } from '@/components/floating-tab-bar';
+import { TabPositionBridge, TABS, usePagesPosition } from '@/components/floating-tab-bar';
 import { SwipeLock } from '@/components/swipe-lock';
+import { elasticSides } from '@/lib/elastic';
 
 /**
  * The app opens on Home, even though Stats is the first tab from the left.
@@ -29,27 +30,45 @@ export default function TabsLayout() {
   const [held, setHeld] = useState(false);
   const lock = useMemo(() => ({ hold: () => setHeld(true) }), []);
   const release = () => setHeld(false);
+
+  // On the web, the first and last tab stretch when pulled past the side.
+  const area = useRef<ComponentRef<typeof View>>(null);
+  const stretching = useRef<ComponentRef<typeof View>>(null);
+  const pages = usePagesPosition();
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !pages) return;
+    // On the web these are HTML elements.
+    const outer = area.current as unknown as HTMLElement | null;
+    const inner = stretching.current as unknown as HTMLElement | null;
+    if (!outer || !inner) return;
+    return elasticSides(outer, inner, (back) =>
+      back ? pages.get() < 0.1 : pages.get() > TABS.length - 1.1,
+    );
+  }, [pages]);
+
   return (
     <SwipeLock.Provider value={lock}>
-      <View style={styles.fill} onTouchEnd={release} onTouchCancel={release}>
+      <View ref={area} style={styles.area} onTouchEnd={release} onTouchCancel={release}>
         {/* The bar itself is drawn by FloatingTabBarHost in (app)/_layout.tsx,
             so it also stays on the screens opened from a tab. */}
-        <TopTabs
-          // Their own bar stays hidden; its position moves the floating bar.
-          tabBar={({ position, state }) => <TabPositionBridge position={position} index={state.index} />}
-          // All four tabs are drawn (and load their data) right after the app
-          // opens, so a swipe never shows an empty or loading page. With
-          // `lazy` on, Expo Router draws a tab only once it is visited, and
-          // `lazyPreloadDistance` does not change that.
-          screenOptions={{ lazy: false, swipeEnabled: !held }}>
-          <TopTabs.Screen name="stats" />
-          <TopTabs.Screen name="index" />
-          <TopTabs.Screen name="courses" />
-          <TopTabs.Screen name="focus" />
-        </TopTabs>
+        <View ref={stretching} style={styles.fill}>
+          <TopTabs
+            // Their own bar stays hidden; its position moves the floating bar.
+            tabBar={({ position, state }) => <TabPositionBridge position={position} index={state.index} />}
+            // All four tabs are drawn (and load their data) right after the app
+            // opens, so a swipe never shows an empty or loading page. With
+            // `lazy` on, Expo Router draws a tab only once it is visited, and
+            // `lazyPreloadDistance` does not change that.
+            screenOptions={{ lazy: false, swipeEnabled: !held }}>
+            <TopTabs.Screen name="stats" />
+            <TopTabs.Screen name="index" />
+            <TopTabs.Screen name="courses" />
+            <TopTabs.Screen name="focus" />
+          </TopTabs>
+        </View>
       </View>
     </SwipeLock.Provider>
   );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({ fill: { flex: 1 }, area: { flex: 1, overflow: 'hidden' } });

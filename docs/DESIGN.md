@@ -145,6 +145,11 @@ finger is on it, swiping between tabs is off, so only that part moves.
 
 ## Motion
 
+Pages are elastic at their ends: pulled past the bottom, or past the side on
+the first and last tab, a page stretches up to 12 % and settles back. On the
+web `src/lib/elastic.ts` does this; in the installed app the phone does. The
+top is left to the browser (pull to refresh).
+
 All timings and curves live in `src/constants/motion.ts`: press 110 ms,
 release 160 ms, small changes 180 ms, entrances 280 ms, exits 200 ms,
 progress bars 400 ms, with a strong ease-out (`0.23, 1, 0.32, 1`). Nothing

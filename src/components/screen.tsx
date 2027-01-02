@@ -1,11 +1,12 @@
-import { useContext, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useContext, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBarSpace } from '@/components/tab-bar-space';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { elasticBottom } from '@/lib/elastic';
 
 type Props = {
   children: ReactNode;
@@ -27,6 +28,13 @@ export function Screen({ children, top, filledTop }: Props) {
   const theme = useTheme();
   const tabBar = useContext(TabBarSpace);
   const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return; // the phone does this itself
+    // On the web the scrolling node is an HTML element.
+    const node = scroll.current?.getScrollableNode() as HTMLElement | undefined;
+    return node ? elasticBottom(node) : undefined;
+  }, []);
   return (
     <ThemedView style={styles.fill}>
       {top !== undefined && (
@@ -35,6 +43,7 @@ export function Screen({ children, top, filledTop }: Props) {
       )}
       <SafeAreaView edges={['bottom', 'left', 'right']} style={styles.fill}>
         <ScrollView
+          ref={scroll}
           contentContainerStyle={{ paddingBottom: tabBar }}
           keyboardShouldPersistTaps="handled">
           {top}
