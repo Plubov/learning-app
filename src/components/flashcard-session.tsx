@@ -17,7 +17,7 @@ import { KoreanTextField } from '@/components/korean-text-field';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { PressScale } from '@/components/press-scale';
-import { flashcardHero, Radius, Spacing } from '@/constants/theme';
+import { answerHero, flashcardHero, Radius, RATING_TONES, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { getDeviceId } from '@/lib/device-id';
 import { examSettings } from '@/lib/exam';
@@ -120,6 +120,7 @@ export function FlashcardSession(props: Props) {
 
 function Session({ deckId, limit, onDone, label }: Props) {
   const theme = useTheme();
+  const { scheme } = useAppearance();
   const { t } = useT();
   // A review is a session: no tab bar to lead away from it.
   useHideTabBar();
@@ -375,14 +376,18 @@ function Session({ deckId, limit, onDone, label }: Props) {
    */
   const typesAnswer = isProduction;
 
-  const ink = { color: theme.onHero };
+  // Violet while asking; green or red once a typed answer is checked.
+  const typed = revealed?.typed;
+  const checked = typed && !typed.checking ? typed : null;
+  const block = checked ? answerHero(theme, checked.correct) : theme;
+  const ink = { color: block.onHero };
   const listenButton = (large: boolean) => (
     <PressScale
       onPress={() => speakKorean(card.item.term)}
       accessibilityRole="button"
       accessibilityLabel={t('review.listenButton')}
       hitSlop={Spacing.two}>
-      <AppIcon name="sound" size={large ? 72 : 30} color={theme.onHero} />
+      <AppIcon name="sound" size={large ? 72 : 30} color={block.onHero} />
     </PressScale>
   );
 
@@ -521,8 +526,8 @@ function Session({ deckId, limit, onDone, label }: Props) {
               .join(' · ')}
           </ThemedText>
         )}
-        <HeroBlock style={styles.card}>
-          <ThemedText style={{ color: theme.heroMuted, fontWeight: 600 }}>{instruction}</ThemedText>
+        <HeroBlock style={[styles.card, { backgroundColor: block.hero }]}>
+          <ThemedText style={{ color: block.heroMuted, fontWeight: 600 }}>{instruction}</ThemedText>
           {isListening ? (
             listenButton(true)
           ) : (
@@ -534,7 +539,7 @@ function Session({ deckId, limit, onDone, label }: Props) {
 
           {revealed && (
             <>
-              <View style={[styles.divider, { backgroundColor: theme.heroChart }]} />
+              <View style={[styles.divider, { backgroundColor: block.heroChart }]} />
               <ThemedText style={[styles.prompt, ink]}>
                 {isProduction || isListening ? card.item.term : card.item.meaning}
               </ThemedText>
@@ -542,34 +547,36 @@ function Session({ deckId, limit, onDone, label }: Props) {
               {isListening && <ThemedText style={[styles.meaning, ink]}>{card.item.meaning}</ThemedText>}
               {isProduction && isKorean && listenButton(false)}
               {revealed.typed && (
-                <ThemedText
-                  style={{
-                    color: revealed.typed.checking
-                      ? theme.heroMuted
-                      : theme.onHero,
-                  }}>
-                  {revealed.typed.dontKnow
-                    ? t('review.notKnown')
-                    : revealed.typed.checking
-                      ? t('review.checking', { value: revealed.typed.value })
-                    : revealed.typed.synonym
-                      ? t('review.synonym', { value: revealed.typed.value })
-                    : revealed.typed.close
-                      ? t('review.close', { value: revealed.typed.value })
-                      : revealed.typed.correct
-                        ? t('review.correct')
-                      : t('review.youTyped', {
-                          value: revealed.typed.value === '' ? t('ex.nothing') : revealed.typed.value,
-                        })}
-                </ThemedText>
+                <View style={styles.verdict}>
+                  {checked && (
+                    <View style={[styles.mark, { backgroundColor: block.heroButton }]}>
+                      <AppIcon name={checked.correct ? 'check' : 'close'} size={18} color={block.onHeroButton} />
+                    </View>
+                  )}
+                  <ThemedText style={[styles.verdictText, { color: block.heroMuted }]}>
+                    {revealed.typed.dontKnow
+                      ? t('review.notKnown')
+                      : revealed.typed.checking
+                        ? t('review.checking', { value: revealed.typed.value })
+                      : revealed.typed.synonym
+                        ? t('review.synonym', { value: revealed.typed.value })
+                      : revealed.typed.close
+                        ? t('review.close', { value: revealed.typed.value })
+                        : revealed.typed.correct
+                          ? t('review.correct')
+                        : t('review.youTyped', {
+                            value: revealed.typed.value === '' ? t('ex.nothing') : revealed.typed.value,
+                          })}
+                  </ThemedText>
+                </View>
               )}
               {revealed.typed?.feedback ? (
-                <ThemedText type="small" style={[styles.notes, { color: theme.heroMuted }]}>
+                <ThemedText type="small" style={[styles.notes, { color: block.heroMuted }]}>
                   {revealed.typed.feedback}
                 </ThemedText>
               ) : null}
               {card.item.notes && (
-                <ThemedText type="small" style={[styles.notes, { color: theme.heroMuted }]}>
+                <ThemedText type="small" style={[styles.notes, { color: block.heroMuted }]}>
                   {card.item.notes}
                 </ThemedText>
               )}
@@ -621,13 +628,13 @@ function Session({ deckId, limit, onDone, label }: Props) {
                 accessibilityRole="button"
                 style={({ pressed }) => [
                   styles.rating,
-                  { borderColor: theme.border },
+                  { backgroundColor: RATING_TONES[rating][scheme][0] },
                   (saving || pressed) && styles.dimmed,
                 ]}>
-                <ThemedText type="smallBold" style={rating === 1 && { color: theme.danger }}>
+                <ThemedText type="smallBold" style={{ color: RATING_TONES[rating][scheme][1] }}>
                   {t(RATING_LABELS[rating])}
                 </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
+                <ThemedText type="small" style={{ color: RATING_TONES[rating][scheme][1] }}>
                   {formatInterval(revealed.intervals[rating])}
                 </ThemedText>
               </Pressable>
@@ -682,11 +689,13 @@ const styles = StyleSheet.create({
   prompt: { fontSize: 44, lineHeight: 56, fontWeight: 600, textAlign: 'center' },
   divider: { height: 1, alignSelf: 'stretch' },
   notes: { textAlign: 'center' },
+  verdict: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two },
+  verdictText: { flexShrink: 1, fontSize: 18, lineHeight: 26, fontWeight: 600 },
+  mark: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   ratings: { flexDirection: 'row', gap: Spacing.two },
   rating: {
     flex: 1,
     alignItems: 'center',
-    borderWidth: 1,
     borderRadius: Radius.control,
     paddingVertical: Spacing.two + Spacing.one,
   },

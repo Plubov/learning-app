@@ -23,10 +23,10 @@ export const Colors = {
     // Main buttons, progress, links.
     tint: '#111312',
     onTint: '#FFFFFF',
-    danger: '#A83232',
-    dangerSoft: '#FCEBEA',
-    success: '#17633F',
-    successSoft: '#E4F3E9',
+    danger: '#A12A2A',
+    dangerSoft: '#FBD5D1',
+    success: '#135A38',
+    successSoft: '#C9EBD3',
     // Colours with a meaning, the same in every design: flashcards are
     // violet, today's goal is orange, numbers about memory blue, time warm.
     warm: '#A84E08',
@@ -48,10 +48,10 @@ export const Colors = {
     textSecondary: '#C6CAC6',
     tint: '#F4F4F1',
     onTint: '#111312',
-    danger: '#F08A84',
-    dangerSoft: '#3A1D1B',
-    success: '#86D9A9',
-    successSoft: '#14291D',
+    danger: '#FF9F98',
+    dangerSoft: '#5E2422',
+    success: '#8FE6B3',
+    successSoft: '#1B5234',
     warm: '#F2A65A',
     info: '#7CC6EA',
     flashcards: '#B9A2E0',
@@ -114,8 +114,8 @@ export const DESIGNS = {
       accent: '#CDEBDB',
       onAccent: '#0F4A31',
       tintSoft: '#E2F4EB',
-      success: '#1F6B3C',
-      successSoft: '#DFF2E5',
+      success: '#175C32',
+      successSoft: '#C9EBD3',
       bar: '#FFFFFF',
       onBar: '#46534E',
       barActive: '#1B7A52',
@@ -301,6 +301,27 @@ export function flashcardHero(scheme: ColorScheme): HeroColors {
     heroChart: mixColors(c.flashcardsSoft, c.flashcards, 0.35),
   };
 }
+
+/** A flashcard once its typed answer is checked: green when right, red when wrong. */
+export function answerHero(colors: Record<ThemeColor, string>, correct: boolean): HeroColors {
+  const [fill, ink] = correct ? [colors.successSoft, colors.success] : [colors.dangerSoft, colors.danger];
+  return {
+    hero: fill,
+    onHero: colors.text,
+    heroMuted: ink,
+    heroButton: ink,
+    onHeroButton: colors.onTint,
+    heroChart: mixColors(fill, ink, 0.4),
+  };
+}
+
+/** The four rating buttons of a flashcard, from Again to Easy: a fill and the text on it. */
+export const RATING_TONES = {
+  1: { light: ['#FBD5D1', '#8F2323'], dark: ['#5E2422', '#FFC2BD'] },
+  2: { light: ['#FCDDB4', '#7D4303'], dark: ['#5A3A12', '#FBD09A'] },
+  3: { light: ['#C9EBD3', '#135A38'], dark: ['#1B5234', '#A9F0C6'] },
+  4: { light: ['#C6E4F7', '#17536F'], dark: ['#1C4760', '#B7E3F5'] },
+} as const;
 
 /** Colours of the icon tiles by what they stand for: a soft fill and the icon on it. */
 export const ICON_TONES = {

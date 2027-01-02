@@ -30,7 +30,9 @@ font, cream page and pastel cards looked like a toy.
   course and project its own pastel (`courseColorOf`, from its id), icon
   tiles by what they stand for (`ICON_TONES`, `icon-tile.tsx`), numbers on
   Stats (reviews in the button colour, new words violet, memory and coming
-  up blue, time and learning warm, known green). Right is green, wrong red.
+  up blue, time and learning warm, known green). Right is green, wrong red, in lessons and on flashcards (a typed card
+  turns from violet to green or red, `answerHero`); the rating buttons are red, orange,
+  green and blue from Again to Easy (`RATING_TONES`).
   Rewards (rubies, flame, medals) are the most colourful.
 
 ## Where the values live
@@ -129,6 +131,9 @@ A floating pill (white in Original, black in the other designs) above the bottom
 not only the four tabs. The open tab is a pill in the design's colour with its icon and name;
 the others are icons only (screen readers still read their names). On a
 screen opened from a tab that tab stays open; on Settings none is.
+While swiping, the pill slides and the names fold in and out with the pages
+(`TabPositionBridge` passes on the pager's position), so the bar does not wait
+for the address, which changes only once the page has come to rest.
 
 The bar is drawn by the signed-in layout (`(app)/_layout.tsx`); tapping a tab
 on a screen opened from one closes that screen and opens the tab. It is
@@ -141,6 +146,11 @@ props from `useHoldTabSwipe()` (`src/components/swipe-lock.tsx`): while a
 finger is on it, swiping between tabs is off, so only that part moves.
 
 ## Motion
+
+Pages are elastic at their ends: pulled past the bottom, or past the side on
+the first and last tab, a page stretches up to 12 % and settles back. On the
+web `src/lib/elastic.ts` does this; in the installed app the phone does. The
+top is left to the browser (pull to refresh).
 
 All timings and curves live in `src/constants/motion.ts`: press 110 ms,
 release 160 ms, small changes 180 ms, entrances 280 ms, exits 200 ms,

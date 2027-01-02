@@ -1,9 +1,10 @@
 import { Redirect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 
 import { AppearancePicker } from '@/components/appearance-picker';
-import { TabBarView, TABS } from '@/components/floating-tab-bar';
+import { FollowPager, TabBarView, TABS } from '@/components/floating-tab-bar';
 import { TabView } from 'react-native-tab-view';
 import { Button } from '@/components/button';
 import { DesignPanel } from '@/components/design-panel';
@@ -508,6 +509,7 @@ function SampleProject({ onClose }: { onClose: () => void }) {
  */
 function SampleTabs({ onClose }: { onClose: () => void }) {
   const [index, setIndex] = useState(1);
+  const position = useSharedValue(1);
   const [held, setHeld] = useState(false);
   const lock = useMemo(() => ({ hold: () => setHeld(true) }), []);
   const release = () => setHeld(false);
@@ -527,11 +529,15 @@ function SampleTabs({ onClose }: { onClose: () => void }) {
               <Button title="Back to the preview" variant="secondary" onPress={onClose} />
             </Screen>
           )}
-          renderTabBar={() => (
-            <TabBarView
-              current={TABS[index].name}
-              onOpen={(tab) => setIndex(TABS.findIndex((item) => item.name === tab.name))}
-            />
+          renderTabBar={({ position: pager }) => (
+            <>
+              <FollowPager position={pager} index={index} target={position} />
+              <TabBarView
+                position={position}
+                current={TABS[index].name}
+                onOpen={(tab) => setIndex(TABS.findIndex((item) => item.name === tab.name))}
+              />
+            </>
           )}
           tabBarPosition="bottom"
         />
